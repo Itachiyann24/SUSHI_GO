@@ -1,0 +1,32 @@
+% !TEX root = Lastenheft.tex
+
+\input{preamble}
+\input{custom_commands}
+
+\makeatletter
+	\newcommand{\mysubject}{Lastenheft}
+	\newcommand{\mygroup}{}
+	\newcommand{\myauthor}{%
+		Teilnehmer 1 \\
+		Teilnehmer 2 \\
+		Teilnehmer 3 \\
+		Teilnehmer 4 \\
+		Teilnehmer 5 \\
+		Teilnehmer 6 %
+		}
+\makeatother
+
+\begin{document}
+
+	\include{titlepage}
+
+	\tableofcontents
+
+	\include{las_tex/treiber}
+	\include{las_tex/beschraenkungen}
+	\include{las_tex/funktional}
+	%gehört eher in das Pflichtenheft \include{las_tex/daten}
+	\include{las_tex/nichtfunktional}
+	\include{las_tex/warteraum}
+		
+\end{document}
