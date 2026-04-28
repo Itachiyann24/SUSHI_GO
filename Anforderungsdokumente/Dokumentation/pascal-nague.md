@@ -8,7 +8,7 @@
      - Lesen der Projektsspezifikationen
 * Anlegen dieses Dokument (Also in Gruppe schon Diskutiert, da es nicht klar wurde, wie sie erstellt sollte. Erst, wenn Blatt 1 freigegeben wurde, ist uns dann klar gefallen, dass wir eine neue Branche zur Bearbeitung unseres Blatts erstellen Sollten)
 
-## Zu dem Blatt 1 habe ich bisher (28/04/2026 - 04h00) folgendes erledigt
+## Zu dem Blatt 1 habe ich bisher (28/04/2026) folgendes erledigt
 
 * Einlesen/Einarbeitung in das Lastenheft und Pflichtenheft
 
