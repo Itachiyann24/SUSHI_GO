@@ -14,6 +14,8 @@
 
 * Studium des Aufgabenblatts und Einrichten des Git-Branches : " Abgabe-Blatt1 "
 
+* Anlegen eines neuen Verzevhnis (Dokumentation) zur Leistungstracking von jedem Mitglied unter >Anforderungsdokumente>Dokumentation
+
 * Sushi Go! Regeln gelernt / gespielt 
 
 * Erste Notizen zu fachlichen Begriffen und Use-Case-Ideen gemacht 
