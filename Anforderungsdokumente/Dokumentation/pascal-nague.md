@@ -19,6 +19,7 @@
 * Erste Notizen zu fachlichen Begriffen und Use-Case-Ideen gemacht 
 
 * Ich habe auch folgendes (Aufgabeaufteilung) zur Gruppe vorgestellt:
+
 | Person   | Hauptaufgaben                                                                                                                  | Geschätzter Aufwand |
 |----------|--------------------------------------------------------------------------------------------------------------------------------|---------------------|
 | Person A | Lastenheft komplett vervollständigen + Glossar erweitern + Konsistenz mit Pflichtenheft (Kap. 1, 2, 4)                        | Mittel              |
