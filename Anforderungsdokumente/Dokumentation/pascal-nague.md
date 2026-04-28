@@ -20,10 +20,10 @@
 
 * Ich habe auch folgendes (Aufgabeaufteilung) zur Gruppe vorgestellt, Aber noch nicht angenommen!:
 
-| Person   | Hauptaufgaben                                                                                         | Geschätzter Aufwand |
-|----------|-------------------------------------------------------------------------------------------------------|---------------------|
-| Person A | Lastenheft komplett vervollständigen + Glossar erweitern + Konsistenz mit Pflichtenheft (Kap. 1,2,4) | Mittel              |
-| Person B | Pflichtenheft Kap. 3 – Use Cases (alle ~15 Stück) + Use-Case-Diagramm                                | Hoch                |
-| Person C | Pflichtenheft Kap. 3.4 – Produktdaten + Kap. 4 – NF-Anforderungen (Sicherheit, Wartung, Versionierung)| Mittel              |
-| Person D | Pflichtenheft Kap. 4.10 – GUI-Mockups (alle Fenster) + Übergangsdiagramm                             | Hoch                |
-| Person E | Pflichtenheft Kap. 5 – Systemtestfälle (alle ~16) + finale Qualitätskontrolle + Merge Request        | Hoch                |
+| Person   | Hauptaufgaben                                                                                         | 
+|----------|-------------------------------------------------------------------------------------------------------|
+| Person A | Lastenheft komplett vervollständigen + Glossar erweitern + Konsistenz mit Pflichtenheft (Kap. 1,2,4) | 
+| Person B | Pflichtenheft Kap. 3 – Use Cases (alle ~15 Stück) + Use-Case-Diagramm                                | 
+| Person C | Pflichtenheft Kap. 3.4 – Produktdaten + Kap. 4 – NF-Anforderungen (Sicherheit, Wartung, Versionierung)| 
+| Person D | Pflichtenheft Kap. 4.10 – GUI-Mockups (alle Fenster) + Übergangsdiagramm                             | 
+| Person E | Pflichtenheft Kap. 5 – Systemtestfälle (alle ~16) + finale Qualitätskontrolle + Merge Request        |
