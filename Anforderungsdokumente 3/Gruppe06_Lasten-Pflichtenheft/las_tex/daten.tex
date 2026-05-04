@@ -9,103 +9,109 @@ Hier sollen die Daten genannt werden, die im System verwendet werden.
 	\begin{lhp}{ld}{LD}{daten:benutzername}
 		\item [Name:] Benutzername*\footnote{``*'' bedeutet hier, dass die Daten in der Datenbank zu speichern sind}
 		\item [Fachliche Beschreibung:] Eindeutiger Identifikator eines Spielers. Muss zwischen 3 und 20 Zeichen lang sein, erlaubt sind Buchstaben, Ziffern und Unterstrich.
-		\item [Relevante Systemfunktionen:] \ref{funk:spielverw}, \ref{funk:zugriff}
+		\item [Relevante Systemfunktionen:] /LF10/, /LF20/
 	\end{lhp}
 	
 	\begin{lhp}{ld}{LD}{daten:passwort}
 		\item [Name:] Passwort*
 		\item [Fachliche Beschreibung:] Passwort des Spielers. Mindestens 6 Zeichen lang. Wird gehasht gespeichert, nie im Klartext.
-		\item [Relevante Systemfunktionen:] \ref{funk:zugriff}
+		\item [Relevante Systemfunktionen:] /LF20/
 	\end{lhp}
 	
 	\begin{lhp}{ld}{LD}{daten:email}
 		\item [Name:] E-Mail-Adresse
 		\item [Fachliche Beschreibung:] Optionale E-Mail-Adresse des Spielers für Kontaktmöglichkeiten (z.B. Passwort-Reset, sofern implementiert).
-		\item [Relevante Systemfunktionen:] \ref{funk:zugriff}
+		\item [Relevante Systemfunktionen:] /LF20/
 	\end{lhp}
 	
 	\begin{lhp}{ld}{LD}{daten:gewonneneSpiele}
 		\item [Name:] Gewonnene Spiele*
 		\item [Fachliche Beschreibung:] Anzahl der Spiele, die ein Spieler insgesamt gewonnen hat. Dient als Grundlage für die Bestenliste.
-		\item [Relevante Systemfunktionen:] \ref{funk:bestenliste}
+		\item [Relevante Systemfunktionen:] /LF40/
 	\end{lhp}
 	
 	\begin{lhp}{ld}{LD}{daten:gespielteSpiele}
 		\item [Name:] Gespielte Spiele*
 		\item [Fachliche Beschreibung:] Gesamtanzahl der abgeschlossenen Spiele eines Spielers.
-		\item [Relevante Systemfunktionen:] \ref{funk:bestenliste}
+		\item [Relevante Systemfunktionen:] /LF40/
 	\end{lhp}
 	
 	\begin{lhp}{ld}{LD}{daten:spielraumID}
 		\item [Name:] Spielraum-ID*
 		\item [Fachliche Beschreibung:] Eindeutige Kennung eines Spielraums. Wird vom System automatisch erzeugt (z.B. 8-stelliger Code wie "AB3F-9K2M").
-		\item [Relevante Systemfunktionen:] \ref{funk:spielraumverw}
+		\item [Relevante Systemfunktionen:] /LF30/
 	\end{lhp}
 	
 	\begin{lhp}{ld}{LD}{daten:spielraumName}
 		\item [Name:] Spielraum-Name
 		\item [Fachliche Beschreibung:] Vom Ersteller vergebener, lesbarer Name eines Spielraums (optional, maximal 30 Zeichen).
-		\item [Relevante Systemfunktionen:] \ref{funk:spielraumverw}
+		\item [Relevante Systemfunktionen:] /LF30/
 	\end{lhp}
 	
 	\begin{lhp}{ld}{LD}{daten:kartenname}
-		\item [Name:] Kartenname
-		\item [Fachliche Beschreibung:] Name einer Sushi-Go!-Karte (z.B. "Maki", "Tempura", "Sashimi", "Pudding", "Wasabi", "Nigiri").
-		\item [Relevante Systemfunktionen:] \ref{funk:spielverw}
-	\end{lhp}
+	   \item [Name:] Kartenname
+	   \item [Fachliche Beschreibung:] Name einer Sushi-Go!-Karte (z.B. "Maki", "Tempura", "Sashimi", "Pudding", "Wasabi", "Nigiri","Muschel", "Stäbschen").
+	   \item [Relevante Systemfunktionen:] /LF10/
+    \end{lhp}
 	
 	\begin{lhp}{ld}{LD}{daten:kartenwert}
 		\item [Name:] Kartenwert
 		\item [Fachliche Beschreibung:] Punktwert der Karte gemäß den Sushi-Go!-Spielregeln.
-		\item [Relevante Systemfunktionen:] \ref{funk:spielverw}
+		\item [Relevante Systemfunktionen:] /LF10/
+	\end{lhp}
+    
+    \begin{lhp}{ld}{LD}{daten:kartenmenge}
+		\item [Name:] Kartenmenge pro Spieler*
+		\item [Fachliche Beschreibung:] Anzahl der Karten, die jeder Spieler zu Beginn einer Runde erhält. Abhängig von der Anzahl der Spieler .
+		\item [Relevante Systemfunktionen:] /LF10/
 	\end{lhp}
 	
 	\begin{lhp}{ld}{LD}{daten:rundennummer}
 		\item [Name:] Aktuelle Runde
 		\item [Fachliche Beschreibung:] Nummer der aktuellen Spielrunde (1, 2 oder 3). Sushi Go! wird über 3 Runden gespielt.
-		\item [Relevante Systemfunktionen:] \ref{funk:spielverw}
+		\item [Relevante Systemfunktionen:] /LF10/
 	\end{lhp}
 	
 	\begin{lhp}{ld}{LD}{daten:botTyp}
 		\item [Name:] Bot-Typ
 		\item [Fachliche Beschreibung:] Typ des Computerspielers: \texttt{EINFACH} (grundlegender Bot) oder \texttt{KOMPLEX} (besserer Bot mit gewinnbringender Strategie).
-		\item [Relevante Systemfunktionen:] \ref{funk:bot}
+		\item [Relevante Systemfunktionen:] /LF50/
 	\end{lhp}
 	
 	\begin{lhp}{ld}{LD}{daten:spielerstatus}
 		\item [Name:] Spielerstatus
 		\item [Fachliche Beschreibung:] Status eines Spielers im Spielraum: \texttt{BEREIT} oder \texttt{NICHT BEREIT}. Alle Spieler müssen bereit sein, damit das Spiel starten kann.
-		\item [Relevante Systemfunktionen:] \ref{funk:spielverw}, \ref{funk:spielraumverw}
+		\item [Relevante Systemfunktionen:] /LF10/, /LF30/
 	\end{lhp}
 	
 	\begin{lhp}{ld}{LD}{daten:chatnachricht}
 		\item [Name:] Chat-Nachricht
-		\item [Fachliche Beschreibung:] Textnachricht für die Chatfunktion. Enthält Absender, Zeitstempel, Inhalt und Ziel (alle Spieler in Lobby/Spielraum oder privat).
-		\item [Relevante Systemfunktionen:] /LF50/
+		\item [Fachliche Beschreibung:] Textnachricht für die Chatfunktion. Enthält Absender, Zeitstempel, Inhalt und Ziel ( alle Spieler in Lobby/Spielraum oder privat ).
+		\item [Relevante Systemfunktionen:] /LF60/
 	\end{lhp}
 	
 	\begin{lhp}{ld}{LD}{daten:sessionToken}
 		\item [Name:] Session-Token*
 		\item [Fachliche Beschreibung:] Eindeutiger Token zur Authentifizierung eines Clients nach erfolgreichem Login. Wird serverseitig verwaltet und hat eine begrenzte Lebensdauer.
-		\item [Relevante Systemfunktionen:] \ref{funk:zugriff}
+		\item [Relevante Systemfunktionen:] /LF20/
 	\end{lhp}
 	
 	\begin{lhp}{ld}{LD}{daten:lobbydaten}
 		\item [Name:] Lobbydaten
 		\item [Fachliche Beschreibung:] Daten, die in der Lobby angezeigt werden: Liste aller vorhandenen Spielräume, Liste der angemeldeten Benutzer sowie für jeden Raum die darin befindlichen Benutzer.
-		\item [Relevante Systemfunktionen:] \ref{funk:spielraumverw}, \ref{funk:zugriff}
+		\item [Relevante Systemfunktionen:] /LF30/, /LF20/
 	\end{lhp}
 	
 	\begin{lhp}{ld}{LD}{daten:bestenliste}
 		\item [Name:] Bestenlistendaten
 		\item [Fachliche Beschreibung:] Raumübergreifende Rangliste der Spieler, sortiert nach Anzahl der gewonnenen Spiele.
-		\item [Relevante Systemfunktionen:] \ref{funk:bestenliste}
+		\item [Relevante Systemfunktionen:] /LF40/
 	\end{lhp}
 	
 	\begin{lhp}{ld}{LD}{daten:kartenhand}
 		\item [Name:] Kartenhand
 		\item [Fachliche Beschreibung:] Die Karten, die ein Spieler aktuell auf der Hand hält. Zu Beginn jeder Runde erhält jeder Spieler die gleiche Anzahl Karten.
-		\item [Relevante Systemfunktionen:] \ref{funk:spielverw}
+		\item [Relevante Systemfunktionen:] /LF10/
 	\end{lhp}
 
 \end{description}
