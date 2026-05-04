@@ -20,7 +20,7 @@
 
 * Erste Notizen zu fachlichen Begriffen und Use-Case-Ideen gemacht 
 
-* Ich habe auch folgendes (Aufgabeaufteilung) zur Gruppe vorgestellt, Aber noch nicht angenommen!:
+* Ich habe auch folgendes (Aufgabeaufteilung) zur Gruppe vorgestellt, Aber nicht angenommen!:
 
 | Person   | Hauptaufgaben                                                                                         | 
 |----------|-------------------------------------------------------------------------------------------------------|
@@ -29,3 +29,17 @@
 | Person C | Pflichtenheft Kap. 3.4 – Produktdaten + Kap. 4 – NF-Anforderungen (Sicherheit, Wartung, Versionierung)| 
 | Person D | Pflichtenheft Kap. 4.10 – GUI-Mockups (alle Fenster) + Übergangsdiagramm                             | 
 | Person E | Pflichtenheft Kap. 5 – Systemtestfälle (alle ~16) + finale Qualitätskontrolle + Merge Request        |
+
+
+## Zu dem Blatt 1 lief bisher wie folgt:
+
++ 26/04/2026 - Erster Meeting zur Absprache der Blätte 0 und  1 sowie des Vorgehens der Bearbeitung des erten Blatts.
+
++ 28/04/2026 - Feedback unserer Recherchen in unserer WhatsApp Gruppe
+
++ 29/04/2026 - Erster Meeting mit dem Betreuer, um unsere Fragen zu beantworten und noch Hinweisen zu bekommen
+
+
++ 29-02 / 04/2026 - Bearbeitung meines vergebenen Teils 
+
++ 03-04 /04/2026 - Finalisierung und Abgabe
