@@ -1,35 +1,19 @@
-\begin{figure}
+\begin{figure}[htbp]
 \centering	
-\includegraphics[width=0.9\textwidth]{img/ucd.jpg}
+\includegraphics[width=0.9\textwidth]{img/ucd.png}
+\caption{Use Case Diagramm des Sushi Go! Systems}
 \label{fig:sys}
-\caption{Beispiel für ein Systemgrenzendiagramm (Use Case Diagramm), das vor Abgabe anzupassen ist.}
 \end{figure}
 
-\section{Systemgrenze (Use Case Diagramm)}
+Die Systemgrenze wird in der Abbildung~\ref{fig:sys} dargestellt\footnote{Weitere Erklärungen und Spezifizierungen, die sich auf Abgrenzungen der Verantwortlichkeiten vom System und weiteren Akteuren/Systemen beziehen, können hier spezifiziert werden.}.
 
-Die Systemgrenze wird in der Abbildung~\ref{fig:sys} dargestellt\footnote{Weitere Erklärungen und Spezifizierungen, die sich auf Abgrenzungen der Verantwortlichkeiten vom System und weiteren Akteuren/Systemen beziehen, können hier spezifiziert werden.}. 
-
-
-\section{Beschreibungen der Anwendungsfälle}
-
-Hinweis: Alle Systemfunktionen sind mit Anwendungsfällen zu hinterlegen! (Und dieser Hinweis ist zu löschen, wie auch der Beispielfall).
+\subsection{Beschreibungen der Anwendungsfälle}
 
 \newcounter{uc}\setcounter{uc}{10}
 
 \begin{description}[leftmargin=5em, style=sameline]
 
-	\begin{lhp}{uc}{UC}{uc:beispiel}
-		\item [Name:] Name des Use Cases\footnote{Dieser Anwendungsfall ist offensichtlich ein/e Beispiel/Anleitung und muss gelöscht werden.}.
-		\item [Ziel:] Ziel und Zweck des Use Cases.
-		\item [Akteure:] Akteure (auch benachbarte Systeme können Use Cases anfeuern), die den Use Case aktivieren können.
-		\item [Vorbedingungen:] Eigenschaften des Systemzustands, in dem die Aktivierung des Use Cases möglich ist.
-		\item [Eingabedaten:] Daten, die für die Ausführung des Use Cases nötig sind. Mit Referenzen auf~\ref{section:productdaten}.
-		\item [Beschreibung:] Eine allgemeine Beschreibung des Use Cases.
-		\item [Ausnahmen:] Verhalten des Systems in Ausnahmefällen (wenn etwas nicht ganz wie gedacht geht).
-		\item [Ergebnisse und Outputdaten:] Beschreibung des Systemzustands nach einer erfolgreichen Ausführung des Use Cases sowie die auszugebenden Daten.
-		\item [Systemfunktionen] Referenz auf die relevante(n) Systemfunktion(en).
-	\end{lhp}
-	
+	% UC20 - Spieler anmelden
 	\begin{lhp}{uc}{UC}{uc:anmeld}
 		\item [Name:] Spieler anmelden.
 		\item [Ziel:] Spieler meldet sich im System an.
@@ -40,13 +24,13 @@ Hinweis: Alle Systemfunktionen sind mit Anwendungsfällen zu hinterlegen! (Und d
 		\item [Ausnahmen:] \hfill
 			\begin{itemize} 
 				\item[] \textit{Passwort oder Benutzername ist falsch:} Das System zeigt eine Fehlermeldung an, anstatt des Schrittes 2.
-				
 			\end{itemize}
 		\item [Ergebnisse und Outputdaten:] Spieler ist in der Lobby und sieht die Bestenliste.	
 		\item [Systemfunktionen:] \ref{funk:zugriff}.
 	\end{lhp}
 	
-	\begin{lhp}{uc}{UC}{uc:anmeld}
+	% UC30 - Spieler löschen
+	\begin{lhp}{uc}{UC}{uc:loeschen}
 		\item [Name:] Spieler löschen.
 		\item [Ziel:] Spieler entfernt seine Daten aus dem System.
 		\item [Akteure:] Spieler.
@@ -57,10 +41,187 @@ Hinweis: Alle Systemfunktionen sind mit Anwendungsfällen zu hinterlegen! (Und d
 			\begin{itemize} 
 				\item[] \textit{Passwort ist falsch:} Das System zeigt eine Fehlermeldung an, anstatt des Schrittes 2.
 				\item[] \textit{Keine Löschung erwünscht:} Anstatt des Schrittes 4, schließt das System den Dialog.
-				
 			\end{itemize}
 		\item [Ergebnisse und Outputdaten:] Spieler ist im Vorraum, Spielerkonto wurde gelöscht.	
 		\item [Systemfunktionen:] \ref{funk:zugriff}.
 	\end{lhp}
 
+	% =====================================================
+	% Neue Use Cases
+	% =====================================================
+	
+	\begin{lhp}{uc}{UC}{uc:start}
+		\item [Name:] Spiel starten.
+		\item [Ziel:] Eine neue Spielpartie beginnt im Spielraum.
+		\item [Akteure:] Spieler.
+		\item [Vorbedingungen:] Mindestens 2 Spieler sind im Spielraum.
+		\item [Eingabedaten:] -
+		\item [Beschreibung:] Der Spieler klickt auf "Spiel starten". Das System verteilt die Karten.
+		\item [Ausnahmen:] \hfill
+			\begin{itemize}
+				\item[] \textit{Zu wenige Spieler:} Der Start-Button ist deaktiviert.
+			\end{itemize}
+		\item [Ergebnisse und Outputdaten:] Spielstatus ist "läuft", erste Runde beginnt.
+		\item [Systemfunktionen:] /LF10/
+	\end{lhp}
+	
+	\begin{lhp}{uc}{UC}{uc:regist}
+		\item [Name:] Spieler registrieren.
+		\item [Ziel:] Ein neuer Spieler erstellt ein Benutzerkonto.
+		\item [Akteure:] Spieler.
+		\item [Vorbedingungen:] Spieler ist im Vorraum.
+		\item [Eingabedaten:] Benutzername, Passwort.
+		\item [Beschreibung:] Spieler klickt auf "Registrieren" und gibt seine Daten ein.
+		\item [Ausnahmen:] \hfill
+			\begin{itemize}
+				\item[] \textit{Benutzername bereits vergeben:} System zeigt Fehlermeldung.
+			\end{itemize}
+		\item [Ergebnisse und Outputdaten:] Neues Konto ist erstellt, Spieler ist angemeldet.
+		\item [Systemfunktionen:] /LF20/
+	\end{lhp}
+	
+	\begin{lhp}{uc}{UC}{uc:raumErstellen}
+		\item [Name:] Spielraum erstellen.
+		\item [Ziel:] Ein Spieler erstellt einen neuen Spielraum.
+		\item [Akteure:] Spieler.
+		\item [Vorbedingungen:] Spieler ist in der Lobby.
+		\item [Eingabedaten:] Raumname, Passwort (optional), maximale Spielerzahl.
+		\item [Beschreibung:] Spieler klickt auf "Spielraum erstellen" und gibt die Daten ein.
+		\item [Ausnahmen:] \hfill
+			\begin{itemize}
+				\item[] \textit{Raumname bereits vergeben:} System fordert neuen Namen an.
+			\end{itemize}
+		\item [Ergebnisse und Outputdaten:] Neuer Spielraum ist erstellt.
+		\item [Systemfunktionen:] /LF30/
+	\end{lhp}
+	
+	\begin{lhp}{uc}{UC}{uc:bestenliste}
+		\item [Name:] Bestenliste anzeigen.
+		\item [Ziel:] Spieler sieht die Rangliste der meisten gewonnenen Spiele.
+		\item [Akteure:] Spieler.
+		\item [Vorbedingungen:] Spieler ist angemeldet.
+		\item [Eingabedaten:] -
+		\item [Beschreibung:] Spieler klickt auf "Bestenliste".
+		\item [Ausnahmen:] \hfill
+			\begin{itemize}
+				\item[] \textit{Keine Daten:} System zeigt leere Liste an.
+			\end{itemize}
+		\item [Ergebnisse und Outputdaten:] Bestenliste wird angezeigt.
+		\item [Systemfunktionen:] /LF40/
+	\end{lhp}
+	
+	\begin{lhp}{uc}{UC}{uc:chat}
+		\item [Name:] Chat-Nachricht senden.
+		\item [Ziel:] Spieler sendet eine Textnachricht an alle Teilnehmer.
+		\item [Akteure:] Spieler.
+		\item [Vorbedingungen:] Spieler ist in Lobby oder Spielraum.
+		\item [Eingabedaten:] Textnachricht.
+		\item [Beschreibung:] Spieler tippt Text ein und drückt Enter.
+		\item [Ausnahmen:] \hfill
+			\begin{itemize}
+				\item[] \textit{Leere Nachricht:} System ignoriert die Eingabe.
+			\end{itemize}
+		\item [Ergebnisse und Outputdaten:] Nachricht erscheint bei allen Teilnehmern.
+		\item [Systemfunktionen:] /LF60/
+	\end{lhp}
+     	% =====================================================
+	% FONCTIONNALITÉS MANQUANTES À AJOUTER
+	% =====================================================
+	
+	% UC25 - Spielzug ausführen
+	\begin{lhp}{uc}{UC}{uc:spielzug}
+		\item [Name:] Spielzug ausführen.
+		\item [Ziel:] Ein Spieler wählt eine Karte aus seiner Hand aus und legt sie ab.
+		\item [Akteure:] Spieler, Bot.
+		\item [Vorbedingungen:] Das Spiel läuft, der Spieler ist am Zug.
+		\item [Eingabedaten:] Ausgewählte Karte.
+		\item [Beschreibung:] Der Spieler klickt auf eine Karte. Das System legt die Karte in die Auslage.
+		\item [Ausnahmen:] \hfill
+			\begin{itemize}
+				\item[] \textit{Zeitüberschreitung:} Das System wählt automatisch eine Karte.
+			\end{itemize}
+		\item [Ergebnisse und Outputdaten:] Die Karte liegt in der Auslage, Handkarten reduziert.
+		\item [Systemfunktionen:] /LF10/
+	\end{lhp}
+	
+	% UC26 - Karten weitergeben
+	\begin{lhp}{uc}{UC}{uc:weitergeben}
+		\item [Name:] Karten weitergeben.
+		\item [Ziel:] Restliche Handkarten werden an den linken Nachbarn weitergegeben.
+		\item [Akteure:] System (automatisch).
+		\item [Vorbedingungen:] Alle Spieler haben ihre Karte ausgewählt.
+		\item [Eingabedaten:] Aktuelle Handkarten jedes Spielers.
+		\item [Beschreibung:] Das System gibt die Handkarten an den linken Nachbarn weiter.
+		\item [Ausnahmen:] \hfill
+			\begin{itemize}
+				\item[] \textit{Verbindungsabbruch:} Spieler wird durch Bot ersetzt.
+			\end{itemize}
+		\item [Ergebnisse und Outputdaten:] Jeder Spieler erhält neue Handkarten.
+		\item [Systemfunktionen:] /LF10/
+	\end{lhp}
+	
+	% UC35 - Runde beenden und werten
+	\begin{lhp}{uc}{UC}{uc:rundewerten}
+		\item [Name:] Runde beenden und werten.
+		\item [Ziel:] Am Ende einer Runde werden die Punkte berechnet.
+		\item [Akteure:] System (automatisch).
+		\item [Vorbedingungen:] Keine Handkarten mehr vorhanden.
+		\item [Eingabedaten:] Kartenauslagen aller Spieler.
+		\item [Beschreibung:] Das System berechnet Maki-, Tempura-, Sashimi-, Muschel- und Nigiri-Punkte.
+		\item [Ausnahmen:] \hfill
+			\begin{itemize}
+				\item[] \textit{Gleichstand bei Maki:} Keine Punkte für Gleichstand.
+			\end{itemize}
+		\item [Ergebnisse und Outputdaten:] Punktestand aktualisiert, nächste Runde beginnt.
+		\item [Systemfunktionen:] /LF10/
+	\end{lhp}
+	
+	% UC36 - Spiel beenden und Sieger ermitteln
+	\begin{lhp}{uc}{UC}{uc:spielende}
+		\item [Name:] Spiel beenden und Sieger ermitteln.
+		\item [Ziel:] Nach 3 Runden wird der Gewinner bestimmt.
+		\item [Akteure:] System (automatisch).
+		\item [Vorbedingungen:] Drei Runden wurden gespielt.
+		\item [Eingabedaten:] Punkte und Pudding-Karten aller Spieler.
+		\item [Beschreibung:] System addiert Punkte, wertet Pudding (+6 / -6) und zeigt Gewinner an.
+		\item [Ausnahmen:] \hfill
+			\begin{itemize}
+				\item[] \textit{Gleichstand:} Mehrere Gewinner.
+			\end{itemize}
+		\item [Ergebnisse und Outputdaten:] Gewinner wird angezeigt, Bestenliste aktualisiert.
+		\item [Systemfunktionen:] /LF10/, /LF40/
+	\end{lhp}
+	
+	% UC45 - Spielraum beitreten
+	\begin{lhp}{uc}{UC}{uc:raumBeitreten}
+		\item [Name:] Spielraum beitreten.
+		\item [Ziel:] Ein Spieler tritt einem bestehenden Spielraum bei.
+		\item [Akteure:] Spieler.
+		\item [Vorbedingungen:] Spieler ist in der Lobby angemeldet.
+		\item [Eingabedaten:] Raumname, optionales Passwort.
+		\item [Beschreibung:] Spieler wählt Raum aus Liste und klickt "Beitreten".
+		\item [Ausnahmen:] \hfill
+			\begin{itemize}
+				\item[] \textit{Falsches Passwort:} Fehlermeldung.
+				\item[] \textit{Raum ist voll:} Fehlermeldung.
+			\end{itemize}
+		\item [Ergebnisse und Outputdaten:] Spieler ist im Spielraum.
+		\item [Systemfunktionen:] /LF30/
+	\end{lhp}
+	
+	% UC55 - Bot hinzufügen
+	\begin{lhp}{uc}{UC}{uc:botHinzufuegen}
+		\item [Name:] Bot hinzufügen.
+		\item [Ziel:] Ein computergesteuerter Bot wird zum Spielraum hinzugefügt.
+		\item [Akteure:] Spieler (Host).
+		\item [Vorbedingungen:] Weniger als 5 Spieler im Raum.
+		\item [Eingabedaten:] Anzahl der Bots.
+		\item [Beschreibung:] Host klickt auf "Bot hinzufügen". System fügt Bots hinzu.
+		\item [Ausnahmen:] \hfill
+			\begin{itemize}
+				\item[] \textit{Keine freien Plätze:} Button deaktiviert.
+			\end{itemize}
+		\item [Ergebnisse und Outputdaten:] Bots erscheinen in der Spielerliste.
+		\item [Systemfunktionen:] /LF10/, /LF50/
+	\end{lhp}
 \end{description}

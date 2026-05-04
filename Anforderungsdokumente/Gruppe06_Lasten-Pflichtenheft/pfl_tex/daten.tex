@@ -1,24 +1,103 @@
 \subsection{Data-Dictionary}
 
-Hier sollen die Daten detalliert beschrieben werden, die im System verwendet werden. (sehe https://de.wikipedia.org/wiki/Data-Dictionary)
+Hier sollen die Daten detailliert beschrieben werden, die im System verwendet werden. (siehe https://de.wikipedia.org/wiki/Data-Dictionary)
 
-\paragraph{Fachlich-Bedingte Daten}\footnote{hier sollen die Fachlich-Bedingte Daten formalisiert werden}
+\paragraph{Fachlich-bedingte Daten}\footnote{Hier sollen die fachlich-bedingten Daten formalisiert werden.}
 
 \begin{itemize}
-	\item[\ref{daten:benutzername}] Benutzername*\footnote{``*'' bedeutet hier, dass die Daten in der Datenbank zu speichern sind} = string
-	\item[\ref{daten:benutzername}] Passwort* = string
+	\item[\ref{daten:benutzername}] Benutzername* = \texttt{string}[3..20] \hfill (Buchstaben, Ziffern, Unterstrich)
+	\item[\ref{daten:passwort}] Passwort* = \texttt{string}[6..100] \hfill (gehasht gespeichert, nie im Klartext)
+	\item[\ref{daten:email}] E-Mail-Adresse = \texttt{string}[0..100] \hfill (optional, valides Format)
+	\item[\ref{daten:gewonneneSpiele}] Gewonnene Spiele* = \texttt{integer} $\ge$ 0
+	\item[\ref{daten:gespielteSpiele}] Gespielte Spiele* = \texttt{integer} $\ge$ 0
+	\item[\ref{daten:spielraumID}] Spielraum-ID* = \texttt{string}[8] \hfill (vom System generiert, z. B. "AB3F-9K2M")
+	\item[\ref{daten:spielraumName}] Spielraum-Name = \texttt{string}[0..30] \hfill (optional, vom Ersteller vergeben)
+	\item[\ref{daten:kartenname}] Kartenname = \texttt{string}[1..30] \hfill (z. B. "Maki", "Tempura", "Sashimi", "Pudding")
+	\item[\ref{daten:kartenwert}] Kartenwert = \texttt{integer} \hfill (Punktwert der Karte gemäß Sushi-Go!-Regeln)
+	\item[\ref{daten:kartenmenge}] Kartenmenge pro Spieler = \texttt{integer} \hfill (Anfangsmenge pro Runde, z. B. 7-10 Karten)
+	\item[\ref{daten:rundennummer}] Aktuelle Runde = \texttt{integer}[1..3] \hfill (Sushi Go! wird über 3 Runden gespielt)
+	\item[\ref{daten:punkteRunde}] Punkte pro Runde = \texttt{integer} $\ge$ 0 \hfill (Punktstand eines Spielers nach einer Runde)
+	\item[\ref{daten:botTyp}] Bot-Typ = \texttt{enum}\{\texttt{EINFACH}, \texttt{KOMPLEX}\} \hfill (zwei verschiedene Computergegner)
+	\item[\ref{daten:bereitschaft}] Bereitschaftsstatus = \texttt{boolean} \hfill (true = Spieler ist bereit für Spielstart)
 \end{itemize}
 
-\paragraph{Technisch-Bedingte Daten}\footnote{hier sollen Sie überlegen, ob Sie weitere Datenformate technisch-bedingt brauchen}
+\paragraph{Technisch-bedingte Daten}\footnote{Hier sollen Sie überlegen, ob Sie weitere Datenformate technisch-bedingt brauchen.}
 
 \newcounter{pd}\setcounter{pd}{10}
 
 \begin{description}[leftmargin=5em, style=sameline]
 	
-	\begin{lhp}{pd}{PD}{datadict:benutzername}
-		\item [Name:] Zugriffsdaten*\footnote{``*'' bedeutet hier, dass die Daten in der Datenbank zu speichern sind}
-		\item [Motivation:] Vereinfachung von Classendiagramm (wirklich so?) sowie vereinfachung von Anforderungen und Dokumentation.
-		\item [Data-Dictionary Ausdruck]: Zugriffsdaten = Benutzername + Passwort
-		\item [Relevante Systemfunktionen:]  \ref{funk:spielverw}, \ref{funk:zugriff}
+	\begin{lhp}{pd}{PD}{datadict:zugriffsdaten}
+		\item [Name:] Zugriffsdaten*
+		\item [Motivation:] Vereinfachung von Klassendiagramm sowie Vereinfachung von Anforderungen und Dokumentation.
+		\item [Data-Dictionary Ausdruck:] Zugriffsdaten = Benutzername + Passwort
+		\item [Relevante Systemfunktionen:] \ref{funk:spielverw}, \ref{funk:zugriff}
 	\end{lhp}
+	
+	\begin{lhp}{pd}{PD}{datadict:spielerstatistik}
+		\item [Name:] Spielerstatistik*
+		\item [Motivation:] Zentrale Verwaltung der Erfolge eines Spielers für Bestenliste und persönliche Übersicht.
+		\item [Data-Dictionary Ausdruck:] Spielerstatistik = Benutzername + Gewonnene Spiele + Gespielte Spiele
+		\item [Relevante Systemfunktionen:] \ref{funk:bestenliste}
+	\end{lhp}
+	
+	\begin{lhp}{pd}{PD}{datadict:spielraum}
+		\item [Name:] Spielraum*
+		\item [Motivation:] Virtueller Raum, in dem mehrere Spieler gemeinsam eine Spielrunde durchführen.
+		\item [Data-Dictionary Ausdruck:] Spielraum = Spielraum-ID + Spielraum-Name + Spielerliste + Spielstand
+		\item [Relevante Systemfunktionen:] \ref{funk:spielverw}, \ref{funk:spielraumverw}
+	\end{lhp}
+	
+	\begin{lhp}{pd}{PD}{datadict:spielstand}
+		\item [Name:] Spielstand*
+		\item [Motivation:] Erfasst den vollständigen Zustand eines laufenden Spiels.
+		\item [Data-Dictionary Ausdruck:] Spielstand = AktuelleRunde + PunkteProSpielerProRunde + AusliegendeKarten + Kartenstapel + Abwurfstapel + Zwischenergebnisse
+		\item [Relevante Systemfunktionen:] \ref{funk:spielverw}
+	\end{lhp}
+	
+	\begin{lhp}{pd}{PD}{datadict:chatnachricht}
+		\item [Name:] Chat-Nachricht
+		\item [Motivation:] Ermöglicht Kommunikation zwischen Spielern in der Lobby und innerhalb eines Spielraums.
+		\item [Data-Dictionary Ausdruck:] Chat-Nachricht = Absender + Zeitstempel + Inhalt + Empfänger (alle/privat) + Kontext (Lobby/Spielraum)
+		\item [Relevante Systemfunktionen:] \ref{funk:chat}
+	\end{lhp}
+	
+	\begin{lhp}{pd}{PD}{datadict:token}
+		\item [Name:] Session-Token
+		\item [Motivation:] Authentifizierung und Autorisierung von Clients nach erfolgreichem Login.
+		\item [Data-Dictionary Ausdruck:] Session-Token = \texttt{string}[32] + Erstellungszeitpunkt + Ablaufzeit
+		\item [Relevante Systemfunktionen:] \ref{funk:zugriff}
+	\end{lhp}
+	
+	\begin{lhp}{pd}{PD}{datadict:kartenhand}
+		\item [Name:] Kartenhand
+		\item [Motivation:] Verwaltung der Karten, die ein Spieler aktuell auf der Hand hält.
+		\item [Data-Dictionary Ausdruck:] Kartenhand = Spieler + Liste von Karten (max. 10)
+		\item [Relevante Systemfunktionen:] \ref{funk:spielverw}
+	\end{lhp}
+	
+	\begin{lhp}{pd}{PD}{datadict:spielerliste}
+		\item [Name:] Spielerliste (im Spielraum)
+		\item [Motivation:] Übersicht aller Teilnehmer eines Spielraums mit deren Bereitschaftsstatus.
+		\item [Data-Dictionary Ausdruck:] Spielerliste = Liste von (Benutzername + Bereitschaftsstatus + ggf. Bot-Typ)
+		\item [Relevante Systemfunktionen:] \ref{funk:spielraumverw}, \ref{funk:spielverw}
+	\end{lhp}
+	
+	\begin{lhp}{pd}{PD}{datadict:bestenliste}
+		\item [Name:] Bestenliste
+		\item [Motivation:] Raumübergreifende Anzeige der erfolgreichsten Spieler.
+		\item [Data-Dictionary Ausdruck:] Bestenliste = sortierte Liste von (Benutzername + Gewonnene Spiele + Gespielte Spiele)
+		\item [Relevante Systemfunktionen:] \ref{funk:bestenliste}
+	\end{lhp}
+	
+	\begin{lhp}{pd}{PD}{datadict:lobbydaten}
+		\item [Name:] Lobbydaten
+		\item [Motivation:] Anzeige aller verfügbaren Spielräume und angemeldeten Benutzer in der Lobby.
+		\item [Data-Dictionary Ausdruck:] Lobbydaten = Liste von Spielräumen + Liste von angemeldeten Benutzern + Liste von Benutzern pro Spielraum
+		\item [Relevante Systemfunktionen:] \ref{funk:spielraumverw}, \ref{funk:zugriff}
+	\end{lhp}
+	
 \end{description}
+
+\noindent
+\textbf{Legende:} * = in Datenbank zu speichern

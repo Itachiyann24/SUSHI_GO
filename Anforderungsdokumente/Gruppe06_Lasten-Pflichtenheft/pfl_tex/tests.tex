@@ -19,4 +19,168 @@ Hier sollen verschiedene Szenarien beschrieben werden, mithilfe derer Sie späte
 	\item [Relevante Use Cases:] \ref{uc:anmeld}
 \end{lhp}
 
+\begin{lhp}{tf}{TF}{tests:registrieren}
+	\item [Name:] Spieler registrieren.
+	\item [Motivation:] Testet, ob neue Spieler erfolgreich ein Konto erstellen können.
+	\item [Sczenarien:] \hfill
+		\begin{enumerate}
+			\item \textit{Benutzername ist noch nicht vergeben} \\ $\implies$ 
+            Konto wird erstellt, Spieler kann sich anmelden.
+			\item \textit{Benutzername existiert bereits} \\ $\implies$ 
+            Fehlermeldung wird angezeigt.
+			\item \textit{Passwortfeld ist leer} \\ $\implies$ 
+            Fehlermeldung wird angezeigt.
+		\end{enumerate}
+	\item [Relevante Systemfunktionen:] \ref{funk:zugriff}
+	\item [Relevante Use Cases:] \ref{uc:regist}
+\end{lhp}
+
+\begin{lhp}{tf}{TF}{tests:loeschen}
+	\item [Name:] Spieler löschen.
+	\item [Motivation:] Überprüft, ob ein Spieler sein Konto vollständig entfernen kann.
+	\item [Sczenarien:] \hfill
+		\begin{enumerate}
+			\item \textit{Passwort korrekt} \\ $\implies$ 
+             Konto wird gelöscht, Bestätigung anzeigen. 
+			\item \textit{Passwort falsch} \\ $\implies$ 
+            Fehlermeldung wird angezeigt.
+			\item \textit{Spieler bricht den Vorgang ab} \\ $\implies$ 
+            Konto bleibt bestehen.
+		\end{enumerate}
+	\item [Relevante Systemfunktionen:] \ref{funk:zugriff}
+	\item [Relevante Use Cases:] \ref{uc:loeschen}
+\end{lhp}
+
+\begin{lhp}{tf}{TF}{tests:erstellen}
+	\item [Name:] Spielraum erstellen.
+	\item [Motivation:] Testet, ob Spieler neue Spielräume anlegen können.
+	\item [Sczenarien:] \hfill
+		\begin{enumerate}
+			\item \textit{Spieler klickt „Spielraum erstellen“} \\ $\implies$ 
+             Neuer Raum erscheint in der Liste.
+			\item \textit{Raumname ist leer } \\ $\implies$ 
+            Fehlermeldung wird angezeigt.
+		\end{enumerate}
+	\item [Relevante Systemfunktionen:] \ref{funk:spielraum}
+    \item [Relevante Use Cases:] \ref{uc:raumErstellen}
+\end{lhp}
+
+\begin{lhp}{tf}{TF}{tests:beitreten}
+	\item [Name:] Spiel beitreten.
+	\item [Motivation:] Überprüft, ob Spieler einem bestehenden Spielraum beitreten können.
+	\item [Sczenarien:] \hfill
+		\begin{enumerate}
+			\item \textit{Raum ist offen} \\ $\implies$ 
+             Spieler tritt bei und erscheint in der Spielerliste.
+			\item \textit{Raum ist voll} \\ $\implies$ 
+            Fehlermeldung wird angezeigt.
+			\item \textit{Raum existiert nicht mehr} \\ $\implies$ 
+            Fehlermeldung.
+		\end{enumerate}
+	\item [Relevante Systemfunktionen:] \ref{funk:spielraum}
+    \item [Relevante Use Cases:] \ref{uc:raumBeitreten}
+\end{lhp}
+
+\begin{lhp}{tf}{TF}{tests:botHinzufuegen}
+	\item [Name:] Bot hinzufügen
+	\item [Motivation:] Testet, ob der Host Bots korrekt hinzufügen kann.
+	\item [Sczenarien:] \hfill
+		\begin{enumerate}
+			\item \textit{Weniger als 5 Spieler und Host fügt klickt auf "Bots hinzufügen"} \\ $\implies$ 
+             Bot wird hinzugefügt.
+			\item \textit{Raum voll } \\ $\implies$ 
+            Button deaktiviert.
+		\end{enumerate}
+	\item [Relevante Systemfunktionen:] \ref{funk:bots}
+    \item [Relevante Use Cases:] \ref{uc:botHinzufuegen}
+\end{lhp}
+
+\begin{lhp}{tf}{TF}{tests:starten}
+	\item [Name:] Spiel starten.
+	\item [Motivation:] Testet, ob der Host das Spiel korrekt starten kann.
+	\item [Sczenarien:] \hfill
+		\begin{enumerate}
+			\item \textit{Genug Spieler im Raum} \\ $\implies$ 
+             Spiel startet, Karten werden verteilt.
+			\item \textit{Zu wenige Spieler} \\ $\implies$ 
+            Fehlermeldung wird angezeigt.
+			\item \textit{Nicht‑Host versucht zu starten} \\ $\implies$ 
+             Aktion wird blockiert.
+		\end{enumerate}
+	\item [Relevante Systemfunktionen:] \ref{funk:spielverw}
+    \item [Relevante Use Cases:] \ref{uc:start}
+\end{lhp}
+
+\begin{lhp}{tf}{TF}{tests:spielzug}
+	\item [Name:] Spielzug ausführen. 
+	\item [Motivation:] Testet, ob Spieler korrekt eine Karte auswählen können.
+	\item [Sczenarien:] \hfill
+		\begin{enumerate}
+			\item \textit{Spieler wählt Karte} \\ $\implies$ 
+             Karte wird abgelegt.
+			\item \textit{Zeitüberschreitung} \\ $\implies$ 
+            System wählt automatisch eine Karte.
+		\end{enumerate}
+	\item [Relevante Systemfunktionen:] \ref{funk:spielverw}
+    \item [Relevante Use Cases:] \ref{uc:spielzug}
+\end{lhp}
+
+\begin{lhp}{tf}{TF}{tests:karteWeitergeben}
+	\item [Name:] Karten weitergeben. 
+	\item [Motivation:] Überprüft, ob Karten korrekt an den linken Nachbarn weitergegeben werden.
+	\item [Sczenarien:] \hfill
+		\begin{enumerate}
+			\item \textit{Alle Spieler haben gewählt} \\ $\implies$ 
+             Karten werden weitergegeben. 
+		\end{enumerate}
+	\item [Relevante Systemfunktionen:] \ref{funk:spielverw}
+    \item [Relevante Use Cases:] \ref{uc:weitergeben}
+\end{lhp}
+
+\begin{lhp}{tf}{TF}{tests:chatVerwenden}
+	\item [Name:] Chat verwenden.
+	\item [Motivation:] Überprüft, ob Spieler Nachrichten senden und empfangen können.
+	\item [Sczenarien:] \hfill
+		\begin{enumerate}
+			\item \textit{Spieler sendet Nachricht} \\ $\implies$ 
+             Nachricht erscheint bei allen Spielern im Raum.
+			\item \textit{Leere Nachricht} \\ $\implies$ 
+            Fehlermeldung oder blockiert.
+			\item \textit{Spieler verlässt Raum} \\ $\implies$ 
+             Nachrichten werden nicht mehr angezeigt.
+		\end{enumerate}
+	\item [Relevante Systemfunktionen:] \ref{funk:chat}
+    \item [Relevante Use Cases:] \ref{uc:chat}
+\end{lhp}
+
+
+\begin{lhp}{tf}{TF}{tests:rund}
+	\item [Name:] Runde beenden und werten. 
+	\item [Motivation:] Testet die korrekte Punkteberechnung.
+	\item [Sczenarien:] \hfill
+		\begin{enumerate}
+			\item \textit{Alle Karten gespielt} \\ $\implies$ 
+             Punkte werden korrekt berechnet.
+			\item \textit{Gleichstand bei Maki } \\ $\implies$ 
+            keine Punkte.
+            \item \textit{Sashimi/Tempura/Wasabi‑Regeln werden korrekt angewendet. } 
+		\end{enumerate}
+	\item [Relevante Systemfunktionen:] \ref{funk:spielverw}
+    \item [Relevante Use Cases:] \ref{uc:rundewerten}
+\end{lhp}
+
+\begin{lhp}{tf}{TF}{tests:gewinn}
+	\item [Name:] Spielende und Gewinneranzeige.
+	\item [Motivation:] Testet, ob das System am Ende des Spiels korrekt auswertet.
+	\item [Sczenarien:] \hfill
+		\begin{enumerate}
+			\item \textit{Spiel endet} \\ $\implies$ 
+             Punkte werden berechnet und Gewinner angezeigt.
+			\item \textit{Gleichstand} \\ $\implies$ 
+            Korrekte Anzeige mehrerer Gewinner.
+		\end{enumerate}
+	\item [Relevante Systemfunktionen:] \ref{funk:spielverw}, \ref{funk:bestenliste}
+    \item [Relevante Use Cases:] \ref{uc:spielende}
+\end{lhp}
+
 \end{description}

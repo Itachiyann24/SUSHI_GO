@@ -16,8 +16,8 @@
 	\begin{lhp}{lb}{LB}{beschr:anwendungsbereich}
 		\item [Name:] Anwendungsbereich
 		\item [Beschreibung:] Das System ist ausschließlich für den privaten Bereich ausgelegt.
-		\item [Motivation:] 
-		\item [Erfüllungskriterium:] 
+		\item [Motivation:]  Das SEP zielt auf eine private Spielanwendung ab; kommerzielle Anforderungen würden den Rahmen sprengen und sind nicht Teil der Aufgabenstellung.
+		\item [Erfüllungskriterium:]  Die Benutzeroberfläche enthält keine Funktionen für kommerzielle Zwecke (z.\,B. In-App-Käufe, Abonnement-Modelle oder Werbung).
 	\end{lhp}
 	
 		
@@ -25,22 +25,37 @@
 		\item [Name:] Implementierungssprache
 		\item [Beschreibung:] Für die Implementierung ist ausschließlich Java 8 oder höher zu verwenden.
 		\item [Motivation:] Das optimiert die Betreuung vom SEP und koordiniert die Mitarbeit.
-		\item [Erfüllungskriterium:] 
+		\item [Erfüllungskriterium:] der gesamte Quellcode ist in Java verfasst, mit Javadoc kommentiert und mit einem JDK ab Version 8 kompilierbar.
 	\end{lhp}
 	
 	\begin{lhp}{lb}{LB}{beschr:gui}
 		\item [Name:] GUI-Framework
 		\item [Beschreibung:] Die GUI ist mit JavaFX zu realisieren.
 		\item [Motivation:] Das optimiert die Betreuung vom SEP und koordiniert die Mitarbeit.
-		\item [Erfüllungskriterium:] 
+		\item [Erfüllungskriterium:] Ämtliche grafischen Benutzeroberflächen sind mit JavaFX-Komponenten umgesetzt. Andere GUI-Frameworks (z.\,B. Swing, AWT) werden nicht verwendet.
 	\end{lhp}
 	
 	\begin{lhp}{lb}{LB}{beschr:gitlab}
 		\item [Name:] Gitlab
 		\item [Beschreibung:] Für die Entwicklung ist das vorgegebene GitLab-Repository zu verwenden.
 		\item [Motivation:] Das optimiert die Betreuung vom SEP und koordiniert die Mitarbeit.
-		\item [Erfüllungskriterium:] 
+		\item [Erfüllungskriterium:] Der gesamte Quellcode, die Dokumentation sowie alle Projektdaten werden im bereitgestellten GitLab-Repository versioniert. Merge Requests erfolgen gemäß den Vorgaben der Betreuer.
 	\end{lhp}
+    
+	\begin{lhp}{lb}{LB}{beschr:spieleranzahl}
+		\item [Name:] Spieleranzahl
+		\item [Beschreibung:] Das System unterstützt Spiele mit 2 bis 5 Spielern. Fehlende menschliche Spieler können durch Bots ersetzt werden.
+		\item [Motivation:] Entspricht den offiziellen Regeln von Sushi Go! und stellt sicher, dass jederzeit spielbare Runden zustande kommen.
+		\item [Erfüllungskriterium:] Ein Spiel kann mit 2 bis 5 Teilnehmern (Menschen oder Bots) gestartet werden. Bei weniger als 2 menschlichen Spielern wird automatisch die Möglichkeit angeboten, Bots hinzuzufügen.
+	\end{lhp}
+    
+	\begin{lhp}{lb}{LB}{beschr:spielstand}
+		\item [Name:] Keine persistenten Spielstände
+		\item [Beschreibung:] Es werden keine Spielstände zur späteren Fortsetzung gespeichert. Ein einmal begonnenes Spiel wird entweder zu Ende gespielt oder abgebrochen.
+		\item [Motivation:] Die Speicherung und Wiederherstellung von Spielständen würde den Implementierungsaufwand erheblich erhöhen und ist für ein kurzweiliges Drafting-Spiel nicht erforderlich.
+		\item [Erfüllungskriterium:] Das System bietet keine Funktion zum Speichern oder Laden eines laufenden Spiels. Nach Verlassen eines Spielraums ist der Spielzustand unwiederbringlich verloren.
+	\end{lhp}
+	
 	
 	
 \end{description}
@@ -60,6 +75,17 @@
 			Spieler & player & Teilnehmer am Spielgeschehen\\
 			Spielraum & game room & Virtueller Raum, in dem ein Spiel stattfindet\\
 			Zug & turn & Zustand, in dem ein Spieler eine Spielaktion ausführen muss\\
+			Hand & hand & Die Karten, die ein Spieler aktuell auf der Hand hält und aus denen er wählt\\
+            Maki & maki & Kartentyp, bei dem die Anzahl der Rollen-Symbole über die Runden gewertet wird \\
+            Nigiri & nigiri & Kartentyp mit festem Punktwert (Ei=1, Lachs=2, Tintenfisch=3); kombinierbar mit Wasabi \\
+            Pudding & pudding & Kartentyp, der über alle Runden gesammelt und erst am Spielende gewertet wird \\
+            Runde & round & Ein kompletter Durchgang, bis alle Karten einer Hand gespielt sind \\
+            Sashimi & sashimi & Kartentyp, bei dem drei gleiche Karten 10 Punkte bringen \\
+            Stäbchen & chopsticks & Sonderkarte, die es erlaubt, in einem späteren Zug zwei Karten gleichzeitig zu spielen \\ 
+            Tempura & tempura & Kartentyp, bei dem zwei gleiche Karten 5 Punkte bringen \\ 
+            Teigtaschen & dumplings & Kartentyp mit progressiv steigendem Punktwert pro gesammelter Karte \\ 
+            Vorraum & lobby (entrance) & Startbildschirm vor der Anmeldung, von dem aus Registrierung und Login erfolgen \\ 
+            Wasabi & wasabi & Sonderkarte, die den Punktwert der nächsten gespielten Nigiri-Karte verdreifacht \\ 
 		\end{longtable}
 \end{center}
 
@@ -75,18 +101,49 @@ Wichtige bekannte Fakten und getroffene Annahmen, die sich auf das Projekt direk
 		\item [Name:] Keine Fortentwicklung der App nach dem SEP.
 		\item [Beschreibung:] Nach Ende des SEP wird das Projekt nicht weiterentwickelt.
 		\item [Motivation:] Das Entwicklungsteam wird nach dem SEP aufgelöst.
+		\item [Erfüllungskriterium:] Es werden keine Wartungsverträge abgeschlossen und keine Update-Mechanismen implementiert. Die Version 1.0 ist die finale Version.
 	\end{lhp}
 	
 	\begin{lhp}{fa}{FA}{fa:recht}
 		\item [Name:] Keine Lizenzen für Spielartefakte.
 		\item [Beschreibung:] Weder die RTPU noch das Spielwerk + Freizeit GmbH gewähren dem Entwicklungsteam die Rechte für die Spielartefakte.
 		\item [Motivation:] Rechtliche Vorsorge.
+		\item [Erfüllungskriterium:] Die verwendeten Spielartefakte (Kartenbilder, Namen, Regeltexte) werden ausschließlich im Rahmen des SEP zu Lehrzwecken eingesetzt. Eine Veröffentlichung oder kommerzielle Nutzung erfolgt nicht.
 	\end{lhp}
 	
 	\begin{lhp}{fa}{FA}{fa:recht-vergangenheit}
 		\item [Name:] Keine bekannte Nachteile von Verwendung von Spielartefakten.
 		\item [Beschreibung:] Es ist nicht bekannt, dass die SEP-Teilnehmer der letzten Jahre irgendwelche rechtlichen Probleme dadurch gehabt haben, dass sie die Spielartefakten der Spielwerk + Freizeit GmbH im Rahmen des SEP eingesetzt haben.
 		\item [Motivation:] Rechtliche Vorsorge.
+		\item [Erfüllungskriterium:] Sofern keine anderslautenden Informationen von der RPTU oder den Betreuern eingehen, werden die Artefakte unverändert verwendet.
+	\end{lhp}
+    
+	\begin{lhp}{fa}{FA}{fa:recht-vergangenheit}
+		\item [Name:] Internetverbindung erforderlich.
+		\item [Beschreibung:] Für die Nutzung des Systems ist eine durchgängige Internetverbindung erforderlich. Ein Offline-Modus ist nicht vorgesehen.
+		\item [Motivation:]  Das System ist als Client-Server-Anwendung konzipiert. Ohne Verbindung zum Server sind weder Anmeldung noch Spielteilnahme möglich.
+		\item [Erfüllungskriterium:]  Das System zeigt bei Verbindungsabbruch eine entsprechende Meldung an und versucht, die Verbindung wiederherzustellen.
+	\end{lhp}
+    
+	\begin{lhp}{fa}{FA}{fa:recht-vergangenheit}
+		\item [Name:]  Mindestens zwei Teilnehmer pro Spiel.
+		\item [Beschreibung:] Ein Spiel kann nur mit mindestens zwei Teilnehmern (menschliche Spieler oder Bots) gestartet werden.
+		\item [Motivation:] Die Spielregeln von Sushi Go! setzen mindestens zwei Spieler voraus. Ein Solomodus existiert nicht.
+		\item [Erfüllungskriterium:] Der "Spiel starten"-Button in einem Spielraum ist nur aktiv, wenn mindestens zwei Teilnehmer anwesend sind.
+	\end{lhp}
+    
+	\begin{lhp}{fa}{FA}{fa:recht-vergangenheit}
+		\item [Name:] Gleichzeitige Auswahl der Karten.
+		\item [Beschreibung:] Alle Spieler wählen ihre Karten gleichzeitig aus. Es gibt keine Wartezeit oder Zugreihenfolge während der Auswahlphase.
+		\item [Motivation:] Dies entspricht den offiziellen Spielregeln von Sushi Go!, bei denen alle Spieler simultan eine Karte auswählen und dann gleichzeitig aufdecken.
+		\item [Erfüllungskriterium:] Die Benutzeroberfläche zeigt während der Auswahlphase keinen Hinweis auf eine Zugreihenfolge an. Die aufgedeckten Karten werden für alle Spieler zeitgleich sichtbar.
+	\end{lhp}
+    
+	\begin{lhp}{fa}{FA}{fa:recht-vergangenheit}
+		\item [Name:]Kein Cross-Plattform-Spiel zwischen verschiedenen SEP-Gruppen.
+		\item [Beschreibung:] Das System ist nur für die Nutzung innerhalb einer geschlossenen Umgebung vorgesehen. Es wird keine Kompatibilität mit Implementierungen anderer SEP-Gruppen oder externen Servern angestrebt.
+		\item [Motivation:] Das SEP-Projekt ist eine in sich geschlossene Lehrveranstaltung. Interoperabilität mit anderen Implementierungen würde den Umfang sprengen.
+		\item [Erfüllungskriterium:] Der Server akzeptiert nur Verbindungen von Clients derselben Codebasis. Es findet keine Kommunikation mit fremden Servern oder Clients statt.
 	\end{lhp}
 	
 	
