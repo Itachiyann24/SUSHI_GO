@@ -30,6 +30,7 @@
 | Person D | Pflichtenheft Kap. 4.10 – GUI-Mockups (alle Fenster) + Übergangsdiagramm                             | 
 | Person E | Pflichtenheft Kap. 5 – Systemtestfälle (alle ~16) + finale Qualitätskontrolle + Merge Request        |
 
+GRUND: Verteilung unter 5 Personen, aber wir sind nun nur  zu vier.
 
 ## Zu dem Blatt 1 lief bisher wie folgt:
 
