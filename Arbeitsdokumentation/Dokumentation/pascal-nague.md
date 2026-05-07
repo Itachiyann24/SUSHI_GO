@@ -1,5 +1,7 @@
 # Pascal Cabrel Nague  - Leistungstracker
 
+Daten werden mit dem Format TT/MM/JJJJ verkürzt.
+
 ## Zu dem Blatt 0 habe ich schon folendes getan:
 
 * Durchgang der Dokumentation:
@@ -44,3 +46,11 @@ GRUND: Verteilung unter 5 Personen, aber wir sind nun nur  zu vier.
 + 29-02 / 04/2026 - Bearbeitung meines vergebenen Teils 
 
 + 03-04 /04/2026 - Finalisierung und Abgabe
+
+## Zu dem Blatt 2 
+
++ 07/05/2026 - Abnahme zu dem Blatt 1 und Feedback und Besprechung des zweiten Blatts.
+
++ 07/05/2026 - Durchlesen und Verstehen dieses Blatts mithilfe von KI-Werkzeug (DeepSeek & ChatGPT) und Vorstellung einer möglichen Aufgabenverteillung
+
++ Abheben mit der Arbeit (Blattbearbeitung) ...
