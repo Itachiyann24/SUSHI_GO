@@ -83,10 +83,24 @@ public class HttpResponse {
          * Setzt den Body als JSON und fügt automatisch
          * Content-Type und Content-Length hinzu.
          */
-        public Builder jsonBody(String json){
-            this.body = json;
+        public Builder jsonBody(Map<String, Object> data){
+            StringBuilder builder = new StringBuilder();
+            int i = 0;
+            for(Map.Entry<String, Object> entry : data.entrySet()){
+                builder.append("\"").append(entry.getKey()).append("\":");
+                if(entry.getValue() instanceof Number ||  entry.getValue() instanceof Boolean){
+                    builder.append(entry.getValue());
+                }
+                else{
+                    builder.append("\"").append(entry.getValue()).append("\"");
+                }
+                if(i < data.size() - 1) builder.append(",");
+                i++;
+            }
+            builder.append("}");
+            this.body = builder.toString();
             headers.put("Content-Type", "application/json");
-            headers.put("Content-Length", String.valueOf(json.length()));
+            headers.put("Content-Length", String.valueOf(this.body.length()));
             return this;
         }
 
