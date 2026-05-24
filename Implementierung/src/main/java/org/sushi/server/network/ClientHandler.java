@@ -34,6 +34,10 @@ public class ClientHandler implements Runnable  {
                 BufferedReader in = new BufferedReader(new InputStreamReader(client.getInputStream()));
                 OutputStream out = client.getOutputStream();
                 ){
+            HttpRequest request = HttpRequest.parse(in); //wir erstellen aus dem Inhalt des Buffers einer Anfrage
+            HttpResponse response = router.route(request); // der Router verarbeitet die Anfrage
+            out.write(response.toBytes()); //Antwort wird in byte umgewandelt
+            out.flush(); //Antwort wird gesendet
 
         }catch(Exception e) {
             e.printStackTrace();
