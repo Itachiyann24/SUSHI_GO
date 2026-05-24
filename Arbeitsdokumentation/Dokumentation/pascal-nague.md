@@ -51,6 +51,20 @@ GRUND: Verteilung unter 5 Personen, aber wir sind nun nur  zu vier.
 
 + 07/05/2026 - Abnahme zu dem Blatt 1 und Feedback und Besprechung des zweiten Blatts.
 
-+ 07/05/2026 - Durchlesen und Verstehen dieses Blatts mithilfe von KI-Werkzeug (DeepSeek & ChatGPT) und Vorstellung einer möglichen Aufgabenverteillung
++ 07/05/2026 - Durchlesen und Verstehen dieses Blatt1
+
++ Beartung des Blatts 2 in Gruppe und Besprechung der vorgestellte Diagrammen.
+
++ Abgabe des zweiten Blatts
+
+
+## Zu dem Blatt 3 lief ein bischen schwer
+
++ Da man Das Framework Springboot nicht nutzen darf, gehen die Dingen noch schwirieger,
+
++ letztendlich wurde die Aufgaben unter den Gruppenmitglieder verteilt.
+
+
+
 
 + Abheben mit der Arbeit (Blattbearbeitung) ...
