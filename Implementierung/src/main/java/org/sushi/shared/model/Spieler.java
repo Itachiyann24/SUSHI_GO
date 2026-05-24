@@ -6,34 +6,45 @@ public class Spieler {
     private String nachName;
     private String passwort;
     private String email;
-    private Status status;
+    private SpielerStatus status;
     private int anzahlGewonneneSpiel;
     private int anzahlGespielteSpiele;
+    private String id;
 
     public String getBenutzername() {
         return benutzername;
     }
+
     public String getVorName() {
         return vorName;
     }
+
     public String getNachName() {
         return nachName;
     }
+
     public String getPasswort() {
         return passwort;
     }
+
     public String getEmail() {
         return email;
     }
-    public Status getStatus() {
+
+    public SpielerStatus getStatus() {
         return status;
     }
+
     public int getAnzahlGewonneneSpiel() {
         return anzahlGewonneneSpiel;
     }
+
     public int getAnzahlGespielteSpiele() {
         return anzahlGespielteSpiele;
     }
 
+    public String getId() {
+        return id;
+    }
 
 }
