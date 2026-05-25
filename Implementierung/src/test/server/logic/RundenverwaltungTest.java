@@ -125,4 +125,39 @@ public class RundenVerwaltungTest {
         // Runde 4 existiert nicht
         verwaltung.starteRunde(4);
     }
+
+    @Test
+    public void testStaebchenErlaubtZweiKartenUndGehtZurueckAufDieHand() {
+        Spieler spieler = new Spieler("S1");
+        
+        spieler.getAuslage().karteHinzufuegen(new Staebchen());
+        
+        Hand hand = new Hand();
+        hand.karteHinzufuegen(new Maki(2));
+        hand.karteHinzufuegen(new Tempura());
+        spieler.setHand(hand);
+        
+        RundenVerwaltung.spieleMitStaebchen(spieler, new Maki(2), new Tempura());
+        
+        assertEquals(2, spieler.getAuslage().getGespielteKarten().size());
+        
+        assertFalse(spieler.getAuslage().hatKarte(KartenTyp.STAEBCHEN));
+        
+        assertTrue(spieler.getHand().hatKarte(KartenTyp.STAEBCHEN));
+    }
+
+    @Test
+    public void testAmRundenEndeWerdenKartenGeloeschtAusserPudding() {
+        Spieler spieler = new Spieler("S1");
+        spieler.getAuslage().karteHinzufuegen(new Maki(2));
+        spieler.getAuslage().karteHinzufuegen(new Tempura());
+        spieler.getAuslage().karteHinzufuegen(new Pudding());
+        
+        
+        RundenVerwaltung.beendeRundeUndRaeumeAuf(spieler);
+        
+        
+        assertEquals("Nur der Pudding darf auf dem Tisch bleiben", 1, spieler.getAuslage().getGespielteKarten().size());
+        assertEquals(KartenTyp.PUDDING, spieler.getAuslage().getGespielteKarten().get(0).getTyp());
+    }
 }
