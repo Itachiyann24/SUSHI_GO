@@ -1,4 +1,6 @@
 package org.sushi.shared.dto;
 
-public class LobbyDTO {
-}
+import java.util.List;
+
+public record LobbyDTO(List<SpielRaumDTO> raeume) {}
+
