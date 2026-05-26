@@ -30,7 +30,8 @@ public class Router {
      * @return der passende Handler
      */
     public HttpResponse route(HttpRequest request){
-        Function<HttpRequest,HttpResponse> handler = routes.get(request.getPath());
+        String key = request.getMethod()+ " " + request.getPath();
+        Function<HttpRequest,HttpResponse> handler = routes.get(key);
         if(handler == null){
             return HttpResponse.builder()
                     .status(HttpResponse.Status.NOT_FOUND)
