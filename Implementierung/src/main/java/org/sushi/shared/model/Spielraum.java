@@ -1,5 +1,7 @@
 package org.sushi.shared.model;
 
+import org.sushi.shared.enums.StatusRaum;
+
 import java.util.ArrayList;
 
 public class Spielraum {
