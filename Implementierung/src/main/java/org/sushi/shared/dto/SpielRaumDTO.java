@@ -1,4 +1,13 @@
 package org.sushi.shared.dto;
 
-public class SpielRaumDTO {
+import java.util.ArrayList;
+
+public record SpielRaumDTO(
+        String name,
+        int maxSpieler,
+        SpielerDTO host,
+        ArrayList<SpielerDTO> spielerList,
+        boolean isPrivat
+) {
+
 }

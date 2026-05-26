@@ -1,4 +1,4 @@
 package org.sushi.shared.dto;
 
-public class ChatNachrichtDTO {
-}
+public record ChatNachrichtDTO(String sender, String text, long timestamp) {}
+
