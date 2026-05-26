@@ -1,4 +1,5 @@
 package org.sushi.shared.model;
+import org.sushi.shared.dto.SpielerDTO;
 import org.sushi.shared.enums.SpielerStatus;
 
 import java.time.LocalDateTime;
@@ -79,6 +80,10 @@ public class Spieler {
     }
 
     public void setTokenAsNull(){token = null; }
+
+    public SpielerDTO toDto(){
+        return new SpielerDTO(this.benutzername,this.status);
+    }
 
     public static class Builder {
         String benutzername;
