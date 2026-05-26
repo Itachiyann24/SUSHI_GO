@@ -4,8 +4,6 @@ import org.junit.Before;
 import org.junit.Test;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
-import org.sushi.shared.messages.ClientNachricht;
-import org.sushi.shared.messages.ClientNachrichtTyp;
 
 import java.io.IOException;
 import java.net.Socket;
