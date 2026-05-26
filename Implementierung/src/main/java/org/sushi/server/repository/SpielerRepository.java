@@ -19,10 +19,12 @@ public class SpielerRepository {
     public void delete(Spieler spieler){
         spielerNachId.remove(spieler.getId());
     }
+
     public void delete(String id){
         spielerNachId.remove(id);
     }
-    public Spieler findByName(String name){
+
+    public Spieler findByUserName(String name){
         return spielerNachId.values().stream()
                 .filter(s -> s.getBenutzername().equals(name))
                 .findFirst().orElse(null);
@@ -31,5 +33,11 @@ public class SpielerRepository {
     public boolean exists(String name){
         return spielerNachId.values().stream()
                 .anyMatch(s -> s.getBenutzername().equals(name));
+    }
+
+    public Spieler findByToken(String token){
+        return spielerNachId.values().stream()
+                .filter(x -> x.getToken().equals(token))
+                .findFirst().orElse(null);
     }
 }
