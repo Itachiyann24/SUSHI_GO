@@ -1,4 +1,4 @@
-package org.sushi.sahred.model;
+package org.sushi.shaet ecred.model;
 
 import org.junit.Before;
 import org.junit.Test;
