@@ -1,42 +1,42 @@
 package org.sushi.client.network;
 
-import org.sushi.shared.messages.ServerNachricht;
-import org.sushi.shared.model.Spiel;
-import org.sushi.shared.model.Spieler;
-import org.sushi.util.Json;
-
-import java.io.IOException;
-import java.io.PrintWriter;
-import java.net.Socket;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 
 public class ClientVerbindung {
-    private Socket socket;
-    private PrintWriter out;
-    private ClientListener listener;
 
-    private final String host;
-    private final int port;
+    private final HttpClient client = HttpClient.newHttpClient();
+    private final String baseUrl = "http://localhost:8080";
 
+    public String post(String path, String json) {
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(baseUrl + path))
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(json))
+                .build();
 
-    public ClientVerbindung(String host, int port) {
-        this.host = host;
-        this.port = port;
-    }
-
-    public void start(){
-        try{
-            socket = new Socket(host, port);
-            out = new PrintWriter(socket.getOutputStream(),true);
-            listener = new ClientListener(socket);
-            new Thread(listener).start();
-        }catch(IOException e){
-            e.printStackTrace();
+        try {
+            HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+            return response.body();
+        } catch (Exception e) {
+            throw new RuntimeException("Fehler beim POST-Request", e);
         }
-
     }
 
-    public void senden(ServerNachricht nachricht){
-        String json = Json.stringify(nachricht);
-        out.println(json);
+    public String get(String path) {
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(baseUrl + path))
+                .GET()
+                .build();
+
+        try {
+            HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+            return response.body();
+        } catch (Exception e) {
+            throw new RuntimeException("Fehler beim GET-Request", e);
+        }
     }
 }
+
