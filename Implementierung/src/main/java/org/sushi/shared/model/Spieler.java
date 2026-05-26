@@ -1,5 +1,5 @@
 package org.sushi.shared.model;
-
+import org.sushi.shared.enums.SpielerStatus;
 public class Spieler {
     private String benutzername;
     private String vorName;
