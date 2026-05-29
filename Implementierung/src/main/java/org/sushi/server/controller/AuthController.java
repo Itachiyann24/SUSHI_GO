@@ -22,16 +22,16 @@ public class AuthController {
 
             if (loginRequest == null ||
                     loginRequest.benutzerName() == null ||
-                    loginRequest.passwortHash() == null ||
+                    loginRequest.passwort() == null ||
                     loginRequest.benutzerName().isEmpty() ||
-                    loginRequest.passwortHash().isEmpty()) {
+                    loginRequest.passwort().isEmpty()) {
 
                 return Json.toJson(new ErrorResponse("ungueltige Eingaben"));
             }
 
             Spieler spieler = authService.login(
                     loginRequest.benutzerName(),
-                    loginRequest.passwortHash()
+                    loginRequest.passwort()
             );
 
             return Json.toJson(spieler.toDto());
