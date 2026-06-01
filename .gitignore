@@ -3,3 +3,9 @@
 .idea/
 # Maven / Gradle build output
 target/
+
+# Ignorer les fichiers H2
+*.mv.db
+*.lock.db
+*.trace.db
+
