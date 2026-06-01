@@ -18,6 +18,7 @@ import java.net.http.HttpResponse;
  *     ClientVerbindung cv = new ClientVerbindung();
  *     String antwort = cv.post("/login", "{\"user\":\"michel\"}");
  * </pre>
+ * @author Michel Ange Nji-Le
  */
 public class ClientVerbindung {
 
