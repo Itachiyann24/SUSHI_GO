@@ -11,8 +11,34 @@ import org.sushi.server.service.AuthService;
 import org.sushi.server.service.ChatService;
 
 import java.net.InetSocketAddress;
-
+/**
+ * Einstiegspunkt des Sushi-Servers.
+ * <p>
+ * Die Klasse {@code HttpServerMain} initialisiert alle zentralen Komponenten des Servers:
+ * <ul>
+ *     <li>Repositories (Datenhaltung im Speicher)</li>
+ *     <li>Services (Geschäftslogik)</li>
+ *     <li>Controller (Verarbeitung der Anfragen)</li>
+ *     <li>HTTP-Handler und Routing</li>
+ * </ul>
+ * Anschließend wird ein HTTP-Server auf Port 8080 gestartet, der verschiedene
+ * Endpunkte für Authentifizierung und Chat-Funktionen bereitstellt.
+ * </p>
+ *
+ * Verantwortlichkeiten:
+ * <ul>
+ *     <li>Initialisierung der Serverarchitektur</li>
+ *     <li>Registrierung aller HTTP-Endpunkte</li>
+ *     <li>Starten des Servers</li>
+ * </ul>
+ */
 public class HttpServerMain {
+    /**
+     * Startet den HTTP-Server und richtet alle benötigten Komponenten ein.
+     *
+     * @param args Kommandozeilenargumente (werden nicht verwendet)
+     * @throws Exception falls der Server nicht gestartet werden kann
+     */
     public static void main(String[] args) throws Exception {
 
         //Repository

@@ -7,30 +7,71 @@ import org.sushi.server.controller.AuthController;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 
+/**
+ * HTTP-Handler zur Verarbeitung von Login-Anfragen.
+ * <p>
+ * Der {@code LoginHandler} akzeptiert ausschließlich POST-Anfragen.
+ * Er liest den Request-Body aus, übergibt ihn an den {@link AuthController},
+ * der die Login-Logik ausführt, und sendet die resultierende JSON-Antwort
+ * an den Client zurück.
+ * </p>
+ *
+ * Verantwortlichkeiten:
+ * <ul>
+ *     <li>Validierung der HTTP-Methode (nur POST erlaubt)</li>
+ *     <li>Auslesen des Request-Bodys</li>
+ *     <li>Weiterleitung der Login-Daten an den AuthController</li>
+ *     <li>Rückgabe einer JSON-Antwort an den Client</li>
+ * </ul>
+ */
 public class LoginHandler implements HttpHandler {
 
+    /**
+     * Controller, der die Login-Logik bereitstellt.
+     */
     private final AuthController authController;
 
+    /**
+     * Erstellt einen neuen LoginHandler.
+     *
+     * @param authController der Controller, der den Login-Prozess durchführt
+     */
     public LoginHandler(AuthController authController) {
         this.authController = authController;
     }
 
+    /**
+     * Verarbeitet eingehende HTTP-Login-Anfragen.
+     * <p>
+     * Nur POST-Anfragen sind erlaubt. Der Request-Body wird als UTF-8-String
+     * eingelesen und an {@link AuthController#login(String)} übergeben.
+     * Die Antwort wird als JSON an den Client zurückgesendet.
+     * </p>
+     *
+     * @param exchange das HttpExchange-Objekt, das Request und Response kapselt
+     * @throws IOException wenn beim Schreiben der Antwort ein Fehler auftritt
+     */
     @Override
     public void handle(HttpExchange exchange) throws IOException {
 
+        // Nur POST zulassen
         if (!exchange.getRequestMethod().equalsIgnoreCase("POST")) {
             exchange.sendResponseHeaders(405, -1);
             return;
         }
 
+        // Request-Body lesen
         String requestBody = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
 
+        // Login durchführen
         String response = authController.login(requestBody);
         byte[] responseBytes = response.getBytes(StandardCharsets.UTF_8);
 
+        // Header setzen
         exchange.getResponseHeaders().add("Content-Type", "application/json; charset=UTF-8");
-        exchange.sendResponseHeaders(200, responseBytes.length);
 
+        // Antwort senden
+        exchange.sendResponseHeaders(200, responseBytes.length);
         exchange.getResponseBody().write(responseBytes);
         exchange.close();
     }

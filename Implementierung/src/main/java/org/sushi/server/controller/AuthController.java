@@ -7,15 +7,47 @@ import org.sushi.shared.dto.RegisterDTO;
 import org.sushi.shared.dto.SuccessResponse;
 import org.sushi.shared.model.Spieler;
 import org.sushi.util.Json;
-
+/**
+ * Controller für Authentifizierungs- und Registrierungsprozesse des Sushi-Servers.
+ * <p>
+ * Diese Klasse verarbeitet eingehende JSON-Anfragen vom Client,
+ * validiert die Eingaben und delegiert die Geschäftslogik an den {@link AuthService}.
+ * Die Antworten werden stets als JSON-String zurückgegeben.
+ * </p>
+ *
+ * Verantwortlichkeiten:
+ * <ul>
+ *     <li>Login von Benutzern</li>
+ *     <li>Registrierung neuer Benutzer</li>
+ *     <li>Aktivierung von Benutzerkonten</li>
+ *     <li>Fehlerbehandlung und Rückgabe standardisierter JSON-Responses</li>
+ * </ul>
+ */
 public class AuthController {
+    /**
+     * Service, der die eigentliche Authentifizierungslogik implementiert.
+     */
     private final AuthService authService;
 
+    /**
+     * Erstellt einen neuen AuthController.
+     *
+     * @param authService Service für Login-, Registrierungs- und Aktivierungslogik
+     */
     public AuthController(AuthService authService) {
         this.authService = authService;
     }
 
-
+    /**
+     * Verarbeitet eine Login-Anfrage.
+     * <p>
+     * Erwartet einen JSON-String, der in ein {@link LoginDTO} konvertiert wird.
+     * Bei ungültigen Eingaben oder Fehlern wird eine {@link ErrorResponse} zurückgegeben.
+     * </p>
+     *
+     * @param requestBody JSON-String mit Benutzername und Passwort
+     * @return JSON-Antwort: entweder Spieler-DTO oder Fehlernachricht
+     */
     public String login(String requestBody){
         try {
             LoginDTO loginRequest = Json.fromJson(requestBody, LoginDTO.class);
@@ -41,7 +73,16 @@ public class AuthController {
         }
     }
 
-
+    /**
+     * Verarbeitet eine Registrierungsanfrage.
+     * <p>
+     * Erwartet einen JSON-String, der in ein {@link RegisterDTO} konvertiert wird.
+     * Validiert die Eingaben und erstellt anschließend einen neuen Spieler.
+     * </p>
+     *
+     * @param requestBody JSON-String mit Benutzername und Passwort
+     * @return JSON-Antwort: Spieler-DTO oder Fehlernachricht
+     */
     public String register(String requestBody) {
         try {
             RegisterDTO registerDTO = Json.fromJson(requestBody, RegisterDTO.class);
@@ -61,7 +102,17 @@ public class AuthController {
             return Json.toJson(new ErrorResponse("Fehler bei der Verarbeitung der Daten"));
         }
     }
-
+    /**
+     * Aktiviert einen Benutzeraccount anhand eines Tokens.
+     * <p>
+     * Der Token wird als String übergeben und muss das Format
+     * <code>"token:WERT"</code> besitzen. Der extrahierte Wert wird an den
+     * {@link AuthService} weitergegeben.
+     * </p>
+     *
+     * @param token Aktivierungstoken im Format "token:XYZ"
+     * @return JSON-Antwort: Erfolgsmeldung oder Fehlernachricht
+     */
     public String activateAccount(String token) {
         try {
             if (token == null || !token.contains(":")) {
