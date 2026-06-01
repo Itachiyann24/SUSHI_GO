@@ -22,6 +22,7 @@ import org.sushi.util.Json;
  *     <li>Aktivierung von Benutzerkonten</li>
  *     <li>Fehlerbehandlung und Rückgabe standardisierter JSON-Responses</li>
  * </ul>
+ * @author Michle Ange Nji-Le
  */
 public class AuthController {
     /**

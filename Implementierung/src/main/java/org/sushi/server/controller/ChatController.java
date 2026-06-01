@@ -20,6 +20,7 @@ import org.sushi.util.Json;
  *     <li>Bereitstellung der zuletzt gesendeten Nachricht</li>
  *     <li>Standardisierte JSON-Fehlerbehandlung</li>
  * </ul>
+ * @author Michel Ange Nji-Le
  */
 public class ChatController {
     /**

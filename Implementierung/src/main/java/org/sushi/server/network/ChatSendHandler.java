@@ -22,6 +22,7 @@ import java.nio.charset.StandardCharsets;
  *     <li>Weiterleitung an den ChatController</li>
  *     <li>Rückgabe einer JSON-Antwort an den Client</li>
  * </ul>
+ * @author Michel Ange Nji-Le
  */
 public class ChatSendHandler implements HttpHandler {
     /**

@@ -24,6 +24,7 @@ import java.util.logging.Handler;
  *     <li>Weiterleitung des Aktivierungstokens an den AuthController</li>
  *     <li>Rückgabe einer JSON-Antwort an den Client</li>
  * </ul>
+ * @author Michel Ange Nji-Le
  */
 public class ActivateAccountHandler implements HttpHandler {
 

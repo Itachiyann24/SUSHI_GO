@@ -14,8 +14,7 @@ package org.sushi.shared.dto;
  * 
  * Das Passwort wird serverseitig sofort gehasht und nie im Klartext gespeichert.
  * 
- * @author Pascal Cabrel Nague
- * @version 1.0
+ * @author Michel Ange Nji-Le
  */
 
 public record LoginDTO(String benutzerName, String passwort) {

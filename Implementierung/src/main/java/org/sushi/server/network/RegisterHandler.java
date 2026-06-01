@@ -31,6 +31,7 @@ import java.nio.charset.StandardCharsets;
  *     <li>Weiterleitung der Registrierungsdaten an den AuthController</li>
  *     <li>Rückgabe einer JSON-Antwort an den Client</li>
  * </ul>
+ * @author Michel Ange Nji-Le
  */
 public class RegisterHandler implements HttpHandler {
 
