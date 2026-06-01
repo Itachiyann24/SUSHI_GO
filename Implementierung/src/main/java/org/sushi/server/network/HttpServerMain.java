@@ -11,6 +11,9 @@ import org.sushi.server.service.AuthService;
 import org.sushi.server.service.ChatService;
 
 import java.net.InetSocketAddress;
+import java.sql.Connection;
+import java.sql.DriverManager;
+
 /**
  * Einstiegspunkt des Sushi-Servers.
  * <p>
@@ -31,6 +34,7 @@ import java.net.InetSocketAddress;
  *     <li>Registrierung aller HTTP-Endpunkte</li>
  *     <li>Starten des Servers</li>
  * </ul>
+ * @author Michel Ange Nji-Le
  */
 public class HttpServerMain {
     /**
@@ -40,9 +44,15 @@ public class HttpServerMain {
      * @throws Exception falls der Server nicht gestartet werden kann
      */
     public static void main(String[] args) throws Exception {
+        //Verbindung mit der Datenbank
+        String url = "jdbc:h2:./database/sushi;AUTO_SERVER=TRUE";
+        String user = "group06";
+        String pass = "dein_passwort";
+
+        Connection connection = DriverManager.getConnection(url, user, pass);
 
         //Repository
-        SpielerRepository spielerRepository = new SpielerRepository();
+        SpielerRepository spielerRepository = new SpielerRepository(connection);
         ChatRepository chatRepository = new ChatRepository();
         //Services
         AuthService authService = new AuthService(spielerRepository);
