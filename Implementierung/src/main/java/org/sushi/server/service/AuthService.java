@@ -8,6 +8,7 @@ import org.sushi.shared.dto.SpielerDTO;
 import org.sushi.shared.model.Spieler;
 import org.sushi.util.PasswordUtils;
 
+import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.util.Map;
 
@@ -18,7 +19,7 @@ public class AuthService {
         this.repository = repository;
     }
 
-    public Spieler login(String benutzername, String password){
+    public Spieler login(String benutzername, String password) throws SQLException {
         Spieler spieler = repository.findByUserName(benutzername);
         if(spieler == null){
             throw new UserNotFoundException("Username not found");
@@ -29,18 +30,13 @@ public class AuthService {
         throw new AuthentificationException("Wrong password or username");
     }
 
-    public Spieler register(RegisterDTO spieler){
-        Spieler spieler1 = Spieler.builder().email(spieler.email())
-                .nachName(spieler.nachName())
-                .vorName(spieler.vorName())
-                .passwortHash(PasswordUtils.hash(spieler.passwort()))
-                .benutzername(spieler.benutzerName())
-                .build();
+    public Spieler register(RegisterDTO spieler) throws SQLException {
+        Spieler spieler1 = Spieler.fromDto(spieler);
         repository.save(spieler1);
         return spieler1;
     }
 
-    public void activateAccount(String token){
+    public void activateAccount(String token) throws SQLException {
         Spieler spieler = repository.findByToken(token);
         if(spieler == null){
             throw new UserNotFoundException("User with this token not found");
