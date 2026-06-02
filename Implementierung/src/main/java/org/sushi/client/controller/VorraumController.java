@@ -72,7 +72,7 @@ public class VorraumController {
         // Asynchrone Verarbeitung, damit UI nicht blockiert
         new Thread(() -> {
             try {
-                String response = verbindung.post("/api/login", jsonRequest);
+                String response = verbindung.post("/auth/login", jsonRequest);
                 Platform.runLater(() -> verarbeiteLoginAntwort(response));
             } catch (Exception e) {
                 Platform.runLater(() -> 
@@ -145,7 +145,7 @@ public class VorraumController {
 
         new Thread(() -> {
             try {
-                String response = verbindung.post("/api/register", jsonRequest);
+                String response = verbindung.post("/auth/register", jsonRequest);
                 Platform.runLater(() -> verarbeiteRegisterAntwort(response));
             } catch (Exception e) {
                 Platform.runLater(() -> 
