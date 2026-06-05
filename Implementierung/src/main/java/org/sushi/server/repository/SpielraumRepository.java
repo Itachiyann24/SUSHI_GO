@@ -26,6 +26,7 @@ public class SpielraumRepository {
                 """);
         ResultSet rs = stmt.executeQuery();
         List<Spielraum> spielraumList = new ArrayList<>();
+        if(!rs.next()) {return null; }
         while (rs.next()) {
             Spielraum spielraum =
                     new Spielraum(
@@ -69,14 +70,14 @@ public class SpielraumRepository {
         stmt.executeUpdate();
     }
 
-    public Spielraum findById(int id) throws SQLException {
+    public Spielraum findById(String id) throws SQLException {
         PreparedStatement stmt = connection.prepareStatement
                 ("""
                 select * 
                 from Spielraum 
                 where id = ? 
                 """);
-        stmt.setInt(1,id);
+        stmt.setString(1,id);
         ResultSet rs = stmt.executeQuery();
         if (!rs.next()) {return null ; }
         return
