@@ -4,6 +4,7 @@ import org.sushi.shared.enums.StatusRaum;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 import java.util.UUID;
 
 public class Spielraum {
@@ -85,6 +86,10 @@ public class Spielraum {
 
     public StatusRaum getStatus(){
         return this.status;
+    }
+
+    public void setSpielerListe(List<Spieler> spielerListe){
+        this.spielerListe = new ArrayList<>(spielerListe);
     }
 
 
