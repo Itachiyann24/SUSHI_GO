@@ -52,7 +52,7 @@ public class ClientVerbindung {
             HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
             return response.body();
         } catch (Exception e) {
-            throw new RuntimeException("Fehler beim POST-Request", e);
+            throw new RuntimeException("Fehler beim POST-Request (client) ", e);
         }
     }
     /**
