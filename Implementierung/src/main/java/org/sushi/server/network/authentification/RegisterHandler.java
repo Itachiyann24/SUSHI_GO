@@ -1,12 +1,4 @@
-package org.sushi.server.network;
-
-import com.sun.net.httpserver.HttpExchange;
-import com.sun.net.httpserver.HttpHandler;
-import org.sushi.server.controller.AuthController;
-import org.sushi.server.controller.ChatController;
-
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
+package org.sushi.server.network.authentification;
 
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
