@@ -5,7 +5,9 @@ import org.sushi.shared.model.Spieler;
 
 import java.sql.*;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 /**
  * Repository zur Persistierung und Abfrage von {@link Spieler}-Objekten über JDBC.
@@ -184,5 +186,33 @@ public class SpielerRepository {
                         .token(rs.getString("token"))
                         .activationTokenExpiresAt((rs.getTimestamp("activationTokenExpiresAt")).toLocalDateTime())
                         .build();
+    }
+
+    public List<Spieler> getBestSpieler() throws SQLException {
+        List<Spieler> bestSpieler = new ArrayList<Spieler>();
+        PreparedStatement stmt = connection.prepareStatement
+                ("""
+                select * from Spieler
+                order by ANZAHLGEWONNENESPIELE desc 
+                """);
+        ResultSet rs = stmt.executeQuery();
+        while (rs.next()) {
+            bestSpieler.add(
+                    new Spieler.AllDataBuilder()
+                            .id(rs.getString("id"))
+                            .benutzername(rs.getString("benutzername"))
+                            .vorName(rs.getString("vorName"))
+                            .nachName(rs.getString("nachName"))
+                            .passwortHash(rs.getString("passwortHash"))
+                            .email(rs.getString("email"))
+                            .status(SpielerStatus.valueOf(rs.getString("status")))
+                            .anzahlGespielteSpiele(rs.getInt("anzahlGespielteSpiele"))
+                            .anzahlGewonneneSpiel(rs.getInt("anzahlGewonneneSpiele"))
+                            .token(rs.getString("token"))
+                            .activationTokenExpiresAt((rs.getTimestamp("activationTokenExpiresAt")).toLocalDateTime())
+                            .build()
+            );
+        }
+        return  bestSpieler;
     }
 }
