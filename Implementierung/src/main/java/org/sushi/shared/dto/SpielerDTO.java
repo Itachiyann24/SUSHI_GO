@@ -7,4 +7,7 @@ public record SpielerDTO (
         SpielerStatus status
 
 ){
+    public String getBenutzername() {
+        return benutzername;
+    }
 }
