@@ -1,0 +1,123 @@
+/* ----- GLOBAL ----- */
+.root {
+    -fx-background-color: #fff8f0;
+    -fx-font-family: "Poppins", "Segoe UI", sans-serif;
+}
+
+BorderPane {
+    -fx-background-color: #ffe5d0;
+}
+
+/* ----- TOP BAR ----- */
+.top-bar {
+    -fx-background-color: #FFEFE6;
+    -fx-border-color: #FF6B6B;
+    -fx-border-width: 4 0 4 0; /* haut + bas */
+    -fx-padding: 10;
+    -fx-background-radius: 8;
+}
+
+
+/* Timer */
+#timer {
+    -fx-background-color: #FFE066; /* jaune chaleureux */
+    -fx-background-radius: 20;
+    -fx-border-radius: 20;
+    -fx-padding: 6 14;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.15), 8, 0.2, 0, 2);
+}
+
+#timerLabel {
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #333333;
+}
+
+
+
+
+/* Quit button */
+#quit {
+    -fx-background-color: #FF6B6B;
+    -fx-padding: 5;
+    -fx-cursor: hand;
+    -fx-background-radius: 8;
+}
+#quit:hover {
+    -fx-background-color: rgba(0,0,0,0.1);
+    -fx-background-radius: 8;
+}
+#quit:pressed {
+    -fx-background-color: rgba(0,0,0,0.2);
+}
+
+/* ----- CHAT PANEL ----- */
+#chatIcon {
+    -fx-background-color: linear-gradient(to bottom right, #FFE9D6, #FFD8A8);
+    -fx-border-color: #FF6B6B; /* ligne rouge verticale */
+    -fx-border-width: 0 0 0 4;
+    -fx-border-radius: 10;
+    -fx-background-radius: 10;
+    -fx-padding: 10;
+}
+
+/* Chat header */
+#chatHeader {
+    fx-background-color: #FFE3C2;
+    -fx-padding: 8 10;
+    -fx-background-radius: 8;
+}
+#chatTitle {
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+}
+
+/* ScrollPane */
+.scroll-pane {
+    -fx-background-color: transparent;
+}
+
+/* Messages */
+#messagesBox {
+    -fx-padding: 10;
+}
+
+.message-left {
+    -fx-background-color: #f1f1f1;
+    -fx-padding: 8;
+    -fx-background-radius: 10;
+    -fx-text-fill: #333;
+}
+
+.message-right {
+    -fx-background-color: #74b9ff;
+    -fx-padding: 8;
+    -fx-background-radius: 10;
+    -fx-text-fill: white;
+}
+
+/* Input */
+#messageField {
+    -fx-background-radius: 10;
+    -fx-padding: 8;
+}
+
+/* Send button */
+#sendButton {
+    -fx-background-color: #41a2f6; /* jaune chaleureux, même ton que le timer */
+    -fx-background-radius: 10;
+    -fx-padding: 6 10;
+    -fx-cursor: hand;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.15), 8, 0.2, 0, 2);
+}
+
+#sendButton:hover {
+    -fx-background-color: #60b0ff; /* jaune plus vif au survol */
+    -fx-background-radius: 10;
+}
+
+#sendButton:pressed {
+    -fx-background-color: #208fff; /* accent plus fort au clic */
+}
+
+
