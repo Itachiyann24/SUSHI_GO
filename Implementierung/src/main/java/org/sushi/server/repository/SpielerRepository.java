@@ -70,7 +70,7 @@ public class SpielerRepository {
     public void save(Spieler spieler) throws SQLException {
         PreparedStatement smt = connection.prepareStatement(
                 """
-            insert into Spieler (benutzername, vorName, nachName, passwortHash, email, status, anzahlGewonneneSpiele, anzanhlGespielteSpiele,
+            insert into Spieler (benutzername, vorName, nachName, passwortHash, email, status, anzahlGewonneneSpiele, anzahlGespielteSpiele,
                                  id, token, activationTokenExpiresAt)
             values (?,?,?,?,?,?,?,?,?,?,?)
             """);

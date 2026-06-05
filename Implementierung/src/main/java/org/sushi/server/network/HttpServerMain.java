@@ -5,6 +5,11 @@ package org.sushi.server.network;
 import com.sun.net.httpserver.HttpServer;
 import org.sushi.server.controller.AuthController;
 import org.sushi.server.controller.ChatController;
+import org.sushi.server.network.authentification.ActivateAccountHandler;
+import org.sushi.server.network.authentification.LoginHandler;
+import org.sushi.server.network.authentification.RegisterHandler;
+import org.sushi.server.network.chat.ChatLastHandler;
+import org.sushi.server.network.chat.ChatSendHandler;
 import org.sushi.server.repository.ChatRepository;
 import org.sushi.server.repository.SpielerRepository;
 import org.sushi.server.service.AuthService;
@@ -45,9 +50,9 @@ public class HttpServerMain {
      */
     public static void main(String[] args) throws Exception {
         //Verbindung mit der Datenbank
-        String url = "jdbc:h2:./database/sushi;AUTO_SERVER=TRUE";
+        String url = "jdbc:h2:file:./database/sushi;AUTO_SERVER=TRUE;MODE=PostgreSQL;INIT=RUNSCRIPT FROM 'classpath:schema.sql'";
         String user = "group06";
-        String pass = "dein_passwort";
+        String pass = "SEP01";
 
         Connection connection = DriverManager.getConnection(url, user, pass);
 
