@@ -1,4 +1,4 @@
-package org.sushi.server.network;
+package org.sushi.server.network.chat;
 
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
