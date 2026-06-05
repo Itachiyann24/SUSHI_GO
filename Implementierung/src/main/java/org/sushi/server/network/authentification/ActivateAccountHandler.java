@@ -1,4 +1,4 @@
-package org.sushi.server.network;
+package org.sushi.server.network.authentification;
 
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
@@ -6,7 +6,6 @@ import org.sushi.server.controller.AuthController;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.util.logging.Handler;
 
 /**
  * HTTP-Handler zur Verarbeitung von Account-Aktivierungsanfragen.
