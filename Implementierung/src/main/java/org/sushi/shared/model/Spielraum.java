@@ -4,6 +4,7 @@ import org.sushi.shared.enums.StatusRaum;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.UUID;
 
 public class Spielraum {
     private String raumId;
@@ -12,10 +13,49 @@ public class Spielraum {
     private boolean isPrivat;
     private String passwort;
     private int timerEinstellung;
-    private Spieler host;
+    private String hostId;
     private ArrayList<Spieler> spielerListe;
     private StatusRaum status;
     private Spiel spiel;
+
+    public Spielraum(
+            String name,
+            String passwort,
+            int maxSpieler,
+            int timerEinstellung,
+            String hostId
+    ){
+        this.raumId = UUID.randomUUID().toString();
+        this.name = name;
+        this.passwort = passwort;
+        this.maxSpieler = maxSpieler;
+        this.timerEinstellung = timerEinstellung;
+        this.hostId = hostId;
+        this.spielerListe = new ArrayList<>();
+        this.spiel = new Spiel();
+        this.isPrivat = (passwort.isEmpty());
+        this.status = StatusRaum.WARTEND;
+    }
+
+    public Spielraum(String raumId,
+                     String name,
+                     String passwort,
+                     int maxSpieler,
+                     boolean isPrivat,
+                     StatusRaum status,
+                     int timerEinstellung,
+                     String host){
+        this.raumId = raumId;
+        this.name = name;
+        this.passwort = passwort;
+        this.maxSpieler = maxSpieler;
+        this.isPrivat = isPrivat;
+        this.status = status;
+        this.timerEinstellung = timerEinstellung;
+        this.hostId = host;
+        this.spielerListe = new ArrayList<>();
+        this.spiel = new Spiel();
+    }
 
     public String getRaumId(){
         return this.raumId;
@@ -36,8 +76,8 @@ public class Spielraum {
     public int getTimerEinstellung(){
         return this.timerEinstellung;
     }
-    public Spieler getHost(){
-        return this.host;
+    public String getHostId(){
+        return this.hostId;
     }
     public ArrayList<Spieler> getSpielerListe(){
         return (ArrayList<Spieler>) Collections.unmodifiableList(this.spielerListe);
