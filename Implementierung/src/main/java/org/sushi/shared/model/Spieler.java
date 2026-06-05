@@ -1,4 +1,5 @@
 package org.sushi.shared.model;
+import org.sushi.shared.dto.BestSpieler;
 import org.sushi.shared.dto.RegisterDTO;
 import org.sushi.shared.dto.SpielerDTO;
 import org.sushi.shared.enums.SpielerStatus;
@@ -205,6 +206,10 @@ public class Spieler {
                 .passwortHash(PasswordUtils.hash(spieler.passwort()))
                 .benutzername(spieler.benutzerName())
                 .build();
+    }
+
+    public BestSpieler toBestSpieler(){
+        return new BestSpieler(this.benutzername,this.anzahlGewonneneSpiel);
     }
 
     //----Builder---------------------------------------------------------------------------------------------------------
