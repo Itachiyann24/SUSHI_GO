@@ -70,7 +70,8 @@ public class AuthController {
             return Json.toJson(spieler.toDto());
 
         } catch (Exception e) {
-            return Json.toJson(new ErrorResponse("Fehler bei der Verarbeitung der Daten"));
+            System.out.println(e.getMessage());
+            return Json.toJson(new ErrorResponse("Fehler bei der Verarbeitung der Daten (server)"));
         }
     }
 
@@ -100,7 +101,8 @@ public class AuthController {
             return Json.toJson(spieler.toDto());
 
         } catch (Exception e) {
-            return Json.toJson(new ErrorResponse("Fehler bei der Verarbeitung der Daten"));
+            System.out.println(e.getMessage());
+            return Json.toJson(new ErrorResponse("Fehler bei der Verarbeitung der Daten (Register)"));
         }
     }
     /**
@@ -127,6 +129,7 @@ public class AuthController {
             return Json.toJson(new SuccessResponse("Useraccount activated"));
 
         } catch (Exception e) {
+            System.out.println(e.getMessage());
             return Json.toJson(new ErrorResponse("Fehler bei der ActivateAccount"));
         }
     }
