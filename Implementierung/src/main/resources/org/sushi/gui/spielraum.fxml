@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.image.*?>
+<?import javafx.geometry.Insets?>
+
+<BorderPane xmlns="http://javafx.com/javafx"
+            xmlns:fx="http://javafx.com/fxml"
+            fx:controller="org.sushi.client.controller.SpielRaumController"
+            minWidth="900"
+            minHeight="600"
+            stylesheets="@/style/styleSpielRaum.css">
+
+    <!-- Padding global -->
+    <padding>
+        <Insets top="10" right="10" bottom="10" left="10"/>
+    </padding>
+
+    <!-- TOP BAR -->
+    <top>
+        <HBox styleClass="top-bar" spacing="20" alignment="CENTER_LEFT">
+            <padding>
+                <Insets top="5" right="5" bottom="5" left="5"/>
+            </padding>
+
+            <!-- Logo Sushi -->
+            <ImageView fitHeight="48" preserveRatio="true">
+                <Image url="@/images/Icons/sushi.png"/>
+            </ImageView>
+
+            <!-- Timer -->
+            <HBox spacing="8" alignment="CENTER_LEFT" id="timer">
+                <ImageView fitHeight="32" preserveRatio="true">
+                    <Image url="@/images/Icons/timer.png"/>
+                </ImageView>
+                <Label fx:id="timerLabel" text="20s" id="timerLabel"/>
+            </HBox>
+
+            <Region HBox.hgrow="ALWAYS"/>
+
+            <!-- Quit -->
+            <Button fx:id="quit" id="quit" onAction="#handleClickQuit">
+                <graphic>
+                    <ImageView fitWidth="28" fitHeight="28" preserveRatio="true">
+                        <Image url="@/images/Icons/quit.png"/>
+                    </ImageView>
+                </graphic>
+            </Button>
+        </HBox>
+    </top>
+
+    <!-- RIGHT : CHAT -->
+    <right>
+        <VBox id="chatIcon" prefWidth="260" minWidth="220" spacing="10">
+
+            <!-- Titre du chat -->
+            <HBox alignment="CENTER_LEFT" spacing="8" id="chatHeader">
+                <ImageView fitHeight="24" preserveRatio="true">
+                    <Image url="@/images/Icons/chat-bubble.png"/>
+                </ImageView>
+                <Label text="Chat" id="chatTitle"/>
+            </HBox>
+
+            <!-- Zone scrollable -->
+            <ScrollPane fx:id="scrollPane"
+                        fitToWidth="true"
+                        hbarPolicy="NEVER"
+                        vbarPolicy="ALWAYS"
+                        VBox.vgrow="ALWAYS">
+                <VBox fx:id="messagesBox"
+                      spacing="10"
+                      fillWidth="true"
+                      id="messagesBox"/>
+            </ScrollPane>
+
+            <!-- Zone d'envoi -->
+            <HBox spacing="8" alignment="CENTER_LEFT">
+                <TextField fx:id="messageField"
+                           promptText="Nachricht senden..."
+                           id="messageField"
+                           HBox.hgrow="ALWAYS"/>
+
+                <Button fx:id="sendButton" id="sendButton" onAction="#handleClickSend">
+                    <graphic>
+                        <ImageView fitWidth="20" preserveRatio="true">
+                            <Image url="@/images/Icons/send.png"/>
+                        </ImageView>
+                    </graphic>
+                </Button>
+            </HBox>
+
+        </VBox>
+    </right>
+
+    <!-- CENTER : ZONE DE JEU -->
+    <center>
+        <Pane fx:id="gameArea" id="gameArea"/>
+    </center>
+
+</BorderPane>
