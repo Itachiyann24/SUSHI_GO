@@ -7,7 +7,8 @@ public record SpielRaumDTO(
         int maxSpieler,
         SpielerDTO host,
         ArrayList<SpielerDTO> spielerList,
-        boolean isPrivat
+        boolean isPrivat,
+        String passwort
 ) {
 
 }
