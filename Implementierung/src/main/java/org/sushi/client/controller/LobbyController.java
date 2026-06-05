@@ -1,12 +1,19 @@
 package org.sushi.client.controller;
 
 import javafx.application.Platform;
+import javafx.geometry.Insets;
+import javafx.scene.control.*;
+import javafx.scene.layout.GridPane;
 import javafx.stage.Stage;
 import org.sushi.client.gui.LobbyView;
 import org.sushi.client.network.ClientVerbindung;
+import org.sushi.shared.dto.ErstelleRaumDTO;
+import org.sushi.shared.dto.SpielRaumDTO;
 import org.sushi.shared.dto.SpielerDTO;
+import org.sushi.util.Json;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Controller für die Lobby-Ansicht.
@@ -88,12 +95,99 @@ public class LobbyController {
     }
 
     /**
-     * Erstellt einen neuen Spielraum.
-     * Aktuell wird nur eine Meldung in der Konsole ausgegeben.
+     * Öffnet einen Dialog zum Erstellen eines neuen Spielraums.
      */
     public void createRoom() {
-        System.out.println("Raum erstellen...");
-        // TODO: API-Aufruf zum Erstellen eines Raums
+        // Dialog für Raumerstellung
+        Dialog<ButtonType> dialog = new Dialog<>();
+        dialog.setTitle("Neuen Spielraum erstellen");
+        dialog.setHeaderText("Raumdetails eingeben");
+
+        ButtonType erstellenBtn = new ButtonType("Erstellen", ButtonBar.ButtonData.OK_DONE);
+        dialog.getDialogPane().getButtonTypes().addAll(erstellenBtn, ButtonType.CANCEL);
+
+        // Layout für den Dialog
+        GridPane grid = new GridPane();
+        grid.setHgap(10);
+        grid.setVgap(10);
+        grid.setPadding(new Insets(20));
+
+        // Eingabefelder
+        TextField raumNameField = new TextField();
+        raumNameField.setPromptText("z.B. Sushi Masters");
+
+        PasswordField passwortField = new PasswordField();
+        passwortField.setPromptText("Optional (leer = öffentlich)");
+
+        ComboBox<Integer> spielerCombo = new ComboBox<>();
+        spielerCombo.getItems().addAll(2, 3, 4, 5);
+        spielerCombo.setValue(4);
+
+        grid.add(new Label("Raumname:*"), 0, 0);
+        grid.add(raumNameField, 1, 0);
+        grid.add(new Label("Passwort:"), 0, 1);
+        grid.add(passwortField, 1, 1);
+        grid.add(new Label("Max. Spieler:"), 0, 2);
+        grid.add(spielerCombo, 1, 2);
+
+        dialog.getDialogPane().setContent(grid);
+
+        // Validierung: Raumname darf nicht leer sein
+        Button okButton = (Button) dialog.getDialogPane().lookupButton(erstellenBtn);
+        okButton.addEventFilter(javafx.event.ActionEvent.ACTION, event -> {
+            if (raumNameField.getText().trim().isEmpty()) {
+                view.showError("Bitte geben Sie einen Raumnamen ein!");
+                event.consume();
+            }
+        });
+
+        // Dialog anzeigen und auf Ergebnis warten
+        Optional<ButtonType> result = dialog.showAndWait();
+
+        if (result.isPresent() && result.get() == erstellenBtn) {
+            String raumName = raumNameField.getText().trim();
+            String passwort = passwortField.getText();
+            int maxSpieler = spielerCombo.getValue();
+
+            sendCreateRoomRequest(raumName, passwort, maxSpieler);
+        }
+    }
+
+    /**
+     * Sendet die Anfrage zum Erstellen eines Raums an den Server.
+     *
+     * @param raumName Name des neuen Raums
+     * @param passwort Optionales Passwort (leer = öffentlich)
+     * @param maxSpieler Maximale Anzahl der Spieler (2-5)
+     */
+    private void sendCreateRoomRequest(String raumName, String passwort, int maxSpieler) {
+        ErstelleRaumDTO dto = new ErstelleRaumDTO(raumName, passwort, maxSpieler, aktuellerSpieler.benutzername());
+        String jsonRequest = Json.toJson(dto);
+
+        new Thread(() -> {
+            try {
+                String response = verbindung.post("/rooms/create", jsonRequest);
+                SpielRaumDTO neuerRaum = Json.fromJson(response, SpielRaumDTO.class);
+
+                Platform.runLater(() -> {
+                    view.showInfo("Raum '" + neuerRaum.name() + "' wurde erfolgreich erstellt!");
+                    refreshRoomList();
+                    // TODO: SpielRaumView öffnen
+                });
+            } catch (Exception e) {
+                Platform.runLater(() -> {
+                    view.showError("Fehler beim Erstellen des Raums: " + e.getMessage());
+                });
+            }
+        }).start();
+    }
+
+    /**
+     * Lädt die Raumliste neu vom Server.
+     */
+    private void refreshRoomList() {
+        // TODO: GET /rooms/list aufrufen und view.addRoomCard() für jede Salle
+        System.out.println("Raumliste aktualisieren...");
     }
 
     /**

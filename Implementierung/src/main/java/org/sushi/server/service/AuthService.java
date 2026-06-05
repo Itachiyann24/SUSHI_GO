@@ -24,7 +24,7 @@ public class AuthService {
         if(spieler == null){
             throw new UserNotFoundException("Username not found");
         }
-        if (PasswordUtils.matches(password,spieler.getPasswortHash())) {
+        if (PasswordUtils.matches(password, spieler.getPasswortHash())) {
             return spieler;
         }
         throw new AuthentificationException("Wrong password or username");
@@ -47,9 +47,25 @@ public class AuthService {
         }
         spieler.setStatusAsActive();
         spieler.setTokenAsNull();
+        repository.save(spieler);
     }
 
     public RegisterDTO toDto(Map<String,String> map){
-        return new RegisterDTO(map.get("vorName"),map.get("nachName"),map.get("email"),map.get("benutzername"),map.get("passwort"));
+        return new RegisterDTO(map.get("vorName"), map.get("nachName"), map.get("email"), map.get("benutzername"), map.get("passwort"));
+    }
+
+    /**
+     * Findet einen Spieler anhand seines Benutzernamens und gibt ihn als DTO zurück.
+     *
+     * @param benutzername Der Benutzername des Spielers
+     * @return SpielerDTO oder null, falls nicht gefunden
+     * @throws SQLException Bei Datenbankfehlern
+     */
+    public SpielerDTO findByBenutzername(String benutzername) throws SQLException {
+        Spieler spieler = repository.findByUserName(benutzername);
+        if (spieler == null) {
+            return null;
+        }
+        return spieler.toDto();
     }
 }
