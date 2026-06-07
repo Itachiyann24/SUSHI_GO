@@ -1,4 +1,4 @@
-package org.sushi.client.test;
+package org.sushi;
 
 import javafx.application.Application;
 import javafx.stage.Stage;
