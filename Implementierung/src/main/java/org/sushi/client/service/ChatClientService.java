@@ -20,8 +20,14 @@ public class ChatClientService {
 
     public void fetchLastMessage(){
         Message msg = Json.fromJson(verbindung.get("/chat/last"), Message.class);
-        if(msg != null){
-            eventBus.publish(new ChatMessageReceivedEvent(msg.getSender(), msg.getText(), msg.getTimestamp()));
+        if (msg == null || msg.getSender() == null || msg.getText() == null) {
+            return;
         }
+
+        eventBus.publish(new ChatMessageReceivedEvent(
+                msg.getSender(),
+                msg.getText(),
+                msg.getTimestamp()
+        ));
     }
 }
