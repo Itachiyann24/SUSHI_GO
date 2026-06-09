@@ -31,7 +31,7 @@ public class ClientVerbindung {
      * Gemeinsamer HTTP‑Client, der für alle Anfragen wiederverwendet wird.
      * Der HttpClient ist threadsicher und sollte nicht mehrfach instanziert werden.
      */
-    private final String baseUrl = "http://localhost:8080";
+    private final String baseUrl = "http://131.246.173.33:8080";
 
     /**
      * Sendet eine HTTP‑POST‑Anfrage an den Server.
