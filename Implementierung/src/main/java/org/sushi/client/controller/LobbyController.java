@@ -223,8 +223,30 @@ public class LobbyController {
                 String response = verbindung.get("/rooms/list");
                 System.out.println("Räume vom Server: " + response);
 
+                // Vérifier si la réponse est vide ou null
+                if (response == null || response.isEmpty() || response.trim().isEmpty()) {
+                    System.out.println("Keine Räume vom Server empfangen");
+                    Platform.runLater(() -> {
+                        if (view != null) {
+                            view.clearRooms();
+                        }
+                    });
+                    return;
+                }
+
                 // JSON in Liste von SpielRaumDTO konvertieren
                 List<SpielRaumDTO> raeume = Json.fromJsonArray(response, SpielRaumDTO.class);
+
+                // Vérifier si la liste n'est pas null
+                if (raeume == null) {
+                    System.out.println("Konnte Räume nicht parsen");
+                    Platform.runLater(() -> {
+                        if (view != null) {
+                            view.clearRooms();
+                        }
+                    });
+                    return;
+                }
 
                 Platform.runLater(() -> {
                     if (view != null) {
@@ -249,6 +271,11 @@ public class LobbyController {
      * @param raeume Liste der Räume vom Server
      */
     private void updateRoomList(List<SpielRaumDTO> raeume) {
+        if (raeume == null) {
+            view.clearRooms();
+            return;
+        }
+
         view.clearRooms();
 
         for (SpielRaumDTO raum : raeume) {
@@ -295,8 +322,27 @@ public class LobbyController {
                 String response = verbindung.get("/bestspieler");
                 System.out.println("Top10 Antwort: " + response);
 
+                if (response == null || response.isEmpty() || response.trim().isEmpty()) {
+                    System.out.println("Keine Top10 Daten empfangen");
+                    Platform.runLater(() -> {
+                        if (view != null) {
+                            loadTestDataTop10();
+                        }
+                    });
+                    return;
+                }
+
                 // JSON in Liste von BestSpieler konvertieren
                 List<BestSpieler> top10 = Json.fromJsonArray(response, BestSpieler.class);
+
+                if (top10 == null) {
+                    Platform.runLater(() -> {
+                        if (view != null) {
+                            loadTestDataTop10();
+                        }
+                    });
+                    return;
+                }
 
                 Platform.runLater(() -> {
                     if (view != null) {
@@ -321,6 +367,11 @@ public class LobbyController {
      * @param top10 Liste der besten Spieler
      */
     private void updateTop10Display(List<BestSpieler> top10) {
+        if (top10 == null) {
+            loadTestDataTop10();
+            return;
+        }
+
         List<String> rankings = new ArrayList<>();
 
         for (int i = 0; i < top10.size(); i++) {

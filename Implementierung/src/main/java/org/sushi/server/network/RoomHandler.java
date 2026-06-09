@@ -53,6 +53,12 @@ public class RoomHandler implements HttpHandler {
         String method = exchange.getRequestMethod();
         String path = exchange.getRequestURI().getPath();
 
+        // ========== LOG FÜR DEBUGGING ==========
+        System.out.println("=== RoomHandler.handle() ===");
+        System.out.println("Methode: " + method);
+        System.out.println("Pfad: " + path);
+        // =====================================
+
         // POST /rooms/create - Raum erstellen
         if ("POST".equals(method) && "/rooms/create".equals(path)) {
             handleCreateRoom(exchange);
@@ -78,6 +84,7 @@ public class RoomHandler implements HttpHandler {
      * @throws IOException Bei Fehlern beim Lesen/Schreiben
      */
     private void handleCreateRoom(HttpExchange exchange) throws IOException {
+        System.out.println("=== handleCreateRoom() ===");
         try {
             // 1. Request Body lesen
             String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
@@ -98,7 +105,7 @@ public class RoomHandler implements HttpHandler {
                     dto.maxSpieler(),
                     dto.passwort(),
                     host,
-                    dto.timer()      // ← TIMER VOM CLIENT
+                    dto.timer()
             );
 
             // 5. SpielRaumDTO für die Antwort erstellen
@@ -145,6 +152,7 @@ public class RoomHandler implements HttpHandler {
      * @throws IOException Bei Fehlern beim Lesen/Schreiben
      */
     private void handleJoinRoom(HttpExchange exchange) throws IOException {
+        System.out.println("=== handleJoinRoom() ===");
         try {
             // 1. Request Body lesen
             String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
@@ -205,9 +213,20 @@ public class RoomHandler implements HttpHandler {
      * @throws IOException Bei Fehlern beim Lesen/Schreiben
      */
     private void handleListRooms(HttpExchange exchange) throws IOException {
+        System.out.println("=== handleListRooms() ===");
         try {
             // 1. Alle Räume vom Service abrufen
             List<Spielraum> raeume = lobbyService.getAllSpielraeume();
+            System.out.println("Anzahl Räume vom Service: " + (raeume != null ? raeume.size() : "null"));
+
+            if (raeume == null) {
+                System.out.println("raeume ist null!");
+                exchange.sendResponseHeaders(200, "[]".getBytes().length);
+                OutputStream os = exchange.getResponseBody();
+                os.write("[]".getBytes());
+                os.close();
+                return;
+            }
 
             // 2. Räume in DTOs konvertieren
             List<SpielRaumDTO> raumDTOs = raeume.stream()
@@ -222,6 +241,7 @@ public class RoomHandler implements HttpHandler {
 
             // 3. Response als JSON senden
             String response = Json.toJson(raumDTOs);
+            System.out.println("Response: " + response);
             exchange.getResponseHeaders().set("Content-Type", "application/json");
             exchange.sendResponseHeaders(200, response.getBytes().length);
 
