@@ -5,9 +5,9 @@ import java.time.LocalDateTime;
 public class ChatMessageReceivedEvent {
     private final String sender;
     private final String text;
-    private final LocalDateTime timestamp;
+    private final String timestamp;
 
-    public ChatMessageReceivedEvent(String sender, String text,  LocalDateTime timestamp) {
+    public ChatMessageReceivedEvent(String sender, String text, String timestamp) {
         this.sender = sender;
         this.text = text;
         this.timestamp = timestamp;
@@ -19,7 +19,7 @@ public class ChatMessageReceivedEvent {
     public String getText() {
         return text;
     }
-    public LocalDateTime getTimestamp() {
+    public String getTimestamp() {
         return timestamp;
     }
 }

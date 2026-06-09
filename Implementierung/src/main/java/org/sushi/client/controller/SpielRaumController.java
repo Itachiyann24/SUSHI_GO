@@ -17,7 +17,8 @@ import org.sushi.client.event.ClientEventBus;
 import org.sushi.client.service.ChatClientService;
 import org.sushi.client.session.ClientSession;
 import org.sushi.shared.messages.Message;
-import org.sushi.util.Json;
+
+import java.time.LocalDateTime;
 
 public class SpielRaumController {
     ClientEventBus eventBus;
@@ -45,12 +46,17 @@ public class SpielRaumController {
         this.chatClientService = chatClientService;
         this.eventBus = eventBus;
 
-        eventBus.subscribe(ChatMessageReceivedEvent.class, event ->{
-            addMessageLeft(event.getTimestamp() + "\n" + event.getSender()
-            + " " + event.getText());
+        eventBus.subscribe(ChatMessageReceivedEvent.class, event -> {
+            javafx.application.Platform.runLater(() -> {
+                addMessageLeft(event.getTimestamp() + "\n" + event.getSender()
+                        + " " + event.getText());
+            });
         });
+
+        startChatPolling();
         startTimer(20);
     }
+
 
 
     public void handleClickQuit(ActionEvent actionEvent) {
@@ -64,10 +70,24 @@ public class SpielRaumController {
 
         addMessageRight(text);
 
-        chatClientService.sendMessage(new Message(this.session.getBenutzername(), text));
+        chatClientService.sendMessage(new Message(this.session.getBenutzername(), text, LocalDateTime.now()));
 
         messageField.clear();
     }
+
+    private void startChatPolling() {
+        new Thread(() -> {
+            while (true) {
+                try {
+                    chatClientService.fetchLastMessage();
+                    Thread.sleep(500); // toutes les 0.5 secondes
+                } catch (Exception e) {
+                    System.err.println("Chat polling error: " + e.getMessage());
+                }
+            }
+        }).start();
+    }
+
 
 
     private void startTimer(int seconds) {

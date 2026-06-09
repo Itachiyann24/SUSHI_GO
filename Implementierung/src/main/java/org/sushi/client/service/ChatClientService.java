@@ -9,6 +9,9 @@ import org.sushi.util.Json;
 public class ChatClientService {
     private final ClientVerbindung verbindung;
     private final ClientEventBus eventBus;
+    private String lastSender = null;
+    private String lastText = null;
+
     public ChatClientService(ClientVerbindung verbindung, ClientEventBus eventBus) {
         this.verbindung = verbindung;
         this.eventBus = eventBus;
@@ -18,11 +21,19 @@ public class ChatClientService {
         verbindung.post("/chat/send", Json.toJson(message));
     }
 
-    public void fetchLastMessage(){
-        Message msg = Json.fromJson(verbindung.get("/chat/last"), Message.class);
+    public void fetchLastMessage() {
+        String json = verbindung.get("/chat/last");
+        Message msg = Json.fromJson(json, Message.class);
+
         if (msg == null || msg.getSender() == null || msg.getText() == null) {
             return;
         }
+        if (msg.getSender().equals(lastSender) && msg.getText().equals(lastText)) {
+            return;
+        }
+
+        lastSender = msg.getSender();
+        lastText = msg.getText();
 
         eventBus.publish(new ChatMessageReceivedEvent(
                 msg.getSender(),
@@ -30,4 +41,5 @@ public class ChatClientService {
                 msg.getTimestamp()
         ));
     }
+
 }
