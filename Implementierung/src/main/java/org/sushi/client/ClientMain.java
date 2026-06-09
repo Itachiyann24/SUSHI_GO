@@ -38,7 +38,7 @@ public class ClientMain extends Application {
         } catch (Exception e) {
             System.err.println("Fehler beim Start: " + e.getMessage());
             e.printStackTrace();
-            Platform.exit();
+            //Platform.exit();
         }
     }
 
@@ -48,6 +48,6 @@ public class ClientMain extends Application {
         if (view != null) {
             view.close();
         }
-        Platform.exit();
+       // Platform.exit();
     }
 }

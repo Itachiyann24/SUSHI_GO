@@ -30,18 +30,42 @@ import java.util.List;
  */
 public class LobbyView {
 
+    /** Das Hauptfenster der Anwendung */
     private final Stage stage;
+
+    /** Der Controller für die Geschäftslogik */
     private final LobbyController controller;
+
+    /** Der aktuell eingeloggte Spieler */
     private final SpielerDTO aktuellerSpieler;
 
+    /** Container für die Liste der Spielräume (links) */
     private VBox raeumeContainer;
+
+    /** Liste aller Raum-Karten (für Suchfunktion) */
     private List<VBox> alleRaumKarten = new ArrayList<>();
+
+    /** Liste aller Raumnamen (für Suchfunktion) */
     private List<String> raumNamen = new ArrayList<>();
+
+    /** Container für die Bestenliste Top 10 (rechts) */
     private VBox top10Container;
+
+    /** Suchfeld für die Raum-Suche */
     private TextField suchFeld;
+
+    /** Label zur Anzeige des Spielernamens im Header */
     private Label spielerLabel;
 
+    /**
+     * Konstruktor für die LobbyView.
+     *
+     * @param stage Das Hauptfenster der Anwendung
+     * @param spieler Der eingeloggte Spieler (DTO)
+     * @param controller Der zugehörige Controller
+     */
     public LobbyView(Stage stage, SpielerDTO spieler, LobbyController controller) {
+        System.out.println("=== LobbyView KONSTRUKTOR ===");
         this.stage = stage;
         this.aktuellerSpieler = spieler;
         this.controller = controller;
@@ -50,26 +74,35 @@ public class LobbyView {
         Platform.runLater(() -> controller.onViewReady());
     }
 
+    /**
+     * Initialisiert die komplette Benutzeroberfläche.
+     * Erstellt alle Layouts, Container und Steuerelemente.
+     */
     private void initUI() {
         BorderPane mainLayout = new BorderPane();
         mainLayout.setStyle("-fx-background-color: #FFF8E7;");
 
+        // Kopfbereich (Header)
         HBox header = createHeader();
         mainLayout.setTop(header);
 
+        // Geteilter Bereich (SplitPane) für linke und rechte Spalte
         SplitPane centerSplit = new SplitPane();
         centerSplit.setDividerPositions(0.6);
 
+        // Linke Spalte: Verfügbare Räume
         VBox leftPanel = createLeftPanel();
+        // Rechte Spalte: Top 10
         VBox rightPanel = createRightPanel();
 
         centerSplit.getItems().addAll(leftPanel, rightPanel);
         mainLayout.setCenter(centerSplit);
 
+        // Szene erstellen und in der bestehenden Stage anzeigen
         Scene scene = new Scene(mainLayout, 1100, 700);
-        stage.setTitle("Sushi Go! - Lobby");
         stage.setScene(scene);
-        stage.show();
+        stage.setTitle("Sushi Go! - Lobby");
+        // stage.show() wird nicht aufgerufen, da die Stage bereits sichtbar ist
     }
 
     /**
@@ -99,13 +132,19 @@ public class LobbyView {
         }
     }
 
+    /**
+     * Erstellt den Kopfbereich (Header) der Lobby.
+     * Enthält Zurück-Button, Titel, Spielerinfo und Abmelde-Button.
+     *
+     * @return Die zusammengebaute HBox für den Header
+     */
     private HBox createHeader() {
         HBox header = new HBox(20);
         header.setAlignment(Pos.CENTER_LEFT);
         header.setPadding(new Insets(15, 25, 15, 25));
         header.setStyle("-fx-background-color: #FFE4B5;");
 
-        // Zurück-Button mit Icon
+        // Zurück-Button
         Button backBtn = new Button("← Zurück");
         backBtn.setStyle("-fx-background-color: #D2691E; -fx-text-fill: white; -fx-background-radius: 20; -fx-cursor: hand;");
         backBtn.setOnAction(e -> controller.goBack());
@@ -121,6 +160,7 @@ public class LobbyView {
         titleLabel.setStyle("-fx-font-size: 24px; -fx-font-weight: bold; -fx-text-fill: #FF6B6B;");
         titleBox.getChildren().add(titleLabel);
 
+        // Platzhalter, um die Elemente nach rechts zu schieben
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
@@ -129,7 +169,6 @@ public class LobbyView {
         playerBox.setAlignment(Pos.CENTER);
         playerBox.setStyle("-fx-background-color: white; -fx-padding: 5 15; -fx-background-radius: 20;");
 
-        // Avatar aus den Ressourcen laden
         ImageView avatarIcon = loadIcon("/images/Avatars/a1.png", 24, 24);
         if (avatarIcon != null) playerBox.getChildren().add(avatarIcon);
 
@@ -137,7 +176,7 @@ public class LobbyView {
         spielerLabel.setStyle("-fx-text-fill: #4A4A4A; -fx-font-size: 14px;");
         playerBox.getChildren().add(spielerLabel);
 
-        // Abmelde-Button mit Icon
+        // Abmelde-Button
         Button logoutBtn = new Button("Abmelden");
         ImageView logoutIcon = loadIcon("/images/Icons/quit.png", 16, 16);
         if (logoutIcon != null) logoutBtn.setGraphic(logoutIcon);
@@ -148,6 +187,12 @@ public class LobbyView {
         return header;
     }
 
+    /**
+     * Erstellt die linke Panel mit der Liste der verfügbaren Spielräume.
+     * Enthält Suchfeld, Raum-Container und Button zum Erstellen eines Raums.
+     *
+     * @return Die zusammengebaute VBox für die linke Spalte
+     */
     private VBox createLeftPanel() {
         VBox panel = new VBox(15);
         panel.setPadding(new Insets(20));
@@ -164,19 +209,21 @@ public class LobbyView {
         roomsTitle.setStyle("-fx-font-size: 18px; -fx-font-weight: bold;");
         titleBox.getChildren().add(roomsTitle);
 
-        // Suchfeld
+        // Suchfeld für Raum-Suche
         suchFeld = new TextField();
         suchFeld.setPromptText("Raum suchen...");
         suchFeld.setStyle("-fx-background-radius: 20; -fx-padding: 8 15;");
         suchFeld.textProperty().addListener((observable, oldValue, newValue) -> filterRooms(newValue));
 
-        // Container für Räume
+        // Container für die Raum-Karten
         raeumeContainer = new VBox(10);
+
+        // Scrollbare Ansicht für den Raum-Container
         ScrollPane scrollRooms = new ScrollPane(raeumeContainer);
         scrollRooms.setFitToWidth(true);
         scrollRooms.setStyle("-fx-background: transparent; -fx-background-color: transparent;");
 
-        // Raum erstellen Button mit Icon
+        // Button zum Erstellen eines neuen Raums
         Button createRoomBtn = new Button("Raum erstellen");
         ImageView plusIcon = loadIcon("/images/Icons/plus.png", 16, 16);
         if (plusIcon != null) createRoomBtn.setGraphic(plusIcon);
@@ -187,6 +234,11 @@ public class LobbyView {
         return panel;
     }
 
+    /**
+     * Erstellt die rechte Panel mit Top 10 Bestenliste.
+     *
+     * @return Die zusammengebaute VBox für die rechte Spalte
+     */
     private VBox createRightPanel() {
         VBox panel = new VBox(15);
         panel.setPadding(new Insets(20));
@@ -203,7 +255,10 @@ public class LobbyView {
         top10Title.setStyle("-fx-font-size: 18px; -fx-font-weight: bold;");
         titleBox.getChildren().add(top10Title);
 
+        // Container für die Bestenliste
         top10Container = new VBox(8);
+
+        // Scrollbare Ansicht für die Bestenliste
         ScrollPane scrollTop10 = new ScrollPane(top10Container);
         scrollTop10.setFitToWidth(true);
         scrollTop10.setMaxHeight(400);
@@ -220,9 +275,11 @@ public class LobbyView {
      */
     private void filterRooms(String filter) {
         if (filter == null || filter.isEmpty()) {
+            // Alle Räume anzeigen
             raeumeContainer.getChildren().clear();
             raeumeContainer.getChildren().addAll(alleRaumKarten);
         } else {
+            // Nur Räume anzeigen, die den Suchtext enthalten
             String lowerFilter = filter.toLowerCase();
             List<VBox> gefilterteRaume = new ArrayList<>();
 
@@ -237,7 +294,7 @@ public class LobbyView {
         }
     }
 
-    // ========== ÖFFENTLICHE METHODEN ==========
+    // ========== ÖFFENTLICHE METHODEN (aufgerufen vom Controller) ==========
 
     /**
      * Fügt eine neue Raum-Karte zur Liste der verfügbaren Räume hinzu.

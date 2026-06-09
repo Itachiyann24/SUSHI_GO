@@ -77,26 +77,23 @@ public class LobbyController {
 
     /**
      * Geht zurück zum Login-Bildschirm.
-     * Schließt die Lobby und beendet die Anwendung (für Testzwecke).
+     * Schließt die Lobby.
      */
     public void goBack() {
         System.out.println("Zurück zum Login...");
-
         if (view != null) {
             Stage stage = view.getStage();
             stage.close();
         }
-
-        // Für Test: Anwendung beenden
-        Platform.exit();
+        // Platform.exit();  // Auskommentiert - App bleibt offen
     }
 
     /**
-     * Meldet den aktuellen Spieler ab und schließt die Anwendung.
+     * Meldet den aktuellen Spieler ab.
      */
     public void logout() {
         System.out.println("Abmelden...");
-        Platform.exit();
+        // Platform.exit();  // Auskommentiert - App bleibt offen
     }
 
     /**
@@ -223,7 +220,6 @@ public class LobbyController {
                 String response = verbindung.get("/rooms/list");
                 System.out.println("Räume vom Server: " + response);
 
-                // Vérifier si la réponse est vide ou null
                 if (response == null || response.isEmpty() || response.trim().isEmpty()) {
                     System.out.println("Keine Räume vom Server empfangen");
                     Platform.runLater(() -> {
@@ -234,10 +230,8 @@ public class LobbyController {
                     return;
                 }
 
-                // JSON in Liste von SpielRaumDTO konvertieren
                 List<SpielRaumDTO> raeume = Json.fromJsonArray(response, SpielRaumDTO.class);
 
-                // Vérifier si la liste n'est pas null
                 if (raeume == null) {
                     System.out.println("Konnte Räume nicht parsen");
                     Platform.runLater(() -> {
@@ -255,7 +249,6 @@ public class LobbyController {
                 });
             } catch (Exception e) {
                 System.err.println("Fehler beim Laden der Räume: " + e.getMessage());
-                // Fallback: Testdaten
                 Platform.runLater(() -> {
                     if (view != null) {
                         loadTestData();
@@ -279,7 +272,6 @@ public class LobbyController {
         view.clearRooms();
 
         for (SpielRaumDTO raum : raeume) {
-            // Status basierend auf Spieleranzahl berechnen
             String status;
             int aktuelleSpieler = raum.spielerList() != null ? raum.spielerList().size() : 0;
 
@@ -332,7 +324,6 @@ public class LobbyController {
                     return;
                 }
 
-                // JSON in Liste von BestSpieler konvertieren
                 List<BestSpieler> top10 = Json.fromJsonArray(response, BestSpieler.class);
 
                 if (top10 == null) {
@@ -351,7 +342,6 @@ public class LobbyController {
                 });
             } catch (Exception e) {
                 System.err.println("Fehler beim Laden der Top10: " + e.getMessage());
-                // Fallback: Testdaten
                 Platform.runLater(() -> {
                     if (view != null) {
                         loadTestDataTop10();
@@ -417,7 +407,6 @@ public class LobbyController {
     private void loadTestData() {
         if (view == null) return;
 
-        // ========== DEMO-DATEN FÜR VERFÜGBARE RÄUME ==========
         view.addRoomCard("🍣 Sushi Masters", "Chef_Takeshi", 2, 4, "offen", false);
         view.addRoomCard("🍱 Beginner's Table", "Noob_Ninja", 4, 5, "voll", false);
         view.addRoomCard("🥢 Pro League", "Wasabi_King", 3, 5, "im spiel", false);
