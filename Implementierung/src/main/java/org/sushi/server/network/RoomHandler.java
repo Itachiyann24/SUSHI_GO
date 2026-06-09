@@ -2,36 +2,44 @@ package org.sushi.server.network;
 
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
-import org.sushi.server.service.RaumService;
+import org.sushi.server.service.LobbyService;
 import org.sushi.shared.dto.ErstelleRaumDTO;
+import org.sushi.shared.dto.JoinRoomDTO;
 import org.sushi.shared.dto.SpielRaumDTO;
+import org.sushi.shared.dto.SpielerDTO;
+import org.sushi.shared.model.Spieler;
+import org.sushi.shared.model.Spielraum;
 import org.sushi.util.Json;
 
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * Handler für HTTP-Anfragen bezüglich Spielräumen.
  *
  * Diese Klasse verarbeitet:
  * - POST /rooms/create - Erstellen eines neuen Spielraums
+ * - POST /rooms/join   - Beitreten zu einem Spielraum
+ * - GET  /rooms/list   - Auflisten aller Spielräume
  *
  * @author SEP Gruppe 06
- * @version 1.0
+ * @version 2.0
  */
 public class RoomHandler implements HttpHandler {
 
-    /** Service für die Raum-Logik */
-    private final RaumService raumService;
+    /** Service für die Lobby-Logik (zentral) */
+    private final LobbyService lobbyService;
 
     /**
      * Konstruktor für den RoomHandler.
      *
-     * @param raumService Der RaumService für die Geschäftslogik
+     * @param lobbyService Der LobbyService für die Geschäftslogik
      */
-    public RoomHandler(RaumService raumService) {
-        this.raumService = raumService;
+    public RoomHandler(LobbyService lobbyService) {
+        this.lobbyService = lobbyService;
     }
 
     /**
@@ -48,8 +56,17 @@ public class RoomHandler implements HttpHandler {
         // POST /rooms/create - Raum erstellen
         if ("POST".equals(method) && "/rooms/create".equals(path)) {
             handleCreateRoom(exchange);
-        } else {
-            // Unbekannte Anfrage
+        }
+        // POST /rooms/join - Raum beitreten
+        else if ("POST".equals(method) && "/rooms/join".equals(path)) {
+            handleJoinRoom(exchange);
+        }
+        // GET /rooms/list - Räume auflisten
+        else if ("GET".equals(method) && "/rooms/list".equals(path)) {
+            handleListRooms(exchange);
+        }
+        else {
+            // Unbekannte Anfrage -> 404 Not Found
             exchange.sendResponseHeaders(404, -1);
         }
     }
@@ -64,18 +81,38 @@ public class RoomHandler implements HttpHandler {
         try {
             // 1. Request Body lesen
             String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
-            System.out.println("RoomHandler - Request Body: " + body);
+            System.out.println("RoomHandler - CreateRoom Request: " + body);
 
             // 2. JSON in DTO konvertieren
             ErstelleRaumDTO dto = Json.fromJson(body, ErstelleRaumDTO.class);
 
-            // 3. Raum erstellen (Service aufrufen)
-            SpielRaumDTO neuerRaum = raumService.createRoom(dto);
+            // 3. Host als Spieler finden
+            Spieler host = lobbyService.getSpielerByBenutzername(dto.host());
+            if (host == null) {
+                throw new IllegalArgumentException("Host nicht gefunden: " + dto.host());
+            }
 
-            // 4. Response als JSON vorbereiten
-            String response = Json.toJson(neuerRaum);
+            // 4. Raum erstellen (Timer vom Client lesen)
+            Spielraum raum = lobbyService.erstelleSpielraum(
+                    dto.raumName(),
+                    dto.maxSpieler(),
+                    dto.passwort(),
+                    host,
+                    dto.timer()      // ← TIMER VOM CLIENT
+            );
 
-            // 5. Response senden
+            // 5. SpielRaumDTO für die Antwort erstellen
+            SpielerDTO hostDTO = host.toDto();
+            SpielRaumDTO responseDTO = new SpielRaumDTO(
+                    raum.getName(),
+                    raum.getMaxSpieler(),
+                    hostDTO,
+                    raum.isPrivat(),
+                    raum.getPassWort()
+            );
+
+            // 6. Response senden
+            String response = Json.toJson(responseDTO);
             exchange.getResponseHeaders().set("Content-Type", "application/json");
             exchange.sendResponseHeaders(200, response.getBytes().length);
 
@@ -83,10 +120,10 @@ public class RoomHandler implements HttpHandler {
             os.write(response.getBytes());
             os.close();
 
-            System.out.println("RoomHandler - Raum erstellt: " + neuerRaum.name());
+            System.out.println("RoomHandler - Raum erstellt: " + raum.getName() + " (Timer: " + dto.timer() + "s)");
 
         } catch (IllegalArgumentException e) {
-            // Fehler: Ungültige Anfrage (z.B. Raumname bereits vergeben)
+            // Fehler: Ungültige Anfrage (400 Bad Request)
             String error = String.format("{\"error\":\"%s\"}", e.getMessage());
             exchange.sendResponseHeaders(400, error.getBytes().length);
             OutputStream os = exchange.getResponseBody();
@@ -95,7 +132,107 @@ public class RoomHandler implements HttpHandler {
             System.err.println("RoomHandler - Fehler: " + e.getMessage());
 
         } catch (Exception e) {
-            // Interner Serverfehler
+            // Interner Serverfehler (500 Internal Server Error)
+            e.printStackTrace();
+            exchange.sendResponseHeaders(500, -1);
+        }
+    }
+
+    /**
+     * Verarbeitet die Anfrage zum Beitreten zu einem Spielraum.
+     *
+     * @param exchange Die HTTP-Anfrage vom Client
+     * @throws IOException Bei Fehlern beim Lesen/Schreiben
+     */
+    private void handleJoinRoom(HttpExchange exchange) throws IOException {
+        try {
+            // 1. Request Body lesen
+            String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+            System.out.println("RoomHandler - JoinRoom Request: " + body);
+
+            // 2. JSON in DTO konvertieren
+            JoinRoomDTO dto = Json.fromJson(body, JoinRoomDTO.class);
+
+            // 3. Spieler finden
+            Spieler spieler = lobbyService.getSpielerByBenutzername(dto.benutzername());
+            if (spieler == null) {
+                throw new IllegalArgumentException("Spieler nicht gefunden: " + dto.benutzername());
+            }
+
+            // 4. Raum finden
+            Spielraum raum = lobbyService.getSpielraumByName(dto.raumName());
+            if (raum == null) {
+                throw new IllegalArgumentException("Raum nicht gefunden: " + dto.raumName());
+            }
+
+            // 5. Beitreten
+            boolean success = lobbyService.beitreten(raum.getRaumId(), spieler.getId(), dto.passwort());
+
+            if (!success) {
+                throw new IllegalArgumentException("Beitreten fehlgeschlagen (Raum voll oder falsches Passwort)");
+            }
+
+            // 6. Erfolgsantwort senden
+            String response = "{\"status\":\"joined\", \"raumName\":\"" + raum.getName() + "\"}";
+            exchange.sendResponseHeaders(200, response.getBytes().length);
+
+            OutputStream os = exchange.getResponseBody();
+            os.write(response.getBytes());
+            os.close();
+
+            System.out.println("RoomHandler - Spieler " + dto.benutzername() + " hat Raum " + raum.getName() + " beigetreten");
+
+        } catch (IllegalArgumentException e) {
+            // Fehler: Ungültige Anfrage (400 Bad Request)
+            String error = String.format("{\"error\":\"%s\"}", e.getMessage());
+            exchange.sendResponseHeaders(400, error.getBytes().length);
+            OutputStream os = exchange.getResponseBody();
+            os.write(error.getBytes());
+            os.close();
+            System.err.println("RoomHandler - Fehler: " + e.getMessage());
+
+        } catch (Exception e) {
+            // Interner Serverfehler (500 Internal Server Error)
+            e.printStackTrace();
+            exchange.sendResponseHeaders(500, -1);
+        }
+    }
+
+    /**
+     * Verarbeitet die Anfrage zum Auflisten aller Spielräume.
+     *
+     * @param exchange Die HTTP-Anfrage vom Client
+     * @throws IOException Bei Fehlern beim Lesen/Schreiben
+     */
+    private void handleListRooms(HttpExchange exchange) throws IOException {
+        try {
+            // 1. Alle Räume vom Service abrufen
+            List<Spielraum> raeume = lobbyService.getAllSpielraeume();
+
+            // 2. Räume in DTOs konvertieren
+            List<SpielRaumDTO> raumDTOs = raeume.stream()
+                    .map(raum -> new SpielRaumDTO(
+                            raum.getName(),
+                            raum.getMaxSpieler(),
+                            null, // Host DTO (vereinfacht)
+                            raum.isPrivat(),
+                            raum.getPassWort()
+                    ))
+                    .collect(Collectors.toList());
+
+            // 3. Response als JSON senden
+            String response = Json.toJson(raumDTOs);
+            exchange.getResponseHeaders().set("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, response.getBytes().length);
+
+            OutputStream os = exchange.getResponseBody();
+            os.write(response.getBytes());
+            os.close();
+
+            System.out.println("RoomHandler - " + raumDTOs.size() + " Räume gesendet");
+
+        } catch (Exception e) {
+            // Interner Serverfehler (500 Internal Server Error)
             e.printStackTrace();
             exchange.sendResponseHeaders(500, -1);
         }

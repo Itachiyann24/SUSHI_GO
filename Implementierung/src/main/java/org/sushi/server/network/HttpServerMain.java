@@ -3,6 +3,7 @@ package org.sushi.server.network;
 import com.sun.net.httpserver.HttpServer;
 import org.sushi.server.controller.AuthController;
 import org.sushi.server.controller.ChatController;
+import org.sushi.server.network.BestSpielerHandler;
 import org.sushi.server.network.RoomHandler;
 import org.sushi.server.network.authentification.ActivateAccountHandler;
 import org.sushi.server.network.authentification.LoginHandler;
@@ -11,10 +12,11 @@ import org.sushi.server.network.chat.ChatLastHandler;
 import org.sushi.server.network.chat.ChatSendHandler;
 import org.sushi.server.repository.ChatRepository;
 import org.sushi.server.repository.SpielerRepository;
+import org.sushi.server.repository.SpielerRaumRepository;
 import org.sushi.server.repository.SpielraumRepository;
 import org.sushi.server.service.AuthService;
 import org.sushi.server.service.ChatService;
-import org.sushi.server.service.RaumService;
+import org.sushi.server.service.LobbyService;
 
 import java.net.InetSocketAddress;
 import java.sql.Connection;
@@ -31,7 +33,7 @@ import java.sql.DriverManager;
  *     <li>HTTP-Handler und Routing</li>
  * </ul>
  * Anschließend wird ein HTTP-Server auf Port 8080 gestartet, der verschiedene
- * Endpunkte für Authentifizierung, Chat und Raumverwaltung bereitstellt.
+ * Endpunkte für Authentifizierung, Chat, Raumverwaltung und Bestenliste bereitstellt.
  * </p>
  *
  * @author Michel Ange Nji-Le
@@ -50,18 +52,27 @@ public class HttpServerMain {
         SpielerRepository spielerRepository = new SpielerRepository(connection);
         ChatRepository chatRepository = new ChatRepository();
         SpielraumRepository spielraumRepository = new SpielraumRepository(connection);
+        SpielerRaumRepository spielerRaumRepository = new SpielerRaumRepository(connection);  // NEU
 
         // ========== SERVICES ==========
         AuthService authService = new AuthService(spielerRepository);
         ChatService chatService = new ChatService(chatRepository);
-        RaumService raumService = new RaumService(spielraumRepository, authService);
+
+        // Zentraler LobbyService (ersetzt RaumService und BestSpielerService)
+        LobbyService lobbyService = new LobbyService(
+                spielraumRepository,
+                spielerRepository,
+                spielerRaumRepository
+        );
 
         // ========== CONTROLLERS ==========
         AuthController authController = new AuthController(authService);
         ChatController chatController = new ChatController(chatService);
 
         // ========== HANDLER ==========
-        RoomHandler roomHandler = new RoomHandler(raumService);
+        // RoomHandler und BestSpielerHandler verwenden jetzt LobbyService
+        RoomHandler roomHandler = new RoomHandler(lobbyService);
+        BestSpielerHandler bestSpielerHandler = new BestSpielerHandler(lobbyService);
 
         // ========== HTTP SERVER ==========
         HttpServer server = HttpServer.create(new InetSocketAddress(8080), 0);
@@ -73,11 +84,24 @@ public class HttpServerMain {
         server.createContext("/auth/register", new RegisterHandler(authController));
         server.createContext("/activatAccount", new ActivateAccountHandler(authController));
 
-        // Raumverwaltung (NOUVEAU)
+        // Raumverwaltung
         server.createContext("/rooms", roomHandler);
+
+        // Bestenliste (Top 10)
+        server.createContext("/bestspieler", bestSpielerHandler);
 
         server.setExecutor(null);
         server.start();
         System.out.println("Server started on port 8080");
+        System.out.println("Endpunkte:");
+        System.out.println("  - POST /auth/login");
+        System.out.println("  - POST /auth/register");
+        System.out.println("  - POST /activatAccount");
+        System.out.println("  - POST /chat/send");
+        System.out.println("  - GET  /chat/last");
+        System.out.println("  - POST /rooms/create");
+        System.out.println("  - POST /rooms/join");
+        System.out.println("  - GET  /rooms/list");
+        System.out.println("  - GET  /bestspieler");
     }
 }

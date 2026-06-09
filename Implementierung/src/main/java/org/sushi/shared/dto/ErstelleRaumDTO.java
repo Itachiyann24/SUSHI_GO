@@ -12,5 +12,6 @@ public record ErstelleRaumDTO(
         String raumName,
         String passwort,
         int maxSpieler,
+        int timer,
         String host
 ) {}

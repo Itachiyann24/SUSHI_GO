@@ -1,14 +1,13 @@
 package org.sushi.server.repository;
 
+import org.sushi.shared.dto.BestSpieler;
 import org.sushi.shared.enums.SpielerStatus;
 import org.sushi.shared.model.Spieler;
 
 import java.sql.*;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
+
 /**
  * Repository zur Persistierung und Abfrage von {@link Spieler}-Objekten über JDBC.
  * <p>
@@ -214,5 +213,32 @@ public class SpielerRepository {
             );
         }
         return  bestSpieler;
+    }
+    /**
+     * Gibt die Top 10 Spieler (nach Anzahl der gewonnenen Spiele) zurück.
+     *
+     * @return Liste der besten Spieler (max. 10)
+     * @throws SQLException Bei Datenbankfehlern
+     */
+    public List<BestSpieler> getTop10Spieler() throws SQLException {
+        PreparedStatement stmt = connection.prepareStatement(
+                "SELECT benutzername, anzahlGewonneneSpiele " +
+                        "FROM Spieler " +
+                        "ORDER BY anzahlGewonneneSpiele DESC " +
+                        "LIMIT 10"
+        );
+
+        ResultSet rs = stmt.executeQuery();
+        List<BestSpieler> top10 = new ArrayList<>();
+
+        while (rs.next()) {
+            BestSpieler spieler = new BestSpieler(
+                    rs.getString("benutzername"),
+                    rs.getInt("anzahlGewonneneSpiele")
+            );
+            top10.add(spieler);
+        }
+
+        return top10;
     }
 }

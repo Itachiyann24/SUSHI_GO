@@ -7,11 +7,13 @@ import javafx.scene.layout.GridPane;
 import javafx.stage.Stage;
 import org.sushi.client.gui.LobbyView;
 import org.sushi.client.network.ClientVerbindung;
+import org.sushi.shared.dto.BestSpieler;
 import org.sushi.shared.dto.ErstelleRaumDTO;
 import org.sushi.shared.dto.SpielRaumDTO;
 import org.sushi.shared.dto.SpielerDTO;
 import org.sushi.util.Json;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -22,8 +24,10 @@ import java.util.Optional;
  * Sie verarbeitet Benutzeraktionen wie:
  * - Zurück zum Login
  * - Abmelden
- * - Raum erstellen
+ * - Raum erstellen (mit Timer)
  * - Raum beitreten
+ * - Bestenliste laden
+ * - Raumliste laden
  *
  * @author SEP Gruppe 06
  * @version 2.0
@@ -64,10 +68,11 @@ public class LobbyController {
 
     /**
      * Wird aufgerufen, nachdem die UI vollständig initialisiert ist.
-     * Lädt die Testdaten für Räume und Bestenliste.
+     * Lädt die Raumliste und die Bestenliste vom Server.
      */
     public void onViewReady() {
-        loadTestData();
+        loadRoomsFromServer();   // Räume vom Server laden
+        loadTop10();             // Bestenliste laden
     }
 
     /**
@@ -96,6 +101,11 @@ public class LobbyController {
 
     /**
      * Öffnet einen Dialog zum Erstellen eines neuen Spielraums.
+     * Enthält Felder für:
+     * - Raumname (Pflicht)
+     * - Passwort (optional)
+     * - Maximale Spielerzahl (2-5)
+     * - Timer (15s, 30s, 60s, unbegrenzt)
      */
     public void createRoom() {
         // Dialog für Raumerstellung
@@ -119,16 +129,37 @@ public class LobbyController {
         PasswordField passwortField = new PasswordField();
         passwortField.setPromptText("Optional (leer = öffentlich)");
 
+        // Maximale Spieler (2-5)
         ComboBox<Integer> spielerCombo = new ComboBox<>();
         spielerCombo.getItems().addAll(2, 3, 4, 5);
         spielerCombo.setValue(4);
 
+        // ========== TIMER COMBOBOX ==========
+        ComboBox<Integer> timerCombo = new ComboBox<>();
+        timerCombo.getItems().addAll(15, 30, 60, 0);
+        timerCombo.setValue(30);
+        timerCombo.setCellFactory(param -> new ListCell<Integer>() {
+            @Override
+            protected void updateItem(Integer item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null) {
+                    setText(null);
+                } else {
+                    setText(item == 0 ? "Unbegrenzt" : item + " Sekunden");
+                }
+            }
+        });
+        timerCombo.setButtonCell(timerCombo.getCellFactory().call(null));
+
+        // Layout hinzufügen
         grid.add(new Label("Raumname:*"), 0, 0);
         grid.add(raumNameField, 1, 0);
         grid.add(new Label("Passwort:"), 0, 1);
         grid.add(passwortField, 1, 1);
         grid.add(new Label("Max. Spieler:"), 0, 2);
         grid.add(spielerCombo, 1, 2);
+        grid.add(new Label("Timer (Sekunden):"), 0, 3);
+        grid.add(timerCombo, 1, 3);
 
         dialog.getDialogPane().setContent(grid);
 
@@ -148,8 +179,9 @@ public class LobbyController {
             String raumName = raumNameField.getText().trim();
             String passwort = passwortField.getText();
             int maxSpieler = spielerCombo.getValue();
+            int timer = timerCombo.getValue();
 
-            sendCreateRoomRequest(raumName, passwort, maxSpieler);
+            sendCreateRoomRequest(raumName, passwort, maxSpieler, timer);
         }
     }
 
@@ -159,9 +191,10 @@ public class LobbyController {
      * @param raumName Name des neuen Raums
      * @param passwort Optionales Passwort (leer = öffentlich)
      * @param maxSpieler Maximale Anzahl der Spieler (2-5)
+     * @param timer Timer-Einstellung in Sekunden (0 = unbegrenzt)
      */
-    private void sendCreateRoomRequest(String raumName, String passwort, int maxSpieler) {
-        ErstelleRaumDTO dto = new ErstelleRaumDTO(raumName, passwort, maxSpieler, aktuellerSpieler.benutzername());
+    private void sendCreateRoomRequest(String raumName, String passwort, int maxSpieler, int timer) {
+        ErstelleRaumDTO dto = new ErstelleRaumDTO(raumName, passwort, maxSpieler, timer, aktuellerSpieler.benutzername());
         String jsonRequest = Json.toJson(dto);
 
         new Thread(() -> {
@@ -171,8 +204,7 @@ public class LobbyController {
 
                 Platform.runLater(() -> {
                     view.showInfo("Raum '" + neuerRaum.name() + "' wurde erfolgreich erstellt!");
-                    refreshRoomList();
-                    // TODO: SpielRaumView öffnen
+                    loadRoomsFromServer();  // Raumliste aktualisieren
                 });
             } catch (Exception e) {
                 Platform.runLater(() -> {
@@ -183,11 +215,65 @@ public class LobbyController {
     }
 
     /**
-     * Lädt die Raumliste neu vom Server.
+     * Lädt die Liste der verfügbaren Räume vom Server.
      */
-    private void refreshRoomList() {
-        // TODO: GET /rooms/list aufrufen und view.addRoomCard() für jede Salle
-        System.out.println("Raumliste aktualisieren...");
+    public void loadRoomsFromServer() {
+        new Thread(() -> {
+            try {
+                String response = verbindung.get("/rooms/list");
+                System.out.println("Räume vom Server: " + response);
+
+                // JSON in Liste von SpielRaumDTO konvertieren
+                List<SpielRaumDTO> raeume = Json.fromJsonArray(response, SpielRaumDTO.class);
+
+                Platform.runLater(() -> {
+                    if (view != null) {
+                        updateRoomList(raeume);
+                    }
+                });
+            } catch (Exception e) {
+                System.err.println("Fehler beim Laden der Räume: " + e.getMessage());
+                // Fallback: Testdaten
+                Platform.runLater(() -> {
+                    if (view != null) {
+                        loadTestData();
+                    }
+                });
+            }
+        }).start();
+    }
+
+    /**
+     * Aktualisiert die Anzeige der Raumliste.
+     *
+     * @param raeume Liste der Räume vom Server
+     */
+    private void updateRoomList(List<SpielRaumDTO> raeume) {
+        view.clearRooms();
+
+        for (SpielRaumDTO raum : raeume) {
+            // Status basierend auf Spieleranzahl berechnen
+            String status;
+            int aktuelleSpieler = raum.spielerList() != null ? raum.spielerList().size() : 0;
+
+            if (aktuelleSpieler >= raum.maxSpieler()) {
+                status = "voll";
+            } else {
+                status = "offen";
+            }
+
+            boolean hasPassword = raum.passwort() != null && !raum.passwort().isEmpty();
+            String hostName = raum.host() != null ? raum.host().benutzername() : "Unbekannt";
+
+            view.addRoomCard(
+                    raum.name(),
+                    hostName,
+                    aktuelleSpieler,
+                    raum.maxSpieler(),
+                    status,
+                    hasPassword
+            );
+        }
     }
 
     /**
@@ -201,10 +287,81 @@ public class LobbyController {
     }
 
     /**
-     * Lädt Testdaten für die Lobby-Anzeige.
-     * Diese Methode enthält DEMO-Daten für:
-     * - Verfügbare Spielräume (mit Status: offen, voll, im spiel)
-     * - Top 10 Bestenliste (5 Einträge)
+     * Lädt die Top 10 Bestenliste vom Server.
+     */
+    public void loadTop10() {
+        new Thread(() -> {
+            try {
+                String response = verbindung.get("/bestspieler");
+                System.out.println("Top10 Antwort: " + response);
+
+                // JSON in Liste von BestSpieler konvertieren
+                List<BestSpieler> top10 = Json.fromJsonArray(response, BestSpieler.class);
+
+                Platform.runLater(() -> {
+                    if (view != null) {
+                        updateTop10Display(top10);
+                    }
+                });
+            } catch (Exception e) {
+                System.err.println("Fehler beim Laden der Top10: " + e.getMessage());
+                // Fallback: Testdaten
+                Platform.runLater(() -> {
+                    if (view != null) {
+                        loadTestDataTop10();
+                    }
+                });
+            }
+        }).start();
+    }
+
+    /**
+     * Aktualisiert die Anzeige der Bestenliste.
+     *
+     * @param top10 Liste der besten Spieler
+     */
+    private void updateTop10Display(List<BestSpieler> top10) {
+        List<String> rankings = new ArrayList<>();
+
+        for (int i = 0; i < top10.size(); i++) {
+            BestSpieler spieler = top10.get(i);
+            String medal;
+            switch (i) {
+                case 0:
+                    medal = "🥇 ";
+                    break;
+                case 1:
+                    medal = "🥈 ";
+                    break;
+                case 2:
+                    medal = "🥉 ";
+                    break;
+                default:
+                    medal = (i + 1) + ". ";
+            }
+            rankings.add(medal + spieler.benutzerName() + " - " +
+                    spieler.anzahlGewonneneSpiele() + " Siege");
+        }
+
+        view.updateTop10(rankings);
+    }
+
+    /**
+     * Lädt Testdaten für die Top 10 (Fallback wenn Server nicht erreichbar).
+     */
+    private void loadTestDataTop10() {
+        List<String> rankings = List.of(
+                "🥇 Wasabi_King - 2450 Siege",
+                "🥈 Chef_Takeshi - 2380 Siege",
+                "🥉 Sushi_Master - 2210 Siege",
+                "4. Makii_Roll - 2100 Siege",
+                "5. Tempura_Lover - 1980 Siege"
+        );
+        view.updateTop10(rankings);
+    }
+
+    /**
+     * Lädt Testdaten für die Lobby-Anzeige (Fallback wenn Server nicht erreichbar).
      */
     private void loadTestData() {
         if (view == null) return;
@@ -216,14 +373,5 @@ public class LobbyController {
         view.addRoomCard("👨‍🍳 Chef_Takeshi", "Makii_Roll", 1, 4, "offen", true);
         view.addRoomCard("🍤 Tempura Palace", "TempuraMaster", 2, 3, "offen", false);
         view.addRoomCard("🐟 Sashimi House", "SashimiChef", 5, 5, "voll", true);
-
-        // ========== DEMO-DATEN FÜR DIE TOP 10 BESTENLISTE ==========
-        view.updateTop10(List.of(
-                "🥇 Wasabi_King - 2450 pts",
-                "🥈 Chef_Takeshi - 2380 pts",
-                "🥉 Sushi_Master - 2210 pts",
-                "4. Makii_Roll - 2100 pts",
-                "5. Tempura_Lover - 1980 pts"
-        ));
     }
 }

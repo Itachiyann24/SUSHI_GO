@@ -1,6 +1,10 @@
 package org.sushi.util;
 
 import com.google.gson.Gson;
+import com.google.gson.reflect.TypeToken;
+
+import java.lang.reflect.Type;
+import java.util.List;
 
 /**
  * Dienstklasse zur Serialisierung und Deserialisierung von Objekten im JSON‑Format.
@@ -14,6 +18,7 @@ import com.google.gson.Gson;
  * <ul>
  *     <li>Objekte in gültige JSON‑Darstellungen umwandeln</li>
  *     <li>JSON‑Strings in Instanzen einer angegebenen Klasse zurückverwandeln</li>
+ *     <li>JSON‑Arrays in Listen von Objekten konvertieren</li>
  *     <li>Verwendung einer einzigen Gson‑Instanz zur Verbesserung der Performance</li>
  * </ul>
  *
@@ -56,5 +61,28 @@ public class Json {
      */
     public static String toJson(Object obj) {
         return gson.toJson(obj);
+    }
+
+    /**
+     * Wandelt einen JSON‑Array-String in eine Liste von Objekten des angegebenen Typs um.
+     * <p>
+     * Diese Methode wird verwendet, um JSON-Arrays wie:
+     * <pre>
+     * [{"name":"Michel","siege":10}, {"name":"Pascal","siege":5}]
+     * </pre>
+     * in {@code List<BestSpieler>} zu konvertieren.
+     * </p>
+     *
+     * @param json  der JSON‑Array-String, der deserialisiert werden soll
+     * @param clazz die Klasse der Elemente in der Liste
+     * @param <T>   der Typ der Elemente in der Liste
+     * @return eine Liste von Objekten des Typs {@code T}
+     *
+     * @throws com.google.gson.JsonSyntaxException
+     *         wenn der JSON‑String nicht dem erwarteten Format entspricht
+     */
+    public static <T> List<T> fromJsonArray(String json, Class<T> clazz) {
+        Type listType = TypeToken.getParameterized(List.class, clazz).getType();
+        return gson.fromJson(json, listType);
     }
 }
