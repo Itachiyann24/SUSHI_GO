@@ -1,31 +1,53 @@
 package org.sushi.client;
 
-import javafx.application.Application;
-import javafx.stage.Stage;
 import org.sushi.client.controller.VorraumController;
 import org.sushi.client.gui.VorraumView;
 import org.sushi.client.network.ClientVerbindung;
 
+import javafx.application.Application;
+import javafx.application.Platform;
+import javafx.stage.Stage;
+
 public class ClientMain extends Application {
-    
+
     private ClientVerbindung verbindung;
+    private VorraumView view;
 
     public static void main(String[] args) {
+        // Force l'initialisation de JavaFX
+        System.setProperty("javafx.platform", "desktop");
         launch(args);
     }
 
     @Override
     public void start(Stage primaryStage) {
-        verbindung = new ClientVerbindung();
-        
-        VorraumView view = new VorraumView(primaryStage);
-        VorraumController controller = new VorraumController(view, verbindung);
-        
-        view.show();
+        try {
+            verbindung = new ClientVerbindung();
+            view = new VorraumView(primaryStage);
+            VorraumController controller = new VorraumController(view, verbindung);
+
+            // Afficher la fenêtre
+            view.show();
+
+            // Mettre la fenêtre au premier plan
+            primaryStage.toFront();
+            primaryStage.requestFocus();
+
+            System.out.println("Fenêtre affichée avec succès!");
+
+        } catch (Exception e) {
+            System.err.println("Fehler beim Start: " + e.getMessage());
+            e.printStackTrace();
+            Platform.exit();
+        }
     }
-    
+
     @Override
     public void stop() {
-        System.out.println("Sushi Go! wird beendet...");
+        System.out.println("Sushi Go! Client wird beendet...");
+        if (view != null) {
+            view.close();
+        }
+        Platform.exit();
     }
 }
