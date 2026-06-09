@@ -83,6 +83,9 @@ public class HttpServerMain {
         server.createContext("/auth/login", new LoginHandler(authController));
         server.createContext("/auth/register", new RegisterHandler(authController));
         server.createContext("/activatAccount", new ActivateAccountHandler(authController));
+        server.createContext("/rooms/create",new RoomHandler(lobbyService));
+        server.createContext("/rooms/delete",new RoomHandler(lobbyService));
+        server.createContext("/rooms/join",new RoomHandler(lobbyService));
 
         // Raumverwaltung
         server.createContext("/rooms", roomHandler);
