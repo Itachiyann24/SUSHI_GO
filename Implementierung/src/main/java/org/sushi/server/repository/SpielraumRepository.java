@@ -34,7 +34,7 @@ public class SpielraumRepository {
                     rs.getString("name"),
                     rs.getString("passwort"),
                     rs.getInt("maxSpieler"),
-                    rs.getBoolean("isPrivat"),
+                    rs.getBoolean("ISTPRIVAT"),           // ← CORRIGÉ
                     StatusRaum.valueOf(rs.getString("status")),
                     rs.getInt("timerEinstellung"),
                     rs.getString("hostId")
@@ -64,7 +64,7 @@ public class SpielraumRepository {
      */
     public void save(Spielraum spielraum) throws SQLException {
         PreparedStatement stmt = connection.prepareStatement("""
-            INSERT INTO Spielraum (raumId, name, maxSpieler, isPrivat, passwort, hostId, status, timerEinstellung)
+            INSERT INTO Spielraum (raumId, name, maxSpieler, ISTPRIVAT, passwort, hostId, status, timerEinstellung)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?)
         """);
         stmt.setString(1, spielraum.getRaumId());
@@ -98,7 +98,7 @@ public class SpielraumRepository {
                 rs.getString("name"),
                 rs.getString("passwort"),
                 rs.getInt("maxSpieler"),
-                rs.getBoolean("isPrivat"),
+                rs.getBoolean("ISTPRIVAT"),           // ← CORRIGÉ
                 StatusRaum.valueOf(rs.getString("status")),
                 rs.getInt("timerEinstellung"),
                 rs.getString("hostId")
@@ -124,7 +124,7 @@ public class SpielraumRepository {
                 rs.getString("name"),
                 rs.getString("passwort"),
                 rs.getInt("maxSpieler"),
-                rs.getBoolean("isPrivat"),
+                rs.getBoolean("ISTPRIVAT"),           // ← CORRIGÉ
                 StatusRaum.valueOf(rs.getString("status")),
                 rs.getInt("timerEinstellung"),
                 rs.getString("hostId")

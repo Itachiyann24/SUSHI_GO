@@ -14,59 +14,69 @@ public class SpielerRaumRepository {
         this.connection = connection;
     }
 
-
-    public void save(String hostId, String raumId) throws SQLException {
-        PreparedStatement stmt = connection.prepareStatement
-                (
-                        """
-                            insert into spielerRaum (id ,raumId)
-                            values (?,?)
-                            """
-                );
-        stmt.setString(1, hostId);
+    /**
+     * Speichert einen Spieler in einem Raum.
+     *
+     * @param spielerId Die ID des Spielers
+     * @param raumId Die ID des Raums
+     * @throws SQLException Bei Datenbankfehlern
+     */
+    public void save(String spielerId, String raumId) throws SQLException {
+        PreparedStatement stmt = connection.prepareStatement("""
+            INSERT INTO SPIELERRAUM (spielerId, raumId)
+            VALUES (?, ?)
+        """);
+        stmt.setString(1, spielerId);
         stmt.setString(2, raumId);
         stmt.executeUpdate();
     }
 
-    public void deleteUser(String hostId) throws SQLException {
-        PreparedStatement stmt = connection.prepareStatement
-                (
-                        """
-                            delete from  spielerRaum where id = ?
-                            """
-                );
-        stmt.setString(1, hostId);
+    /**
+     * Löscht einen Spieler aus einem Raum.
+     *
+     * @param spielerId Die ID des Spielers
+     * @throws SQLException Bei Datenbankfehlern
+     */
+    public void deleteUser(String spielerId) throws SQLException {
+        PreparedStatement stmt = connection.prepareStatement("""
+            DELETE FROM SPIELERRAUM WHERE spielerId = ?
+        """);
+        stmt.setString(1, spielerId);
         stmt.executeUpdate();
     }
 
-    public void delete(String raumId) throws SQLException {
-        PreparedStatement stmt = connection.prepareStatement
-                (
-                        """
-                            delete from  spielerRaum where id = ?
-                            """
-                );
+    /**
+     * Löscht alle Spieler aus einem Raum (löscht den Raum).
+     *
+     * @param raumId Die ID des Raums
+     * @throws SQLException Bei Datenbankfehlern
+     */
+    public void deleteByRoom(String raumId) throws SQLException {
+        PreparedStatement stmt = connection.prepareStatement("""
+            DELETE FROM SPIELERRAUM WHERE raumId = ?
+        """);
         stmt.setString(1, raumId);
         stmt.executeUpdate();
     }
 
+    /**
+     * Gibt alle Mitglieder eines Raums zurück.
+     *
+     * @param raumId Die ID des Raums
+     * @return Liste der Spieler-IDs
+     * @throws SQLException Bei Datenbankfehlern
+     */
     public List<String> getAllMembersId(String raumId) throws SQLException {
-        PreparedStatement stmt = connection.prepareStatement
-                (
-                        """
-                            select id
-                            from spilerRaum 
-                            where raumId = ?
-                            """
-                );
+        PreparedStatement stmt = connection.prepareStatement("""
+            SELECT spielerId FROM SPIELERRAUM WHERE raumId = ?
+        """);
         stmt.setString(1, raumId);
         ResultSet rs = stmt.executeQuery();
-        if(!rs.next()){ return null; }
+
         List<String> list = new ArrayList<>();
-        while(rs.next()){
-            list.add(rs.getString("id"));
+        while (rs.next()) {
+            list.add(rs.getString("spielerId"));
         }
         return list;
     }
 }
-

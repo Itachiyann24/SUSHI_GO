@@ -2,6 +2,7 @@ package org.sushi.client.controller;
 
 import org.sushi.client.gui.PasswortVergessenView;
 import org.sushi.client.gui.VorraumView;
+import org.sushi.client.gui.LobbyView;
 import org.sushi.client.network.ClientVerbindung;
 import org.sushi.shared.dto.ErrorResponse;
 import org.sushi.shared.dto.LoginDTO;
@@ -83,10 +84,17 @@ public class VorraumController {
      * Verarbeitet die Server-Antwort auf die Login-Anfrage.
      */
     private void verarbeiteLoginAntwort(String response) {
+        System.out.println("=== verarbeiteLoginAntwort ===");
+        System.out.println("Response: " + response);
+
         try {
             SpielerDTO spieler = Json.fromJson(response, SpielerDTO.class);
+            System.out.println("SpielerDTO: " + spieler);
+
             if (spieler != null && spieler.benutzername() != null) {
                 view.setStatusNachricht("Login erfolgreich! Willkommen " + spieler.benutzername() + "!", false);
+                System.out.println("Appelle openLobby pour: " + spieler.benutzername());
+                openLobby(spieler);
                 return;
             }
 
@@ -97,6 +105,7 @@ public class VorraumController {
                 view.setStatusNachricht("Unbekannter Fehler bei der Anmeldung", true);
             }
         } catch (Exception e) {
+            System.err.println("Fehler beim Parsen: " + e.getMessage());
             view.setStatusNachricht("Fehler beim Verarbeiten der Server-Antwort", true);
         }
     }
@@ -143,11 +152,17 @@ public class VorraumController {
      * Verarbeitet die Server-Antwort auf die Registrierungs-Anfrage.
      */
     private void verarbeiteRegisterAntwort(String response) {
+        System.out.println("=== verarbeiteRegisterAntwort ===");
+        System.out.println("Response: " + response);
+
         try {
             SpielerDTO spieler = Json.fromJson(response, SpielerDTO.class);
+            System.out.println("SpielerDTO: " + spieler);
+
             if (spieler != null && spieler.benutzername() != null) {
-                view.setStatusNachricht("Registrierung erfolgreich! Du kannst dich jetzt anmelden.", false);
-                view.clearFields();
+                view.setStatusNachricht("Registrierung erfolgreich! Du wirst eingeloggt...", false);
+                System.out.println("Appelle openLobby pour: " + spieler.benutzername());
+                openLobby(spieler);
                 return;
             }
 
@@ -158,6 +173,7 @@ public class VorraumController {
                 view.setStatusNachricht("Unbekannter Fehler bei der Registrierung", true);
             }
         } catch (Exception e) {
+            System.err.println("Fehler beim Parsen: " + e.getMessage());
             view.setStatusNachricht("Fehler beim Verarbeiten der Server-Antwort", true);
         }
     }
@@ -187,5 +203,31 @@ public class VorraumController {
             e.printStackTrace();
             view.setStatusNachricht("Fehler beim Öffnen der Passwort-Vergessen-Funktion: " + e.getMessage(), true);
         }
+    }
+
+    /**
+     * Öffnet die Lobby-Ansicht nach erfolgreichem Login.
+     * Die Lobby ersetzt den Inhalt der bestehenden Stage.
+     *
+     * @param spieler Der eingeloggte Spieler
+     */
+    private void openLobby(SpielerDTO spieler) {
+        System.out.println("=== openLobby() ===");
+        System.out.println("Spieler: " + spieler);
+
+        Stage currentStage = (Stage) view.getBenutzernameFeld().getScene().getWindow();
+        System.out.println("Stage: " + currentStage);
+
+        LobbyController lobbyController = new LobbyController(verbindung, spieler);
+        System.out.println("LobbyController erstellt");
+
+        // LobbyView ersetzt den Inhalt der aktuellen Stage
+        LobbyView lobbyView = new LobbyView(currentStage, spieler, lobbyController);
+        System.out.println("LobbyView erstellt");
+
+        // Fenster nicht schliessen
+        // view.close();  ← löschen
+
+        System.out.println("=== openLobby() ENDE ===");
     }
 }
