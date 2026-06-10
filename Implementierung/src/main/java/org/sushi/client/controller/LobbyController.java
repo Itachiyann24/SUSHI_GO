@@ -6,6 +6,7 @@ import javafx.scene.control.*;
 import javafx.scene.layout.GridPane;
 import javafx.stage.Stage;
 import org.sushi.client.gui.LobbyView;
+import org.sushi.client.gui.WarteraumView;
 import org.sushi.client.network.ClientVerbindung;
 import org.sushi.shared.dto.BestSpieler;
 import org.sushi.shared.dto.DeleteRoomDTO;
@@ -13,7 +14,7 @@ import org.sushi.shared.dto.ErstelleRaumDTO;
 import org.sushi.shared.dto.JoinRoomDTO;
 import org.sushi.shared.dto.SpielRaumDTO;
 import org.sushi.shared.dto.SpielerDTO;
-import org.sushi.shared.dto.StartGameDTO;  // NEU
+import org.sushi.shared.dto.StartGameDTO;
 import org.sushi.util.Json;
 
 import java.util.ArrayList;
@@ -257,7 +258,7 @@ public class LobbyController {
     }
 
     /**
-     * NEU: Startet das Spiel in einem Raum.
+     * Startet das Spiel in einem Raum.
      * Nur der Host kann das Spiel starten.
      *
      * @param raumName Der Name des Raums
@@ -277,7 +278,7 @@ public class LobbyController {
     }
 
     /**
-     * NEU: Sendet die Anfrage zum Starten eines Spiels an den Server.
+     * Sendet die Anfrage zum Starten eines Spiels an den Server.
      *
      * @param raumName Der Name des Raums
      */
@@ -293,7 +294,6 @@ public class LobbyController {
                 Platform.runLater(() -> {
                     view.showInfo("Spiel in Raum '" + raumName + "' wird gestartet!");
                     // TODO: Spielansicht öffnen
-                    // openSpielView(raumName);
                 });
             } catch (Exception e) {
                 Platform.runLater(() -> {
@@ -400,12 +400,14 @@ public class LobbyController {
     public void joinRoom(String roomName) {
         System.out.println("Beitreten zu: " + roomName);
 
+        // Passwort-Dialog für private Räume (optional)
         String passwort = "";
         sendJoinRoomRequest(roomName, passwort);
     }
 
     /**
      * Sendet die Anfrage zum Beitreten zu einem Raum an den Server.
+     * Nach erfolgreichem Beitreten wird der Warteraum geöffnet.
      *
      * @param raumName Name des Raums
      * @param passwort Passwort (für private Räume)
@@ -421,7 +423,37 @@ public class LobbyController {
 
                 Platform.runLater(() -> {
                     view.showInfo("Du bist dem Raum '" + raumName + "' beigetreten!");
-                    loadRoomsFromServer();
+
+                    // NEU: Prüfen ob der Spieler der Host ist
+                    boolean isHost = false;
+                    try {
+                        // Raumdetails laden um Host-Status zu prüfen
+                        String raumListeResponse = verbindung.get("/rooms/list");
+                        List<SpielRaumDTO> raeume = Json.fromJsonArray(raumListeResponse, SpielRaumDTO.class);
+                        for (SpielRaumDTO raum : raeume) {
+                            if (raum.name().equals(raumName) && raum.host() != null) {
+                                isHost = raum.host().benutzername().equals(aktuellerSpieler.benutzername());
+                                break;
+                            }
+                        }
+                    } catch (Exception e) {
+                        System.err.println("Fehler beim Prüfen des Host-Status: " + e.getMessage());
+                    }
+
+                    // Warteraum öffnen
+                    WarteraumController warteraumController = new WarteraumController(
+                            verbindung, aktuellerSpieler, raumName, isHost
+                    );
+                    Stage warteraumStage = new Stage();
+                    WarteraumView warteraumView = new WarteraumView(warteraumStage, warteraumController);
+                    warteraumController.startPolling();
+                    warteraumView.show();
+
+                    // Lobby schließen
+                    Stage lobbyStage = view.getStage();
+                    if (lobbyStage != null) {
+                        lobbyStage.close();
+                    }
                 });
             } catch (Exception e) {
                 Platform.runLater(() -> {

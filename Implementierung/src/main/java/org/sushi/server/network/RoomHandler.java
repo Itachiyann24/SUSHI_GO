@@ -8,7 +8,7 @@ import org.sushi.shared.dto.ErstelleRaumDTO;
 import org.sushi.shared.dto.JoinRoomDTO;
 import org.sushi.shared.dto.SpielRaumDTO;
 import org.sushi.shared.dto.SpielerDTO;
-import org.sushi.shared.dto.StartGameDTO;  // NEU
+import org.sushi.shared.dto.StartGameDTO;
 import org.sushi.shared.model.Spieler;
 import org.sushi.shared.model.Spielraum;
 import org.sushi.util.Json;
@@ -80,7 +80,7 @@ public class RoomHandler implements HttpHandler {
         else if ("POST".equals(method) && "/rooms/delete".equals(path)) {
             handleDeleteRoom(exchange);
         }
-        // NEU: POST /rooms/start - Spiel starten
+        // POST /rooms/start - Spiel starten
         else if ("POST".equals(method) && "/rooms/start".equals(path)) {
             handleStartGame(exchange);
         }
@@ -123,10 +123,16 @@ public class RoomHandler implements HttpHandler {
 
             // 5. SpielRaumDTO für die Antwort erstellen
             SpielerDTO hostDTO = host.toDto();
+
+            // NEU: Spielerliste mit Host erstellen
+            ArrayList<SpielerDTO> spielerList = new ArrayList<>();
+            spielerList.add(hostDTO);
+
             SpielRaumDTO responseDTO = new SpielRaumDTO(
                     raum.getName(),
                     raum.getMaxSpieler(),
                     hostDTO,
+                    spielerList,
                     raum.isPrivat(),
                     raum.getPassWort()
             );
@@ -221,6 +227,7 @@ public class RoomHandler implements HttpHandler {
 
     /**
      * Verarbeitet die Anfrage zum Auflisten aller Spielräume.
+     * Jetzt mit korrekter Spielerliste in der Antwort.
      *
      * @param exchange Die HTTP-Anfrage vom Client
      * @throws IOException Bei Fehlern beim Lesen/Schreiben
@@ -241,24 +248,42 @@ public class RoomHandler implements HttpHandler {
                 return;
             }
 
-            // 2. Räume in DTOs konvertieren - GEÄNDERT: Host DTO wird korrekt geladen
+            // 2. Räume in DTOs konvertieren - MIT Spielerliste
             List<SpielRaumDTO> raumDTOs = new ArrayList<>();
             for (Spielraum raum : raeume) {
+                System.out.println("--- Verarbeite Raum: " + raum.getName() + " ---");
+
+                // Host-DTO laden
                 SpielerDTO hostDTO = null;
                 try {
-                    // Host anhand der HostId finden (die HostId ist die Spieler-ID)
                     Spieler host = lobbyService.getSpielerById(raum.getHostId());
                     if (host != null) {
                         hostDTO = host.toDto();
+                        System.out.println("Host: " + host.getBenutzername());
                     }
                 } catch (SQLException e) {
-                    System.err.println("Fehler beim Laden des Hosts für Raum " + raum.getName() + ": " + e.getMessage());
+                    System.err.println("Fehler beim Laden des Hosts: " + e.getMessage());
                 }
 
+                // Spielerliste des Raums laden
+                ArrayList<SpielerDTO> spielerDTOs = new ArrayList<>();
+                try {
+                    List<Spieler> spielerImRaum = lobbyService.getMemberOfTheRoom(raum.getRaumId());
+                    System.out.println("Spieler im Raum (" + spielerImRaum.size() + "):");
+                    for (Spieler spieler : spielerImRaum) {
+                        spielerDTOs.add(spieler.toDto());
+                        System.out.println("  - " + spieler.getBenutzername());
+                    }
+                } catch (SQLException e) {
+                    System.err.println("Fehler beim Laden der Spieler: " + e.getMessage());
+                }
+
+                // WICHTIG: Konstruktor mit 6 Parametern (inkl. spielerList)
                 SpielRaumDTO dto = new SpielRaumDTO(
                         raum.getName(),
                         raum.getMaxSpieler(),
                         hostDTO,
+                        spielerDTOs,
                         raum.isPrivat(),
                         raum.getPassWort()
                 );
@@ -278,7 +303,6 @@ public class RoomHandler implements HttpHandler {
             System.out.println("RoomHandler - " + raumDTOs.size() + " Räume gesendet");
 
         } catch (Exception e) {
-            // Interner Serverfehler (500 Internal Server Error)
             e.printStackTrace();
             exchange.sendResponseHeaders(500, -1);
         }
@@ -332,7 +356,7 @@ public class RoomHandler implements HttpHandler {
     }
 
     /**
-     * NEU: Verarbeitet die Anfrage zum Starten eines Spiels.
+     * Verarbeitet die Anfrage zum Starten eines Spiels.
      * Nur der Host darf das Spiel starten.
      * Es müssen mindestens 2 Spieler im Raum sein.
      *
