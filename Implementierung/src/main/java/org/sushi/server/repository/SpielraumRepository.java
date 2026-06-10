@@ -10,9 +10,23 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Repository für Spielraum-Datenbankzugriffe.
+ *
+ * Diese Klasse verwaltet die Persistenz von Spielräumen in der Datenbank.
+ *
+ * @author SEP Gruppe 06
+ * @version 1.0
+ */
 public class SpielraumRepository {
+
     private final Connection connection;
 
+    /**
+     * Konstruktor für das SpielraumRepository.
+     *
+     * @param connection Die Datenbankverbindung
+     */
     public SpielraumRepository(Connection connection) {
         this.connection = connection;
     }
@@ -34,7 +48,7 @@ public class SpielraumRepository {
                     rs.getString("name"),
                     rs.getString("passwort"),
                     rs.getInt("maxSpieler"),
-                    rs.getBoolean("ISTPRIVAT"),           // ← CORRIGÉ
+                    rs.getBoolean("ISTPRIVAT"),
                     StatusRaum.valueOf(rs.getString("status")),
                     rs.getInt("timerEinstellung"),
                     rs.getString("hostId")
@@ -98,7 +112,7 @@ public class SpielraumRepository {
                 rs.getString("name"),
                 rs.getString("passwort"),
                 rs.getInt("maxSpieler"),
-                rs.getBoolean("ISTPRIVAT"),           // ← CORRIGÉ
+                rs.getBoolean("ISTPRIVAT"),
                 StatusRaum.valueOf(rs.getString("status")),
                 rs.getInt("timerEinstellung"),
                 rs.getString("hostId")
@@ -124,10 +138,36 @@ public class SpielraumRepository {
                 rs.getString("name"),
                 rs.getString("passwort"),
                 rs.getInt("maxSpieler"),
-                rs.getBoolean("ISTPRIVAT"),           // ← CORRIGÉ
+                rs.getBoolean("ISTPRIVAT"),
                 StatusRaum.valueOf(rs.getString("status")),
                 rs.getInt("timerEinstellung"),
                 rs.getString("hostId")
         );
+    }
+
+    /**
+     * Aktualisiert einen existierenden Spielraum in der Datenbank.
+     * // NEU
+     *
+     * @param spielraum Der zu aktualisierende Spielraum (muss bereits existieren)
+     * @throws SQLException Bei Datenbankfehlern
+     */
+    public void update(Spielraum spielraum) throws SQLException {
+        PreparedStatement stmt = connection.prepareStatement("""
+            UPDATE Spielraum 
+            SET name = ?, maxSpieler = ?, ISTPRIVAT = ?, passwort = ?, 
+                hostId = ?, status = ?, timerEinstellung = ?
+            WHERE raumId = ?
+        """);
+        stmt.setString(1, spielraum.getName());
+        stmt.setInt(2, spielraum.getMaxSpieler());
+        stmt.setBoolean(3, spielraum.isPrivat());
+        stmt.setString(4, spielraum.getPassWort());
+        stmt.setString(5, spielraum.getHostId());
+        stmt.setString(6, spielraum.getStatus().toString());
+        stmt.setInt(7, spielraum.getTimerEinstellung());
+        stmt.setString(8, spielraum.getRaumId());
+
+        stmt.executeUpdate();
     }
 }

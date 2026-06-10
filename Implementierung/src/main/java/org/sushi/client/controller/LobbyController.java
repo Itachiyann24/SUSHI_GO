@@ -8,11 +8,12 @@ import javafx.stage.Stage;
 import org.sushi.client.gui.LobbyView;
 import org.sushi.client.network.ClientVerbindung;
 import org.sushi.shared.dto.BestSpieler;
-import org.sushi.shared.dto.DeleteRoomDTO;     // NEU
+import org.sushi.shared.dto.DeleteRoomDTO;
 import org.sushi.shared.dto.ErstelleRaumDTO;
 import org.sushi.shared.dto.JoinRoomDTO;
 import org.sushi.shared.dto.SpielRaumDTO;
 import org.sushi.shared.dto.SpielerDTO;
+import org.sushi.shared.dto.StartGameDTO;  // NEU
 import org.sushi.util.Json;
 
 import java.util.ArrayList;
@@ -29,6 +30,7 @@ import java.util.Optional;
  * - Raum erstellen (mit Timer)
  * - Raum beitreten
  * - Raum löschen (nur Host)
+ * - Spiel starten (nur Host)
  * - Bestenliste laden
  * - Raumliste laden
  *
@@ -209,7 +211,7 @@ public class LobbyController {
     }
 
     /**
-     * NEU: Löscht einen Spielraum.
+     * Löscht einen Spielraum.
      * Nur der Host kann den Raum löschen.
      *
      * @param raumName Der Name des zu löschenden Raums
@@ -217,7 +219,6 @@ public class LobbyController {
     public void deleteRoom(String raumName) {
         System.out.println("Lösche Raum: " + raumName);
 
-        // Bestätigungsdialog anzeigen
         Alert confirmDialog = new Alert(Alert.AlertType.CONFIRMATION);
         confirmDialog.setTitle("Raum löschen");
         confirmDialog.setHeaderText("Raum '" + raumName + "' löschen?");
@@ -230,7 +231,7 @@ public class LobbyController {
     }
 
     /**
-     * NEU: Sendet die Anfrage zum Löschen eines Raums an den Server.
+     * Sendet die Anfrage zum Löschen eines Raums an den Server.
      *
      * @param raumName Der Name des zu löschenden Raums
      */
@@ -245,11 +246,58 @@ public class LobbyController {
 
                 Platform.runLater(() -> {
                     view.showInfo("Raum '" + raumName + "' wurde gelöscht!");
-                    loadRoomsFromServer();  // Raumliste aktualisieren
+                    loadRoomsFromServer();
                 });
             } catch (Exception e) {
                 Platform.runLater(() -> {
                     view.showError("Fehler beim Löschen des Raums: " + e.getMessage());
+                });
+            }
+        }).start();
+    }
+
+    /**
+     * NEU: Startet das Spiel in einem Raum.
+     * Nur der Host kann das Spiel starten.
+     *
+     * @param raumName Der Name des Raums
+     */
+    public void startGame(String raumName) {
+        System.out.println("Starte Spiel in Raum: " + raumName);
+
+        Alert confirmDialog = new Alert(Alert.AlertType.CONFIRMATION);
+        confirmDialog.setTitle("Spiel starten");
+        confirmDialog.setHeaderText("Spiel in Raum '" + raumName + "' starten?");
+        confirmDialog.setContentText("Alle Spieler müssen bereit sein. Das Spiel kann nicht abgebrochen werden.");
+
+        Optional<ButtonType> result = confirmDialog.showAndWait();
+        if (result.isPresent() && result.get() == ButtonType.OK) {
+            sendStartGameRequest(raumName);
+        }
+    }
+
+    /**
+     * NEU: Sendet die Anfrage zum Starten eines Spiels an den Server.
+     *
+     * @param raumName Der Name des Raums
+     */
+    private void sendStartGameRequest(String raumName) {
+        StartGameDTO dto = new StartGameDTO(raumName, aktuellerSpieler.benutzername());
+        String jsonRequest = Json.toJson(dto);
+
+        new Thread(() -> {
+            try {
+                String response = verbindung.post("/rooms/start", jsonRequest);
+                System.out.println("StartGame Antwort: " + response);
+
+                Platform.runLater(() -> {
+                    view.showInfo("Spiel in Raum '" + raumName + "' wird gestartet!");
+                    // TODO: Spielansicht öffnen
+                    // openSpielView(raumName);
+                });
+            } catch (Exception e) {
+                Platform.runLater(() -> {
+                    view.showError("Fehler beim Starten des Spiels: " + e.getMessage());
                 });
             }
         }).start();
@@ -328,7 +376,6 @@ public class LobbyController {
             boolean hasPassword = raum.passwort() != null && !raum.passwort().isEmpty();
             String hostName = raum.host() != null ? raum.host().benutzername() : "Unbekannt";
 
-            // NEU: Prüfen ob der aktuelle Spieler der Host ist
             boolean isHost = raum.host() != null &&
                     raum.host().benutzername() != null &&
                     raum.host().benutzername().equals(aktuellerSpieler.benutzername());
@@ -340,7 +387,7 @@ public class LobbyController {
                     raum.maxSpieler(),
                     status,
                     hasPassword,
-                    isHost  // NEU: Host-Status übergeben
+                    isHost
             );
         }
     }

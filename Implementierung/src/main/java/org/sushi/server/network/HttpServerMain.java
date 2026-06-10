@@ -52,7 +52,7 @@ public class HttpServerMain {
         SpielerRepository spielerRepository = new SpielerRepository(connection);
         ChatRepository chatRepository = new ChatRepository();
         SpielraumRepository spielraumRepository = new SpielraumRepository(connection);
-        SpielerRaumRepository spielerRaumRepository = new SpielerRaumRepository(connection);  // NEU
+        SpielerRaumRepository spielerRaumRepository = new SpielerRaumRepository(connection);
 
         // ========== SERVICES ==========
         AuthService authService = new AuthService(spielerRepository);
@@ -83,12 +83,13 @@ public class HttpServerMain {
         server.createContext("/auth/login", new LoginHandler(authController));
         server.createContext("/auth/register", new RegisterHandler(authController));
         server.createContext("/activatAccount", new ActivateAccountHandler(authController));
-        server.createContext("/rooms/create",new RoomHandler(lobbyService));
-        server.createContext("/rooms/delete",new RoomHandler(lobbyService));
-        server.createContext("/rooms/join",new RoomHandler(lobbyService));
 
-        // Raumverwaltung
-        server.createContext("/rooms", roomHandler);
+        // NEU: Raumverwaltung mit einem einzigen RoomHandler
+        server.createContext("/rooms/create", roomHandler);
+        server.createContext("/rooms/delete", roomHandler);
+        server.createContext("/rooms/join", roomHandler);
+        server.createContext("/rooms/list", roomHandler);    // NEU: GET /rooms/list
+        server.createContext("/rooms/start", roomHandler);   // NEU: POST /rooms/start
 
         // Bestenliste (Top 10)
         server.createContext("/bestspieler", bestSpielerHandler);
@@ -103,8 +104,10 @@ public class HttpServerMain {
         System.out.println("  - POST /chat/send");
         System.out.println("  - GET  /chat/last");
         System.out.println("  - POST /rooms/create");
+        System.out.println("  - POST /rooms/delete");
         System.out.println("  - POST /rooms/join");
         System.out.println("  - GET  /rooms/list");
+        System.out.println("  - POST /rooms/start");  // NEU
         System.out.println("  - GET  /bestspieler");
     }
 }

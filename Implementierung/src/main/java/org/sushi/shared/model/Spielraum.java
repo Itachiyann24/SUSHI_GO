@@ -65,18 +65,23 @@ public class Spielraum {
     public String getName(){
         return this.name;
     }
+
     public int getMaxSpieler(){
         return this.maxSpieler;
     }
+
     public boolean isPrivat(){
         return this.isPrivat;
     }
+
     public String getPassWort(){
         return this.passwort;
     }
+
     public int getTimerEinstellung(){
         return this.timerEinstellung;
     }
+
     public String getHostId(){
         return this.hostId;
     }
@@ -93,5 +98,14 @@ public class Spielraum {
 
     public void setSpielerListe(List<Spieler> spielerListe){
         this.spielerListe = new ArrayList<>(spielerListe);
+    }
+
+    /**
+     * NEU: Setzt den Status des Spielraums.
+     *
+     * @param status Neuer Status des Raums (WARTEND, LAUFEND, BEENDET)
+     */
+    public void setStatus(StatusRaum status) {
+        this.status = status;
     }
 }

@@ -1,5 +1,7 @@
 package org.sushi.server.repository;
 
+import org.sushi.shared.model.Spielraum;
+
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -78,5 +80,29 @@ public class SpielerRaumRepository {
             list.add(rs.getString("spielerId"));
         }
         return list;
+    }
+    /**
+     * Aktualisiert einen existierenden Spielraum.
+     *
+     * @param spielraum Der zu aktualisierende Spielraum
+     * @throws SQLException Bei Datenbankfehlern
+     */
+    public void update(Spielraum spielraum) throws SQLException {
+        PreparedStatement stmt = connection.prepareStatement("""
+            UPDATE Spielraum 
+            SET name = ?, maxSpieler = ?, ISTPRIVAT = ?, passwort = ?, 
+                hostId = ?, status = ?, timerEinstellung = ?
+            WHERE raumId = ?
+        """);
+        stmt.setString(1, spielraum.getName());
+        stmt.setInt(2, spielraum.getMaxSpieler());
+        stmt.setBoolean(3, spielraum.isPrivat());
+        stmt.setString(4, spielraum.getPassWort());
+        stmt.setString(5, spielraum.getHostId());
+        stmt.setString(6, spielraum.getStatus().toString());
+        stmt.setInt(7, spielraum.getTimerEinstellung());
+        stmt.setString(8, spielraum.getRaumId());
+
+        stmt.executeUpdate();
     }
 }

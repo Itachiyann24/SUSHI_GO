@@ -8,6 +8,7 @@ import org.sushi.shared.dto.ErstelleRaumDTO;
 import org.sushi.shared.dto.JoinRoomDTO;
 import org.sushi.shared.dto.SpielRaumDTO;
 import org.sushi.shared.dto.SpielerDTO;
+import org.sushi.shared.dto.StartGameDTO;  // NEU
 import org.sushi.shared.model.Spieler;
 import org.sushi.shared.model.Spielraum;
 import org.sushi.util.Json;
@@ -27,6 +28,7 @@ import java.util.List;
  * - POST /rooms/join   - Beitreten zu einem Spielraum
  * - GET  /rooms/list   - Auflisten aller Spielräume
  * - POST /rooms/delete - Löschen eines Spielraums (nur Host)
+ * - POST /rooms/start  - Spiel starten (nur Host)
  *
  * @author SEP Gruppe 06
  * @version 2.0
@@ -77,6 +79,10 @@ public class RoomHandler implements HttpHandler {
         // POST /rooms/delete - Raum löschen
         else if ("POST".equals(method) && "/rooms/delete".equals(path)) {
             handleDeleteRoom(exchange);
+        }
+        // NEU: POST /rooms/start - Spiel starten
+        else if ("POST".equals(method) && "/rooms/start".equals(path)) {
+            handleStartGame(exchange);
         }
         else {
             // Unbekannte Anfrage -> 404 Not Found
@@ -307,6 +313,54 @@ public class RoomHandler implements HttpHandler {
                 os.write(response.getBytes());
                 os.close();
                 System.out.println("RoomHandler - Raum gelöscht: " + dto.raumName());
+            }
+
+        } catch (IllegalArgumentException e) {
+            // Fehler: Ungültige Anfrage (400 Bad Request)
+            String error = String.format("{\"error\":\"%s\"}", e.getMessage());
+            exchange.sendResponseHeaders(400, error.getBytes().length);
+            OutputStream os = exchange.getResponseBody();
+            os.write(error.getBytes());
+            os.close();
+            System.err.println("RoomHandler - Fehler: " + e.getMessage());
+
+        } catch (Exception e) {
+            // Interner Serverfehler (500 Internal Server Error)
+            e.printStackTrace();
+            exchange.sendResponseHeaders(500, -1);
+        }
+    }
+
+    /**
+     * NEU: Verarbeitet die Anfrage zum Starten eines Spiels.
+     * Nur der Host darf das Spiel starten.
+     * Es müssen mindestens 2 Spieler im Raum sein.
+     *
+     * @param exchange Die HTTP-Anfrage vom Client
+     * @throws IOException Bei Fehlern beim Lesen/Schreiben
+     */
+    private void handleStartGame(HttpExchange exchange) throws IOException {
+        System.out.println("=== handleStartGame() ===");
+        try {
+            // 1. Request Body lesen
+            String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+            System.out.println("RoomHandler - StartGame Request: " + body);
+
+            // 2. JSON in DTO konvertieren
+            StartGameDTO dto = Json.fromJson(body, StartGameDTO.class);
+
+            // 3. Spiel starten
+            boolean success = lobbyService.starteSpiel(dto.raumName(), dto.host());
+
+            if (success) {
+                // 4. Erfolgsantwort senden
+                String response = "{\"status\":\"started\", \"raumName\":\"" + dto.raumName() + "\"}";
+                exchange.getResponseHeaders().set("Content-Type", "application/json");
+                exchange.sendResponseHeaders(200, response.getBytes().length);
+                OutputStream os = exchange.getResponseBody();
+                os.write(response.getBytes());
+                os.close();
+                System.out.println("RoomHandler - Spiel gestartet in Raum: " + dto.raumName());
             }
 
         } catch (IllegalArgumentException e) {

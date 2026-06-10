@@ -5,6 +5,8 @@ import org.sushi.server.repository.SpielerRaumRepository;
 import org.sushi.server.repository.SpielerRepository;
 import org.sushi.server.repository.SpielraumRepository;
 import org.sushi.shared.dto.BestSpieler;
+import org.sushi.shared.enums.SpielerStatus;
+import org.sushi.shared.enums.StatusRaum;
 import org.sushi.shared.model.Spieler;
 import org.sushi.shared.model.Spielraum;
 
@@ -235,6 +237,69 @@ public class LobbyService {
      */
     public Spieler getSpielerById(String id) throws SQLException {
         return spielerRepository.findById(id);
+    }
+    /**
+     * Startet das Spiel in einem Raum.
+     * Nur der Host darf das Spiel starten.
+     * Es müssen mindestens 2 Spieler im Raum sein.
+     *
+     * @param raumName Der Name des Raums
+     * @param hostBenutzername Der Benutzername des Hosts
+     * @return true, wenn das Spiel erfolgreich gestartet wurde
+     * @throws SQLException Bei Datenbankfehlern
+     * @throws IllegalArgumentException Wenn der Raum nicht existiert,
+     *          der Benutzer nicht der Host ist oder nicht genug Spieler da sind
+     */
+    public boolean starteSpiel(String raumName, String hostBenutzername) throws SQLException {
+        // 1. Raum finden
+        Spielraum raum = getSpielraumByName(raumName);
+        if (raum == null) {
+            throw new IllegalArgumentException("Raum nicht gefunden: " + raumName);
+        }
+
+        // 2. Prüfen ob der Benutzer der Host ist
+        Spieler host = getSpielerByBenutzername(hostBenutzername);
+        if (host == null || !raum.getHostId().equals(host.getId())) {
+            throw new IllegalArgumentException("Nur der Host kann das Spiel starten!");
+        }
+
+        // 3. Prüfen ob genug Spieler im Raum sind (mindestens 2)
+        List<Spieler> spielerImRaum = getMemberOfTheRoom(raum.getRaumId());
+        if (spielerImRaum.size() < 2) {
+            throw new IllegalArgumentException("Nicht genug Spieler! Mindestens 2 Spieler benötigt.");
+        }
+
+        // 4. Prüfen ob das Spiel bereits läuft
+        if (raum.getStatus() == StatusRaum.LAUFEND) {
+            throw new IllegalArgumentException("Das Spiel läuft bereits!");
+        }
+
+        // 5. Raumstatus auf LAUFEND setzen
+        raum.setStatus(StatusRaum.LAUFEND);
+        spielraumRepository.update(raum);
+
+        // 6. Spiel initialisieren (Karten verteilen, etc.)
+        spielInitialisieren(raum, spielerImRaum);
+
+        return true;
+    }
+
+    /**
+     * Initialisiert ein neues Spiel.
+     * Verteil die Karten an die Spieler.
+     *
+     * @param raum Der Spielraum
+     * @param spieler Liste der Spieler im Raum
+     */
+    private void spielInitialisieren(Spielraum raum, List<Spieler> spieler) {
+        // TODO: Karten mischen und verteilen
+        System.out.println("Spiel wird initialisiert für Raum: " + raum.getName());
+        System.out.println("Spieler: " + spieler.size());
+
+        // Für jeden Spieler den Status auf IM_SPIEL setzen
+        for (Spieler s : spieler) {
+            s.setStatus(SpielerStatus.IM_SPIEL);
+        }
     }
 
 }

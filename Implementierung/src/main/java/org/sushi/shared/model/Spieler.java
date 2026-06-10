@@ -181,10 +181,21 @@ public class Spieler {
     public void setStatusAsActive(){
         this.status = SpielerStatus.ACTIVE;
     }
+
+    /**
+     * NEU: Setzt den Status des Spielers.
+     *
+     * @param status Neuer Status des Spielers (ONLINE, OFFLINE, IM_SPIEL, INACTIVE, ACTIVE)
+     */
+    public void setStatus(SpielerStatus status) {
+        this.status = status;
+    }
+
     /**
      * Entfernt das Aktivierungstoken nach erfolgreicher Aktivierung.
      */
     public void setTokenAsNull(){token = null; }
+
     /**
      * Wandelt das Spielerobjekt in ein {@link SpielerDTO} um.
      *
@@ -262,6 +273,7 @@ public class Spieler {
      * @return Builder-Instanz
      */
     public static Builder builder(){return new Builder(); }
+
     /**
      * Builder-Klasse zur komfortablen Erstellung eines {@link Spieler}-Objekts.
      */
