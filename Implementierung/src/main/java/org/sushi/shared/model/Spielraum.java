@@ -80,8 +80,11 @@ public class Spielraum {
     public String getHostId(){
         return this.hostId;
     }
-    public ArrayList<Spieler> getSpielerListe(){
-        return (ArrayList<Spieler>) Collections.unmodifiableList(this.spielerListe);
+
+    // GEÄNDERT: Rückgabetyp von ArrayList auf List geändert
+    // Grund: ClassCastException bei Collections.unmodifiableList()
+    public List<Spieler> getSpielerListe(){
+        return Collections.unmodifiableList(this.spielerListe);
     }
 
     public StatusRaum getStatus(){
@@ -91,6 +94,4 @@ public class Spielraum {
     public void setSpielerListe(List<Spieler> spielerListe){
         this.spielerListe = new ArrayList<>(spielerListe);
     }
-
-
 }
