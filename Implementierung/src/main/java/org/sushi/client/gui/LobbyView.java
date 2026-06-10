@@ -102,7 +102,6 @@ public class LobbyView {
         Scene scene = new Scene(mainLayout, 1100, 700);
         stage.setScene(scene);
         stage.setTitle("Sushi Go! - Lobby");
-        // stage.show() wird nicht aufgerufen, da die Stage bereits sichtbar ist
     }
 
     /**
@@ -297,7 +296,7 @@ public class LobbyView {
     // ========== ÖFFENTLICHE METHODEN (aufgerufen vom Controller) ==========
 
     /**
-     * Fügt eine neue Raum-Karte zur Liste der verfügbaren Räume hinzu.
+     * GEÄNDERT: Fügt eine neue Raum-Karte zur Liste der verfügbaren Räume hinzu.
      *
      * @param roomName Name des Raums
      * @param host Name des Hosts (Erstellers)
@@ -305,8 +304,10 @@ public class LobbyView {
      * @param maxPlayers Maximale Anzahl der Spieler (2-5)
      * @param status Status des Raums (offen, voll, im spiel)
      * @param hasPassword Ob der Raum passwortgeschützt ist
+     * @param isHost NEU: Ob der aktuelle Spieler der Host ist (dann wird Lösch-Button angezeigt)
      */
-    public void addRoomCard(String roomName, String host, int currentPlayers, int maxPlayers, String status, boolean hasPassword) {
+    public void addRoomCard(String roomName, String host, int currentPlayers, int maxPlayers,
+                            String status, boolean hasPassword, boolean isHost) {
         VBox card = new VBox(8);
         card.setPadding(new Insets(12));
         card.setStyle("-fx-background-color: white; -fx-border-color: #D2691E; -fx-border-radius: 12; -fx-background-radius: 12;");
@@ -364,6 +365,10 @@ public class LobbyView {
         }
         card.getChildren().add(statusLabel);
 
+        // NEU: Button-Container für Beitreten und Löschen
+        HBox buttonBox = new HBox(10);
+        buttonBox.setAlignment(Pos.CENTER);
+
         // Beitreten-Button
         Button joinBtn = new Button("Beitreten");
         if ("voll".equalsIgnoreCase(status) || "im spiel".equalsIgnoreCase(status)) {
@@ -374,7 +379,17 @@ public class LobbyView {
             joinBtn.setStyle("-fx-background-color: #4ECDC4; -fx-text-fill: white; -fx-background-radius: 20; -fx-cursor: hand;");
             joinBtn.setOnAction(e -> controller.joinRoom(roomName));
         }
-        card.getChildren().add(joinBtn);
+        buttonBox.getChildren().add(joinBtn);
+
+        // NEU: Löschen-Button (nur für Host bei offenen Räumen)
+        if (isHost && ("offen".equalsIgnoreCase(status))) {
+            Button deleteBtn = new Button("Löschen");
+            deleteBtn.setStyle("-fx-background-color: #FF6B6B; -fx-text-fill: white; -fx-background-radius: 20; -fx-cursor: hand;");
+            deleteBtn.setOnAction(e -> controller.deleteRoom(roomName));
+            buttonBox.getChildren().add(deleteBtn);
+        }
+
+        card.getChildren().add(buttonBox);
 
         // Für die Suchfunktion speichern
         raumNamen.add(roomName);

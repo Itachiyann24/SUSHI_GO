@@ -190,4 +190,51 @@ public class LobbyService {
         spielerRaumRepository.save(spielerId, raumId);
         return true;
     }
+
+    /**
+     * Löscht einen Spielraum.
+     * Nur der Host darf den Raum löschen.
+     *
+     * @param raumName Der Name des zu löschenden Raums
+     * @param hostBenutzername Der Benutzername des Hosts (Autorisierung)
+     * @return true, wenn der Raum erfolgreich gelöscht wurde
+     * @throws SQLException Bei Datenbankfehlern
+     * @throws IllegalArgumentException Wenn der Raum nicht existiert oder der Benutzer nicht der Host ist
+     */
+    public boolean loescheSpielraum(String raumName, String hostBenutzername) throws SQLException {
+        // 1. Raum finden
+        Spielraum raum = spielraumRepository.findByName(raumName);
+        if (raum == null) {
+            throw new IllegalArgumentException("Raum nicht gefunden: " + raumName);
+        }
+
+        // 2. Prüfen ob der Benutzer der Host ist
+        if (!raum.getHostId().equals(hostBenutzername)) {
+            // HostId ist die Spieler-ID, aber wir haben den Benutzernamen
+            // Alternative: Host über Spieler-ID prüfen
+            Spieler host = spielerRepository.findByUserName(hostBenutzername);
+            if (host == null || !raum.getHostId().equals(host.getId())) {
+                throw new IllegalArgumentException("Nur der Host darf den Raum löschen!");
+            }
+        }
+
+        // 3. Alle Spieler aus dem Raum entfernen (Zuordnungen löschen)
+        spielerRaumRepository.deleteByRoom(raum.getRaumId());
+
+        // 4. Raum löschen
+        spielraumRepository.delete(raum);
+
+        return true;
+    }
+    /**
+     * Findet einen Spieler anhand seiner ID.
+     *
+     * @param id Die ID des Spielers
+     * @return Der Spieler oder null, falls nicht gefunden
+     * @throws SQLException Bei Datenbankfehlern
+     */
+    public Spieler getSpielerById(String id) throws SQLException {
+        return spielerRepository.findById(id);
+    }
+
 }

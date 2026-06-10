@@ -3,6 +3,7 @@ package org.sushi.server.network;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
 import org.sushi.server.service.LobbyService;
+import org.sushi.shared.dto.DeleteRoomDTO;
 import org.sushi.shared.dto.ErstelleRaumDTO;
 import org.sushi.shared.dto.JoinRoomDTO;
 import org.sushi.shared.dto.SpielRaumDTO;
@@ -14,8 +15,9 @@ import org.sushi.util.Json;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Collectors;
 
 /**
  * Handler für HTTP-Anfragen bezüglich Spielräumen.
@@ -24,6 +26,7 @@ import java.util.stream.Collectors;
  * - POST /rooms/create - Erstellen eines neuen Spielraums
  * - POST /rooms/join   - Beitreten zu einem Spielraum
  * - GET  /rooms/list   - Auflisten aller Spielräume
+ * - POST /rooms/delete - Löschen eines Spielraums (nur Host)
  *
  * @author SEP Gruppe 06
  * @version 2.0
@@ -70,6 +73,10 @@ public class RoomHandler implements HttpHandler {
         // GET /rooms/list - Räume auflisten
         else if ("GET".equals(method) && "/rooms/list".equals(path)) {
             handleListRooms(exchange);
+        }
+        // POST /rooms/delete - Raum löschen
+        else if ("POST".equals(method) && "/rooms/delete".equals(path)) {
+            handleDeleteRoom(exchange);
         }
         else {
             // Unbekannte Anfrage -> 404 Not Found
@@ -228,16 +235,29 @@ public class RoomHandler implements HttpHandler {
                 return;
             }
 
-            // 2. Räume in DTOs konvertieren
-            List<SpielRaumDTO> raumDTOs = raeume.stream()
-                    .map(raum -> new SpielRaumDTO(
-                            raum.getName(),
-                            raum.getMaxSpieler(),
-                            null, // Host DTO (vereinfacht)
-                            raum.isPrivat(),
-                            raum.getPassWort()
-                    ))
-                    .collect(Collectors.toList());
+            // 2. Räume in DTOs konvertieren - GEÄNDERT: Host DTO wird korrekt geladen
+            List<SpielRaumDTO> raumDTOs = new ArrayList<>();
+            for (Spielraum raum : raeume) {
+                SpielerDTO hostDTO = null;
+                try {
+                    // Host anhand der HostId finden (die HostId ist die Spieler-ID)
+                    Spieler host = lobbyService.getSpielerById(raum.getHostId());
+                    if (host != null) {
+                        hostDTO = host.toDto();
+                    }
+                } catch (SQLException e) {
+                    System.err.println("Fehler beim Laden des Hosts für Raum " + raum.getName() + ": " + e.getMessage());
+                }
+
+                SpielRaumDTO dto = new SpielRaumDTO(
+                        raum.getName(),
+                        raum.getMaxSpieler(),
+                        hostDTO,
+                        raum.isPrivat(),
+                        raum.getPassWort()
+                );
+                raumDTOs.add(dto);
+            }
 
             // 3. Response als JSON senden
             String response = Json.toJson(raumDTOs);
@@ -250,6 +270,53 @@ public class RoomHandler implements HttpHandler {
             os.close();
 
             System.out.println("RoomHandler - " + raumDTOs.size() + " Räume gesendet");
+
+        } catch (Exception e) {
+            // Interner Serverfehler (500 Internal Server Error)
+            e.printStackTrace();
+            exchange.sendResponseHeaders(500, -1);
+        }
+    }
+
+    /**
+     * Verarbeitet die Anfrage zum Löschen eines Spielraums.
+     * Nur der Host darf den Raum löschen.
+     *
+     * @param exchange Die HTTP-Anfrage vom Client
+     * @throws IOException Bei Fehlern beim Lesen/Schreiben
+     */
+    private void handleDeleteRoom(HttpExchange exchange) throws IOException {
+        System.out.println("=== handleDeleteRoom() ===");
+        try {
+            // 1. Request Body lesen
+            String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+            System.out.println("RoomHandler - DeleteRoom Request: " + body);
+
+            // 2. JSON in DTO konvertieren
+            DeleteRoomDTO dto = Json.fromJson(body, DeleteRoomDTO.class);
+
+            // 3. Raum löschen
+            boolean success = lobbyService.loescheSpielraum(dto.raumName(), dto.host());
+
+            if (success) {
+                // 4. Erfolgsantwort senden
+                String response = "{\"status\":\"deleted\", \"raumName\":\"" + dto.raumName() + "\"}";
+                exchange.getResponseHeaders().set("Content-Type", "application/json");
+                exchange.sendResponseHeaders(200, response.getBytes().length);
+                OutputStream os = exchange.getResponseBody();
+                os.write(response.getBytes());
+                os.close();
+                System.out.println("RoomHandler - Raum gelöscht: " + dto.raumName());
+            }
+
+        } catch (IllegalArgumentException e) {
+            // Fehler: Ungültige Anfrage (400 Bad Request)
+            String error = String.format("{\"error\":\"%s\"}", e.getMessage());
+            exchange.sendResponseHeaders(400, error.getBytes().length);
+            OutputStream os = exchange.getResponseBody();
+            os.write(error.getBytes());
+            os.close();
+            System.err.println("RoomHandler - Fehler: " + e.getMessage());
 
         } catch (Exception e) {
             // Interner Serverfehler (500 Internal Server Error)
