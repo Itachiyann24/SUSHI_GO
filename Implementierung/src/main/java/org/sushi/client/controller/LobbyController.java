@@ -9,6 +9,7 @@ import org.sushi.client.gui.LobbyView;
 import org.sushi.client.network.ClientVerbindung;
 import org.sushi.shared.dto.BestSpieler;
 import org.sushi.shared.dto.ErstelleRaumDTO;
+import org.sushi.shared.dto.JoinRoomDTO;
 import org.sushi.shared.dto.SpielRaumDTO;
 import org.sushi.shared.dto.SpielerDTO;
 import org.sushi.util.Json;
@@ -302,7 +303,42 @@ public class LobbyController {
      */
     public void joinRoom(String roomName) {
         System.out.println("Beitreten zu: " + roomName);
-        // TODO: API-Aufruf zum Beitreten eines Raums
+
+        // Passwort-Dialog für private Räume (optional)
+        // TODO: Prüfen ob Raum privat ist und Passwort abfragen
+        String passwort = "";
+
+        sendJoinRoomRequest(roomName, passwort);
+    }
+
+    /**
+     * Sendet die Anfrage zum Beitreten zu einem Raum an den Server.
+     *
+     * @param raumName Name des Raums
+     * @param passwort Passwort (für private Räume)
+     */
+    private void sendJoinRoomRequest(String raumName, String passwort) {
+        JoinRoomDTO dto = new JoinRoomDTO(raumName, aktuellerSpieler.benutzername(), passwort);
+        String jsonRequest = Json.toJson(dto);
+
+        new Thread(() -> {
+            try {
+                String response = verbindung.post("/rooms/join", jsonRequest);
+                System.out.println("JoinRoom Antwort: " + response);
+
+                // Antwort parsen (erwartet: {"status":"joined", "raumName":"..."})
+                // TODO: Bei Erfolg SpielRaumView öffnen
+
+                Platform.runLater(() -> {
+                    view.showInfo("Du bist dem Raum '" + raumName + "' beigetreten!");
+                    loadRoomsFromServer();  // Raumliste aktualisieren
+                });
+            } catch (Exception e) {
+                Platform.runLater(() -> {
+                    view.showError("Fehler beim Beitreten: " + e.getMessage());
+                });
+            }
+        }).start();
     }
 
     /**
