@@ -21,9 +21,11 @@ import org.sushi.shared.messages.Message;
 import java.time.LocalDateTime;
 
 public class SpielRaumController {
-    ClientEventBus eventBus;
+
+    private ClientEventBus eventBus;
     private Timeline timer;
     private int remainingSeconds;
+
     @FXML
     private Button sendButton;
     @FXML
@@ -38,13 +40,28 @@ public class SpielRaumController {
     private Label timerLabel;
 
     private ClientSession session;
-
     private ChatClientService chatClientService;
 
-    public void init(ClientSession session,  ChatClientService chatClientService, ClientEventBus eventBus) {
+    // 🔹 identifiant de la room
+    private int roomId;
+
+    /**
+     * Initialisation du contrôleur de salle de jeu.
+     *
+     * @param session           session du client (contient le benutzername)
+     * @param chatClientService service de chat déjà configuré (peut aussi être créé ici)
+     * @param eventBus          bus d'événements pour les messages reçus
+     * @param roomId            identifiant de la salle (multi-room)
+     */
+    public void init(ClientSession session,
+                     ChatClientService chatClientService,
+                     ClientEventBus eventBus,
+                     int roomId) {
+
         this.session = session;
         this.chatClientService = chatClientService;
         this.eventBus = eventBus;
+        this.roomId = roomId;
 
         eventBus.subscribe(ChatMessageReceivedEvent.class, event -> {
             javafx.application.Platform.runLater(() -> {
@@ -57,12 +74,9 @@ public class SpielRaumController {
         startTimer(20);
     }
 
-
-
     public void handleClickQuit(ActionEvent actionEvent) {
-        System.out.println("Spieler verlässt Spielraum");
+        System.out.println("Spieler verlässt Spielraum " + roomId);
     }
-
 
     public void handleClickSend(ActionEvent actionEvent) {
         String text = messageField.getText().trim();
@@ -70,7 +84,14 @@ public class SpielRaumController {
 
         addMessageRight(text);
 
-        chatClientService.sendMessage(new Message(this.session.getBenutzername(), text, LocalDateTime.now()));
+
+        Message msg = new Message(
+                this.session.getBenutzername(),
+                text,
+                LocalDateTime.now(),
+                roomId
+        );
+        chatClientService.sendMessage(msg);
 
         messageField.clear();
     }
@@ -80,7 +101,7 @@ public class SpielRaumController {
             while (true) {
                 try {
                     chatClientService.fetchLastMessage();
-                    Thread.sleep(500); // toutes les 0.5 secondes
+                    Thread.sleep(500);
                 } catch (Exception e) {
                     System.err.println("Chat polling error: " + e.getMessage());
                 }
@@ -88,18 +109,13 @@ public class SpielRaumController {
         }).start();
     }
 
-
-
     private void startTimer(int seconds) {
-
         remainingSeconds = seconds;
         timerLabel.setText(remainingSeconds + "s");
 
         timer = new Timeline(
                 new KeyFrame(Duration.seconds(1), event -> {
-
                     remainingSeconds--;
-
                     timerLabel.setText(remainingSeconds + "s");
 
                     if (remainingSeconds <= 0) {
@@ -109,12 +125,11 @@ public class SpielRaumController {
                 })
         );
         timer.setCycleCount(Timeline.INDEFINITE);
-
         timer.play();
     }
 
     private void onTimerFinished() {
-        System.out.println("Le timer est terminé !");
+        System.out.println("Le timer est terminé dans la room " + roomId + " !");
     }
 
     public void addMessageLeft(String text) {
@@ -125,10 +140,8 @@ public class SpielRaumController {
         box.setAlignment(Pos.CENTER_LEFT);
 
         messagesBox.getChildren().add(box);
-
         scrollToBottom();
     }
-
 
     public void addMessageRight(String text) {
         Label label = new Label(text);
@@ -138,14 +151,11 @@ public class SpielRaumController {
         box.setAlignment(Pos.CENTER_RIGHT);
 
         messagesBox.getChildren().add(box);
-
         scrollToBottom();
     }
+
     private void scrollToBottom() {
-        scrollPane.layout(); // force JavaFX à recalculer la hauteur
-        scrollPane.setVvalue(1.0); // descend tout en bas
+        scrollPane.layout();
+        scrollPane.setVvalue(1.0);
     }
-
-
-
 }
