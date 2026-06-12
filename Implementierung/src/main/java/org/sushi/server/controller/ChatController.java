@@ -78,4 +78,6 @@ public class ChatController {
         return Json.toJson(last);
     }
 
+    public String getAllMessages() {
+    }
 }
