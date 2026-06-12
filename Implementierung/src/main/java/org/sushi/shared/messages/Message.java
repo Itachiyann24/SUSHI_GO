@@ -6,9 +6,9 @@ public class Message {
     private String sender;
     private String text;
     private String timestamp;
-    private int roomId;
+    private String roomId;
 
-    public Message(String sender, String text, LocalDateTime timestamp, int roomId) {
+    public Message(String sender, String text, LocalDateTime timestamp, String roomId) {
         this.sender = sender;
         this.text = text;
         this.timestamp = timestamp.toString();
@@ -18,7 +18,7 @@ public class Message {
     public String getSender() { return sender; }
     public String getText() { return text; }
     public String getTimestamp() { return timestamp; }
-    public int getRoomId() { return roomId; }
+    public String getRoomId() { return roomId; }
 
     @Override
     public String toString() {

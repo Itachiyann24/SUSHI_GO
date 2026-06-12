@@ -7,11 +7,13 @@ import org.sushi.client.network.ClientVerbindung;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.stage.Stage;
+import org.sushi.server.service.LobbyService;
 
 public class ClientMain extends Application {
 
     private ClientVerbindung verbindung;
     private VorraumView view;
+    private LobbyService lobbyService;
 
     public static void main(String[] args) {
         // Force l'initialisation de JavaFX
@@ -24,7 +26,7 @@ public class ClientMain extends Application {
         try {
             verbindung = new ClientVerbindung();
             view = new VorraumView(primaryStage);
-            VorraumController controller = new VorraumController(view, verbindung);
+            VorraumController controller = new VorraumController(view, verbindung, lobbyService);
 
             // Afficher la fenêtre
             view.show();

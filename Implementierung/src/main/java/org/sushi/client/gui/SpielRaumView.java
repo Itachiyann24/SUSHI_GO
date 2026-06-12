@@ -15,11 +15,13 @@ public class SpielRaumView {
     private final ClientSession session;
     private final ChatClientService chatClientService;
     private final ClientEventBus eventBus;
+    private final String roomId;
 
-    public SpielRaumView(ClientSession session, ChatClientService chatClientService, ClientEventBus eventBus) {
+    public SpielRaumView(ClientSession session, ChatClientService chatClientService, ClientEventBus eventBus, String roomId) {
         this.session = session;
         this.chatClientService = chatClientService;
         this.eventBus = eventBus;
+        this.roomId = roomId;
     }
 
     public Scene createScene() {
@@ -27,7 +29,7 @@ public class SpielRaumView {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/org/sushi/gui/spielraum.fxml"));
             Parent root = loader.load();
             SpielRaumController controller = loader.getController();
-            controller.init(session, chatClientService, eventBus);
+            controller.init(session, chatClientService, eventBus, roomId );
             return new Scene(root);
         } catch (IOException e) {
             e.printStackTrace();

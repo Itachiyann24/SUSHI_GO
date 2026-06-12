@@ -4,6 +4,8 @@ import org.sushi.client.gui.PasswortVergessenView;
 import org.sushi.client.gui.VorraumView;
 import org.sushi.client.gui.LobbyView;
 import org.sushi.client.network.ClientVerbindung;
+import org.sushi.client.session.ClientSession;
+import org.sushi.server.service.LobbyService;
 import org.sushi.shared.dto.ErrorResponse;
 import org.sushi.shared.dto.LoginDTO;
 import org.sushi.shared.dto.RegisterDTO;
@@ -28,6 +30,8 @@ public class VorraumController {
 
     private final VorraumView view;
     private final ClientVerbindung verbindung;
+    private final LobbyService lobbyService;
+
 
     /**
      * Konstruktor für den VorraumController.
@@ -35,9 +39,10 @@ public class VorraumController {
      * @param view Die zugehörige View
      * @param verbindung Die HTTP-Verbindung zum Server
      */
-    public VorraumController(VorraumView view, ClientVerbindung verbindung) {
+    public VorraumController(VorraumView view, ClientVerbindung verbindung, LobbyService lobbyService) {
         this.view = view;
         this.verbindung = verbindung;
+        this.lobbyService = lobbyService;
         initEvents();
     }
 
@@ -218,7 +223,9 @@ public class VorraumController {
         Stage currentStage = (Stage) view.getBenutzernameFeld().getScene().getWindow();
         System.out.println("Stage: " + currentStage);
 
-        LobbyController lobbyController = new LobbyController(verbindung, spieler);
+        ClientSession session = new ClientSession(spieler.benutzername());
+        LobbyController lobbyController =
+                new LobbyController(verbindung, spieler, lobbyService, session);
         System.out.println("LobbyController erstellt");
 
         // LobbyView ersetzt den Inhalt der aktuellen Stage

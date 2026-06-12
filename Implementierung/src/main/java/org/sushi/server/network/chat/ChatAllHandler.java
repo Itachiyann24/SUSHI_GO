@@ -22,12 +22,26 @@ public class ChatAllHandler implements HttpHandler {
             return;
         }
 
-        String response = controller.getAllMessages();
+        String query = exchange.getRequestURI().getQuery();
+        String roomId = parseRoomId(query);
+
+        String response = controller.getAllMessages(roomId);
         byte[] bytes = response.getBytes(StandardCharsets.UTF_8);
 
         exchange.getResponseHeaders().add("Content-Type", "application/json; charset=UTF-8");
         exchange.sendResponseHeaders(200, bytes.length);
         exchange.getResponseBody().write(bytes);
         exchange.close();
+    }
+
+    private String parseRoomId(String query) {
+        if (query == null) return "";
+        for (String part : query.split("&")) {
+            String[] kv = part.split("=");
+            if (kv.length == 2 && kv[0].equals("roomId")) {
+                return kv[1];
+            }
+        }
+        return "";
     }
 }

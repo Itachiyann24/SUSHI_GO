@@ -21,10 +21,10 @@ public class ChatLastHandler implements HttpHandler {
             return;
         }
 
-        String query = exchange.getRequestURI().getQuery(); // e.g. "roomId=42"
-        int roomId = parseRoomId(query);
-
+        String query = exchange.getRequestURI().getQuery();
+        String roomId = (parseRoomId(exchange.getRequestURI().getQuery()));
         String response = controller.getLastMessage(roomId);
+
         byte[] responseBytes = response.getBytes(StandardCharsets.UTF_8);
 
         exchange.getResponseHeaders().add("Content-Type", "application/json; charset=UTF-8");
@@ -33,14 +33,15 @@ public class ChatLastHandler implements HttpHandler {
         exchange.close();
     }
 
-    private int parseRoomId(String query) {
-        if (query == null) return 0; // default room
+    private String parseRoomId(String query) {
+        if (query == null) return "";
         for (String part : query.split("&")) {
             String[] kv = part.split("=");
             if (kv.length == 2 && kv[0].equals("roomId")) {
-                return Integer.parseInt(kv[1]);
+                return kv[1];
             }
         }
-        return 0;
+        return "";
     }
+
 }

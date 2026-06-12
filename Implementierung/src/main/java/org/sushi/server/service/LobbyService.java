@@ -126,7 +126,10 @@ public class LobbyService {
      * @throws SQLException Bei Datenbankfehlern
      */
     public Spielraum getSpielraumByName(String name) throws SQLException {
-        return spielraumRepository.findByName(name);
+        Spielraum spielraum = spielraumRepository.findByName(name);
+        List<Spieler> spieler = getMemberOfTheRoom(spielraum.getRaumId());
+        spielraum.setSpielerListe(spieler);
+        return spielraum;
     }
 
     /**

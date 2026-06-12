@@ -42,21 +42,13 @@ public class SpielRaumController {
     private ClientSession session;
     private ChatClientService chatClientService;
 
-    // 🔹 identifiant de la room
-    private int roomId;
+    private String roomId;
 
-    /**
-     * Initialisation du contrôleur de salle de jeu.
-     *
-     * @param session           session du client (contient le benutzername)
-     * @param chatClientService service de chat déjà configuré (peut aussi être créé ici)
-     * @param eventBus          bus d'événements pour les messages reçus
-     * @param roomId            identifiant de la salle (multi-room)
-     */
+
     public void init(ClientSession session,
                      ChatClientService chatClientService,
                      ClientEventBus eventBus,
-                     int roomId) {
+                     String roomId) {
 
         this.session = session;
         this.chatClientService = chatClientService;

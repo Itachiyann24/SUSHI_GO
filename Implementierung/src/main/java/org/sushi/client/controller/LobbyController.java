@@ -5,9 +5,12 @@ import javafx.geometry.Insets;
 import javafx.scene.control.*;
 import javafx.scene.layout.GridPane;
 import javafx.stage.Stage;
+import org.h2.engine.Session;
 import org.sushi.client.gui.LobbyView;
 import org.sushi.client.gui.WarteraumView;
 import org.sushi.client.network.ClientVerbindung;
+import org.sushi.client.session.ClientSession;
+import org.sushi.server.service.LobbyService;
 import org.sushi.shared.dto.BestSpieler;
 import org.sushi.shared.dto.DeleteRoomDTO;
 import org.sushi.shared.dto.ErstelleRaumDTO;
@@ -17,6 +20,7 @@ import org.sushi.shared.dto.SpielerDTO;
 import org.sushi.shared.dto.StartGameDTO;
 import org.sushi.util.Json;
 
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -51,15 +55,23 @@ public class LobbyController {
     /** Die zugehörige View-Instanz für UI-Updates */
     private LobbyView view;
 
+    /** {@link org.sushi.server.service.LobbyService} LobbyService*/
+    private final LobbyService lobbyService;
+
+    /** Ein Objekt Session wird übergeben */
+    private final ClientSession session;
+
     /**
      * Konstruktor für den LobbyController.
      *
      * @param verbindung Die HTTP-Verbindung zum Server
      * @param spieler Der eingeloggte Spieler (DTO)
      */
-    public LobbyController(ClientVerbindung verbindung, SpielerDTO spieler) {
+    public LobbyController(ClientVerbindung verbindung, SpielerDTO spieler, LobbyService lobbyService, ClientSession session) {
         this.verbindung = verbindung;
         this.aktuellerSpieler = spieler;
+        this.lobbyService = lobbyService;
+        this.session = session;
     }
 
     /**
@@ -441,8 +453,9 @@ public class LobbyController {
                     }
 
                     // Warteraum öffnen
-                    WarteraumController warteraumController = new WarteraumController(
-                            verbindung, aktuellerSpieler, raumName, isHost
+                    WarteraumController warteraumController = null;
+                    warteraumController = new WarteraumController(
+                            verbindung, aktuellerSpieler, raumName, isHost, lobbyService , session
                     );
                     Stage warteraumStage = new Stage();
                     WarteraumView warteraumView = new WarteraumView(warteraumStage, warteraumController);

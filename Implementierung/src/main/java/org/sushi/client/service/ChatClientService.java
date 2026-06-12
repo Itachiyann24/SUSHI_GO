@@ -11,10 +11,12 @@ public class ChatClientService {
     private final ClientEventBus eventBus;
     private String lastSender = null;
     private String lastText = null;
+    private String roomId;
 
-    public ChatClientService(ClientVerbindung verbindung, ClientEventBus eventBus) {
+    public ChatClientService(ClientVerbindung verbindung, ClientEventBus eventBus, String roomId) {
         this.verbindung = verbindung;
         this.eventBus = eventBus;
+        this.roomId = roomId;
     }
 
     public void sendMessage(Message message) {
@@ -22,7 +24,7 @@ public class ChatClientService {
     }
 
     public void fetchLastMessage() {
-        String json = verbindung.get("/chat/last");
+        String json = verbindung.get("/chat/last?roomId=" + roomId);
         Message msg = Json.fromJson(json, Message.class);
 
         if (msg == null || msg.getSender() == null || msg.getText() == null) {

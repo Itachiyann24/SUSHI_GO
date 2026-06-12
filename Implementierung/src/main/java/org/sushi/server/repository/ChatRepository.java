@@ -10,7 +10,7 @@ import java.util.Map;
 public class ChatRepository {
 
     // roomId -> liste de messages
-    private final Map<Integer, List<Message>> messagesByRoom = new HashMap<>();
+    private final Map<String, List<Message>> messagesByRoom = new HashMap<>();
 
     public synchronized void addMessage(Message msg) {
         messagesByRoom
@@ -18,11 +18,11 @@ public class ChatRepository {
                 .add(msg);
     }
 
-    public synchronized List<Message> getAllMessages(int roomId) {
+    public synchronized List<Message> getAllMessages(String roomId) {
         return new ArrayList<>(messagesByRoom.getOrDefault(roomId, List.of()));
     }
 
-    public synchronized Message getLastMessage(int roomId) {
+    public synchronized Message getLastMessage(String roomId) {
         List<Message> list = messagesByRoom.get(roomId);
         if (list == null || list.isEmpty()) return null;
         return list.getLast();
