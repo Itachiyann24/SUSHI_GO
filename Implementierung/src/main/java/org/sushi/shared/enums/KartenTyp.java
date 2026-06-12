@@ -8,5 +8,6 @@ public enum KartenTyp {
     NIGIRI,
     PUDDING,
     TEIGTASCHE,
-    MUSCHEL
+    MUSCHEL,
+    STAEBCHE
 }

@@ -1,4 +1,5 @@
 package org.sushi.shared.model;
+
 import org.sushi.shared.dto.BestSpieler;
 import org.sushi.shared.dto.RegisterDTO;
 import org.sushi.shared.dto.SpielerDTO;
@@ -23,7 +24,9 @@ import java.util.UUID;
  *     <li>Generierung eindeutiger IDs und Aktivierungstoken</li>
  *     <li>Bereitstellung eines DTOs für externe Kommunikation</li>
  * </ul>
+ *
  * @author Michel Ange Nji-Le
+ * @version 2.0
  */
 public class Spieler {
 
@@ -60,6 +63,12 @@ public class Spieler {
     /** Ablaufzeit des Aktivierungstokens. */
     private LocalDateTime activationTokenExpiresAt;
 
+    /** NEU: Aktuelle Punktzahl des Spielers im laufenden Spiel */
+    private int punkte;
+
+    /** NEU: Hand des Spielers (Karten auf der Hand) */
+    private Hand hand;
+
     /**
      * Erstellt einen neuen Spieler mit automatisch generierter ID und Aktivierungstoken.
      *
@@ -69,7 +78,6 @@ public class Spieler {
      * @param passwortHash   gehashter Passwortwert
      * @param email          E-Mail-Adresse
      */
-
     public Spieler(String benutzername, String vorName, String nachName, String passwortHash, String email) {
         this.id = UUID.randomUUID().toString();
         this.benutzername = benutzername;
@@ -82,8 +90,10 @@ public class Spieler {
         this.anzahlGespielteSpiele = 0;
         this.token = UUID.randomUUID().toString();
         this.activationTokenExpiresAt = LocalDateTime.now().plusHours(24);
-
+        this.punkte = 0;           // NEU
+        this.hand = new Hand();     // NEU
     }
+
     /**
      * Vollständiger Konstruktor zur Wiederherstellung eines Spieler-Objekts,
      * typischerweise aus einer Datenbank oder einem externen Speicher.
@@ -130,8 +140,11 @@ public class Spieler {
         this.anzahlGespielteSpiele = anzahlGespielteSpiele;
         this.token = token;
         this.activationTokenExpiresAt = activationTokenExpiresAt;
+        this.punkte = 0;           // NEU
+        this.hand = new Hand();     // NEU
     }
 
+    // ========== GETTER ==========
 
     public String getBenutzername() {
         return benutzername;
@@ -169,21 +182,75 @@ public class Spieler {
         return id;
     }
 
-    public String getToken() {return token;}
+    public String getToken() {
+        return token;
+    }
 
     public LocalDateTime getActivationTokenExpiresAt() {
         return activationTokenExpiresAt;
     }
 
+    // ========== NEUE GETTER/SETTER FÜR SPIELLOGIK ==========
+
+    /**
+     * Gibt die aktuellen Punkte des Spielers zurück
+     *
+     * @return Die Punktzahl
+     */
+    public int getPunkte() {
+        return punkte;
+    }
+
+    /**
+     * Fügt Punkte hinzu
+     *
+     * @param punkte Die hinzuzufügenden Punkte
+     */
+    public void addPunkte(int punkte) {
+        this.punkte += punkte;
+    }
+
+    /**
+     * Setzt die Punkte auf einen bestimmten Wert
+     *
+     * @param punkte Der neue Punktestand
+     */
+    public void setPunkte(int punkte) {
+        this.punkte = punkte;
+    }
+
+    /**
+     * Gibt die Hand des Spielers zurück
+     *
+     * @return Die Hand des Spielers
+     */
+    public Hand getHand() {
+        if (hand == null) {
+            hand = new Hand();
+        }
+        return hand;
+    }
+
+    /**
+     * Setzt die Hand des Spielers
+     *
+     * @param hand Die neue Hand
+     */
+    public void setHand(Hand hand) {
+        this.hand = hand;
+    }
+
+    // ========== STATUS-METHODEN ==========
+
     /**
      * Setzt den Spielerstatus auf ACTIVE.
      */
-    public void setStatusAsActive(){
+    public void setStatusAsActive() {
         this.status = SpielerStatus.ACTIVE;
     }
 
     /**
-     * NEU: Setzt den Status des Spielers.
+     * Setzt den Status des Spielers.
      *
      * @param status Neuer Status des Spielers (ONLINE, OFFLINE, IM_SPIEL, INACTIVE, ACTIVE)
      */
@@ -194,24 +261,30 @@ public class Spieler {
     /**
      * Entfernt das Aktivierungstoken nach erfolgreicher Aktivierung.
      */
-    public void setTokenAsNull(){token = null; }
+    public void setTokenAsNull() {
+        token = null;
+    }
+
+    // ========== DTO-KONVERTIERUNG ==========
 
     /**
      * Wandelt das Spielerobjekt in ein {@link SpielerDTO} um.
      *
      * @return ein DTO mit öffentlichen Spielerinformationen
      */
-    public SpielerDTO toDto(){
-        return new SpielerDTO(this.benutzername,this.status);
+    public SpielerDTO toDto() {
+        return new SpielerDTO(this.benutzername, this.status);
     }
 
     /**
      * Wandelt ein {@link RegisterDTO} in ein SpielerObjekt um.
-     * @param spieler der DTo mit den Infomationen
+     *
+     * @param spieler der DTO mit den Informationen
      * @return ein Spieler
      */
-    public static Spieler fromDto(RegisterDTO spieler){
-        return Spieler.builder().email(spieler.email())
+    public static Spieler fromDto(RegisterDTO spieler) {
+        return Spieler.builder()
+                .email(spieler.email())
                 .nachName(spieler.nachName())
                 .vorName(spieler.vorName())
                 .passwortHash(PasswordUtils.hash(spieler.passwort()))
@@ -219,11 +292,17 @@ public class Spieler {
                 .build();
     }
 
-    public BestSpieler toBestSpieler(){
-        return new BestSpieler(this.benutzername,this.anzahlGewonneneSpiel);
+    /**
+     * Wandelt den Spieler in ein BestSpieler-DTO um für die Bestenliste
+     *
+     * @return BestSpieler DTO
+     */
+    public BestSpieler toBestSpieler() {
+        return new BestSpieler(this.benutzername, this.anzahlGewonneneSpiel);
     }
 
-    //----Builder---------------------------------------------------------------------------------------------------------
+    // ========== BUILDER ==========
+
     /**
      * Builder-Klasse zur komfortablen Erstellung eines {@link Spieler}-Objekts.
      */
@@ -234,50 +313,54 @@ public class Spieler {
         private String passwort;
         private String email;
 
-        public Builder benutzername(String benutzername){
+        public Builder benutzername(String benutzername) {
             this.benutzername = benutzername;
             return this;
         }
-        public Builder vorName(String vorName){
+
+        public Builder vorName(String vorName) {
             this.vorName = vorName;
             return this;
         }
 
-        public Builder nachName(String nachName){
+        public Builder nachName(String nachName) {
             this.nachName = nachName;
             return this;
         }
 
-        public Builder passwortHash(String passwort){
+        public Builder passwortHash(String passwort) {
             this.passwort = passwort;
             return this;
         }
 
-        public Builder email(String email){
+        public Builder email(String email) {
             this.email = email;
             return this;
         }
+
         /**
          * Baut ein neues {@link Spieler}-Objekt mit den gesetzten Werten.
          *
          * @return ein vollständig initialisierter Spieler
          */
-        public Spieler build(){
+        public Spieler build() {
             return new Spieler(benutzername, vorName, nachName, passwort, email);
         }
-
     }
+
     /**
      * Erstellt einen neuen {@link Builder} für die Spielerklasse.
      *
      * @return Builder-Instanz
      */
-    public static Builder builder(){return new Builder(); }
+    public static Builder builder() {
+        return new Builder();
+    }
 
     /**
-     * Builder-Klasse zur komfortablen Erstellung eines {@link Spieler}-Objekts.
+     * Builder-Klasse zur komfortablen Erstellung eines {@link Spieler}-Objekts mit allen Daten.
      */
-    public static class AllDataBuilder{
+    public static class AllDataBuilder {
         private String benutzername;
         private String vorName;
         private String nachName;
@@ -290,65 +373,67 @@ public class Spieler {
         private String token;
         private LocalDateTime activationTokenExpiresAt;
 
-        public AllDataBuilder id(String id){
+        public AllDataBuilder id(String id) {
             this.id = id;
             return this;
         }
-        public AllDataBuilder token(String token){
+
+        public AllDataBuilder token(String token) {
             this.token = token;
             return this;
         }
 
-        public AllDataBuilder activationTokenExpiresAt( LocalDateTime activationTokenExpiresAt){
+        public AllDataBuilder activationTokenExpiresAt(LocalDateTime activationTokenExpiresAt) {
             this.activationTokenExpiresAt = activationTokenExpiresAt;
             return this;
         }
 
-        public AllDataBuilder benutzername(String benutzername){
+        public AllDataBuilder benutzername(String benutzername) {
             this.benutzername = benutzername;
             return this;
         }
 
-        public AllDataBuilder vorName(String vorName){
+        public AllDataBuilder vorName(String vorName) {
             this.vorName = vorName;
             return this;
         }
 
-        public AllDataBuilder nachName(String nachName){
+        public AllDataBuilder nachName(String nachName) {
             this.nachName = nachName;
             return this;
         }
 
-        public AllDataBuilder passwortHash(String passwortHash){
+        public AllDataBuilder passwortHash(String passwortHash) {
             this.passwortHash = passwortHash;
             return this;
         }
 
-        public AllDataBuilder email(String email){
+        public AllDataBuilder email(String email) {
             this.email = email;
             return this;
         }
 
-        public AllDataBuilder status(SpielerStatus status){
+        public AllDataBuilder status(SpielerStatus status) {
             this.status = status;
             return this;
         }
 
-        public AllDataBuilder anzahlGewonneneSpiel(int anzahl){
+        public AllDataBuilder anzahlGewonneneSpiel(int anzahl) {
             this.anzahlGewonneneSpiel = anzahl;
             return this;
         }
 
-        public AllDataBuilder anzahlGespielteSpiele(int anzahl){
+        public AllDataBuilder anzahlGespielteSpiele(int anzahl) {
             this.anzahlGespielteSpiele = anzahl;
             return this;
         }
+
         /**
          * Baut ein neues {@link Spieler}-Objekt mit den gesetzten Werten.
          *
          * @return ein vollständig initialisierter Spieler
          */
-        public Spieler build(){
+        public Spieler build() {
             return new Spieler(
                     id,
                     benutzername,
@@ -362,12 +447,14 @@ public class Spieler {
                     token,
                     activationTokenExpiresAt);
         }
-
     }
+
     /**
      * Erstellt einen neuen {@link AllDataBuilder} für die Spielerklasse.
      *
      * @return Builder-Instanz
      */
-    public static AllDataBuilder allDataBuilder(){return new AllDataBuilder();}
+    public static AllDataBuilder allDataBuilder() {
+        return new AllDataBuilder();
+    }
 }
