@@ -33,7 +33,7 @@ public class Spielraum {
         this.timerEinstellung = timerEinstellung;
         this.hostId = hostId;
         this.spielerListe = new ArrayList<>();
-        this.spiel = new Spiel();
+        this.spiel = null;  // GEÄNDERT: Spiel wird später mit Spielern initialisiert
         this.isPrivat = (passwort.isEmpty());
         this.status = StatusRaum.WARTEND;
     }
@@ -55,7 +55,7 @@ public class Spielraum {
         this.timerEinstellung = timerEinstellung;
         this.hostId = host;
         this.spielerListe = new ArrayList<>();
-        this.spiel = new Spiel();
+        this.spiel = null;  // GEÄNDERT: Spiel wird später mit Spielern initialisiert
     }
 
     public String getRaumId(){
@@ -101,11 +101,29 @@ public class Spielraum {
     }
 
     /**
-     * NEU: Setzt den Status des Spielraums.
+     * Setzt den Status des Spielraums.
      *
      * @param status Neuer Status des Raums (WARTEND, LAUFEND, BEENDET)
      */
     public void setStatus(StatusRaum status) {
         this.status = status;
+    }
+
+    /**
+     * Setzt das Spiel für diesen Raum.
+     *
+     * @param spiel Das Spiel-Objekt
+     */
+    public void setSpiel(Spiel spiel) {
+        this.spiel = spiel;
+    }
+
+    /**
+     * Gibt das Spiel zurück.
+     *
+     * @return Das Spiel-Objekt
+     */
+    public Spiel getSpiel() {
+        return spiel;
     }
 }
