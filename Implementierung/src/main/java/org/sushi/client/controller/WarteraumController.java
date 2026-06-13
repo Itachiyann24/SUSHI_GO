@@ -1,19 +1,15 @@
 package org.sushi.client.controller;
 
 import javafx.application.Platform;
-import org.sushi.client.event.ChatMessageReceivedEvent;
-import org.sushi.client.event.ClientEventBus;
 import org.sushi.client.gui.SpielView;
 import org.sushi.client.gui.WarteraumView;
 import org.sushi.client.network.ClientVerbindung;
-import org.sushi.client.service.ChatClientService;
 import org.sushi.client.session.ClientSession;
+import org.sushi.server.service.LobbyService;
 import org.sushi.shared.dto.SpielRaumDTO;
 import org.sushi.shared.dto.SpielerDTO;
-import org.sushi.shared.messages.Message;
 import org.sushi.util.Json;
 
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -32,28 +28,19 @@ public class WarteraumController {
     private WarteraumView view;
     private boolean isHost;
     private Thread pollingThread;
-    private Thread chatPollingThread;
     private volatile boolean running = true;
-    private final ClientEventBus eventBus;
-    private final ChatClientService chatClientService;
     private final ClientSession session;
+    private final LobbyService lobbyService;
 
-    public WarteraumController(ClientVerbindung verbindung, SpielerDTO spieler, String raumName, boolean isHost) {
+    // Konstruktor OHNE Chat
+    public WarteraumController(ClientVerbindung verbindung, SpielerDTO spieler, String raumName,
+                               boolean isHost, LobbyService lobbyService, ClientSession session) {
         this.verbindung = verbindung;
         this.aktuellerSpieler = spieler;
         this.raumName = raumName;
         this.isHost = isHost;
-        this.eventBus = new ClientEventBus();
-        this.chatClientService = new ChatClientService(verbindung, eventBus);
-        this.session = new ClientSession(spieler.benutzername());
-
-        eventBus.subscribe(ChatMessageReceivedEvent.class, event -> {
-            Platform.runLater(() -> {
-                if (view != null) {
-                    view.addChatMessage(event.getSender(), event.getText(), event.getTimestamp());
-                }
-            });
-        });
+        this.lobbyService = lobbyService;
+        this.session = session;
     }
 
     public void setView(WarteraumView view) {
@@ -61,19 +48,17 @@ public class WarteraumController {
     }
 
     /**
-     * Startet das Polling für Raum-Updates und Chat.
+     * Startet das Polling für Raum-Updates.
      * Aktualisiert alle 3 Sekunden die Spielerliste.
      */
     public void startPolling() {
         startRoomPolling();
-        startChatPolling();
     }
 
     private void startRoomPolling() {
         pollingThread = new Thread(() -> {
             while (running) {
                 try {
-                    // Raumliste vom Server abrufen
                     String response = verbindung.get("/rooms/list");
 
                     if (response != null && !response.isEmpty()) {
@@ -85,7 +70,6 @@ public class WarteraumController {
                                     int currentPlayers = raum.spielerList() != null ? raum.spielerList().size() : 0;
                                     int maxPlayers = raum.maxSpieler();
 
-                                    // Host-Status aktualisieren
                                     if (raum.host() != null) {
                                         isHost = raum.host().benutzername().equals(aktuellerSpieler.benutzername());
                                     }
@@ -121,14 +105,12 @@ public class WarteraumController {
                         }
                     }
 
-                    // Warten 3 Sekunden für weniger Last
                     Thread.sleep(3000);
 
                 } catch (InterruptedException e) {
                     System.out.println("Room Polling wurde gestoppt");
                     break;
                 } catch (Exception e) {
-                    // Nur bei echten Fehlern loggen
                     if (!e.getMessage().contains("200") && !e.getMessage().contains("empty")) {
                         System.err.println("Room Polling Fehler: " + e.getMessage());
                     }
@@ -139,56 +121,17 @@ public class WarteraumController {
         pollingThread.start();
     }
 
-    private void startChatPolling() {
-        chatPollingThread = new Thread(() -> {
-            while (running) {
-                try {
-                    chatClientService.fetchLastMessage();
-                    Thread.sleep(1000); // Toutes les secondes
-                } catch (InterruptedException e) {
-                    System.out.println("Chat Polling wurde gestoppt");
-                    break;
-                } catch (Exception e) {
-                    System.err.println("Chat Polling Fehler: " + e.getMessage());
-                }
-            }
-        });
-        chatPollingThread.setDaemon(true);
-        chatPollingThread.start();
-    }
-
-    public void sendChatMessage(String text) {
-        if (text == null || text.trim().isEmpty()) return;
-        new Thread(() -> {
-            try {
-                chatClientService.sendMessage(new Message(aktuellerSpieler.benutzername(), text, LocalDateTime.now()));
-            } catch (Exception e) {
-                System.err.println("Fehler beim Senden der Nachricht: " + e.getMessage());
-            }
-        }).start();
-    }
-
     public void stopPolling() {
         running = false;
         if (pollingThread != null) {
             pollingThread.interrupt();
         }
-        if (chatPollingThread != null) {
-            chatPollingThread.interrupt();
-        }
     }
 
-    /**
-     * Stoppt das Polling (Alias für Konsistenz).
-     */
     public void onStop() {
         stopPolling();
     }
 
-    /**
-     * Startet das Spiel (nur für Host).
-     * Öffnet die Spielansicht für alle Spieler.
-     */
     public void startGame() {
         System.out.println("Starte Spiel in Raum: " + raumName);
 
@@ -202,7 +145,6 @@ public class WarteraumController {
                     if (view != null) {
                         view.showInfo("Spiel wird gestartet!");
 
-                        // Spielansicht öffnen
                         SpielView spielView = new SpielView(
                                 new javafx.stage.Stage(),
                                 verbindung,
@@ -224,9 +166,6 @@ public class WarteraumController {
         }).start();
     }
 
-    /**
-     * Verlässt den Raum und kehrt zur Lobby zurück.
-     */
     public void leaveRoom() {
         System.out.println("Verlasse Raum: " + raumName);
         stopPolling();
@@ -234,8 +173,7 @@ public class WarteraumController {
             if (view != null) {
                 view.close();
 
-                // Lobby wieder öffnen
-                LobbyController lobbyController = new LobbyController(verbindung, aktuellerSpieler);
+                LobbyController lobbyController = new LobbyController(verbindung, aktuellerSpieler, lobbyService, session);
                 javafx.stage.Stage lobbyStage = new javafx.stage.Stage();
                 org.sushi.client.gui.LobbyView lobbyView = new org.sushi.client.gui.LobbyView(lobbyStage, aktuellerSpieler, lobbyController);
                 lobbyController.loadRoomsFromServer();

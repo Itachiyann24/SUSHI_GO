@@ -4,16 +4,10 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
-import javafx.scene.control.Alert.AlertType;
-import javafx.scene.layout.BorderPane;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.Priority;
-import javafx.scene.layout.VBox;
+import javafx.scene.layout.*;
 import javafx.stage.Stage;
 import org.sushi.client.controller.WarteraumController;
 
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 /**
@@ -33,10 +27,6 @@ public class WarteraumView {
     private Label roomDetailLabel;
     private Button startButton;
     private Button leaveButton;
-    private VBox chatMessagesBox;
-    private ScrollPane chatScrollPane;
-    private TextField chatInputField;
-    private Button chatSendButton;
 
     public WarteraumView(Stage stage, WarteraumController controller) {
         this.stage = stage;
@@ -50,7 +40,7 @@ public class WarteraumView {
         root.setStyle("-fx-background-color: #FFF8E7;");
         root.setPadding(new Insets(20));
 
-        // Header mit Raumname
+        // Header
         VBox headerBox = new VBox(5);
         headerBox.setAlignment(Pos.CENTER);
 
@@ -61,65 +51,24 @@ public class WarteraumView {
         spielerCountLabel.setStyle("-fx-font-size: 16px; -fx-text-fill: #4A4A4A;");
 
         roomDetailLabel = new Label();
-        roomDetailLabel.setStyle("-fx-font-size: 14px; -fx-text-fill: #7F8C8D; -fx-font-family: 'Courier New';");
+        roomDetailLabel.setStyle("-fx-font-size: 14px; -fx-text-fill: #7F8C8D;");
 
         headerBox.getChildren().addAll(raumNameLabel, spielerCountLabel, roomDetailLabel);
         root.setTop(headerBox);
 
-        // Content Area (Center)
-        HBox contentBox = new HBox(20);
-        contentBox.setAlignment(Pos.CENTER);
-        VBox.setVgrow(contentBox, Priority.ALWAYS);
-
-        // Left side: Spielerliste
-        VBox leftBox = new VBox(15);
-        leftBox.setAlignment(Pos.TOP_CENTER);
-        leftBox.setPrefWidth(250);
+        // Center: Spielerliste
+        VBox centerBox = new VBox(15);
+        centerBox.setAlignment(Pos.CENTER);
 
         Label spielerTitelLabel = new Label("Spieler im Raum:");
         spielerTitelLabel.setStyle("-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #D2691E;");
 
         spielerListView = new ListView<>();
-        spielerListView.setPrefHeight(300);
+        spielerListView.setPrefHeight(400);
         spielerListView.setStyle("-fx-background-color: white; -fx-border-color: #FFE4B5; -fx-border-radius: 10;");
 
-        leftBox.getChildren().addAll(spielerTitelLabel, spielerListView);
-
-        // Right side: Chat
-        VBox chatBox = new VBox(10);
-        chatBox.setAlignment(Pos.TOP_CENTER);
-        chatBox.setPrefWidth(350);
-        HBox.setHgrow(chatBox, Priority.ALWAYS);
-
-        Label chatTitelLabel = new Label("Sushis Chat:");
-        chatTitelLabel.setStyle("-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #D2691E;");
-
-        chatMessagesBox = new VBox(5);
-        chatMessagesBox.setPadding(new Insets(10));
-        chatMessagesBox.setStyle("-fx-background-color: white;");
-
-        chatScrollPane = new ScrollPane(chatMessagesBox);
-        chatScrollPane.setFitToWidth(true);
-        chatScrollPane.setPrefHeight(250);
-        chatScrollPane.setStyle("-fx-background-color: white; -fx-border-color: #FFE4B5; -fx-border-radius: 10;");
-        VBox.setVgrow(chatScrollPane, Priority.ALWAYS);
-
-        HBox chatInputBox = new HBox(5);
-        chatInputField = new TextField();
-        chatInputField.setPromptText("Nachricht eingeben...");
-        chatInputField.setStyle("-fx-background-radius: 15; -fx-padding: 5 10;");
-        HBox.setHgrow(chatInputField, Priority.ALWAYS);
-        chatInputField.setOnAction(e -> sendChatMessage());
-
-        chatSendButton = new Button("Senden");
-        chatSendButton.setStyle("-fx-background-color: #3498DB; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 15; -fx-cursor: hand;");
-        chatSendButton.setOnAction(e -> sendChatMessage());
-
-        chatInputBox.getChildren().addAll(chatInputField, chatSendButton);
-        chatBox.getChildren().addAll(chatTitelLabel, chatScrollPane, chatInputBox);
-
-        contentBox.getChildren().addAll(leftBox, chatBox);
-        root.setCenter(contentBox);
+        centerBox.getChildren().addAll(spielerTitelLabel, spielerListView);
+        root.setCenter(centerBox);
 
         // Bottom: Buttons
         HBox buttonBox = new HBox(20);
@@ -138,32 +87,10 @@ public class WarteraumView {
         buttonBox.getChildren().addAll(startButton, leaveButton);
         root.setBottom(buttonBox);
 
-        Scene scene = new Scene(root, 700, 550);
+        Scene scene = new Scene(root, 500, 500);
         stage.setScene(scene);
         stage.setTitle("Sushi Go! - Warteraum");
     }
-
-    private void sendChatMessage() {
-        String text = chatInputField.getText();
-        if (text != null && !text.trim().isEmpty()) {
-            controller.sendChatMessage(text);
-            chatInputField.clear();
-        }
-    }
-
-    public void addChatMessage(String sender, String text, String timestamp) {
-        Label label = new Label("[" + timestamp + "] " + sender + ": " + text);
-        label.setWrapText(true);
-        if (sender.equals("System")) {
-            label.setStyle("-fx-text-fill: #7F8C8D; -fx-font-style: italic;");
-        } else {
-            label.setStyle("-fx-text-fill: #2C3E50;");
-        }
-        chatMessagesBox.getChildren().add(label);
-        // Scroll to bottom
-        chatScrollPane.setVvalue(1.0);
-    }
-
 
     public void setRoomInfo(String raumName, int currentPlayers, int maxPlayers) {
         raumNameLabel.setText("📍 " + raumName);
@@ -174,11 +101,6 @@ public class WarteraumView {
         roomDetailLabel.setText(info);
     }
 
-    /**
-     * Aktualisiert die Liste der Spieler im Raum.
-     *
-     * @param spielerNamen Liste der Spielernamen
-     */
     public void updateSpielerListe(List<String> spielerNamen) {
         spielerListView.getItems().clear();
         for (String name : spielerNamen) {
@@ -186,51 +108,30 @@ public class WarteraumView {
         }
     }
 
-    /**
-     * Aktiviert oder deaktiviert den Start-Button.
-     *
-     * @param enabled true = Button aktiv, false = Button deaktiviert
-     */
     public void setStartButtonEnabled(boolean enabled) {
         startButton.setDisable(!enabled);
     }
 
-    /**
-     * Zeigt eine Informationsmeldung als Dialog an.
-     *
-     * @param message Die anzuzeigende Nachricht
-     */
     public void showInfo(String message) {
-        Alert alert = new Alert(AlertType.INFORMATION);
+        Alert alert = new Alert(Alert.AlertType.INFORMATION);
         alert.setTitle("Information");
         alert.setHeaderText(null);
         alert.setContentText(message);
         alert.showAndWait();
     }
 
-    /**
-     * Zeigt eine Fehlermeldung als Dialog an.
-     *
-     * @param message Die anzuzeigende Fehlermeldung
-     */
     public void showError(String message) {
-        Alert alert = new Alert(AlertType.ERROR);
+        Alert alert = new Alert(Alert.AlertType.ERROR);
         alert.setTitle("Fehler");
         alert.setHeaderText(null);
         alert.setContentText(message);
         alert.showAndWait();
     }
 
-    /**
-     * Zeigt das Fenster an.
-     */
     public void show() {
         stage.show();
     }
 
-    /**
-     * Schließt das Fenster.
-     */
     public void close() {
         stage.close();
     }
