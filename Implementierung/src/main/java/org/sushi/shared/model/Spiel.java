@@ -29,6 +29,7 @@ public class Spiel {
     private final List<Runde> runden;
     private boolean istBeendet;
     private Spieler gewinner;
+    private KartenDeck deck;  // NEU: Kartendeck für das Spiel
 
     /**
      * Konstruktor für ein neues Spiel
@@ -42,6 +43,7 @@ public class Spiel {
         this.rundeNr = 0;
         this.istBeendet = false;
         this.punkteStand = 0;
+        this.deck = new KartenDeck();  // NEU: Deck initialisieren
 
         // Punkte aller Spieler zurücksetzen
         for (Spieler s : this.spielerListe) {
@@ -85,7 +87,7 @@ public class Spiel {
     }
 
     /**
-     * Verteil die Karten für eine Runde
+     * Verteilt die Karten für eine Runde an alle Spieler
      *
      * @param rundenNummer Nummer der Runde
      */
@@ -93,10 +95,17 @@ public class Spiel {
         int kartenProSpieler = getKartenAnzahlProSpieler();
         System.out.println("Verteile " + kartenProSpieler + " Karten pro Spieler");
 
-        // TODO: Echte Karten mischen und verteilen
+        // GEÄNDERT: Neues Deck erstellen und mischen
+        deck = new KartenDeck();
+        deck.mischen();
+        System.out.println("Deck wurde gemischt mit " + deck.getAnzahlKarten() + " Karten");
+
+        // Karten an jeden Spieler verteilen
         for (Spieler s : spielerListe) {
-            s.setHand(new Hand());
-            s.getHand().clear();
+            List<Karte> handKarten = deck.zieheKarten(kartenProSpieler);
+            Hand hand = new Hand(handKarten);
+            s.setHand(hand);
+            System.out.println("  " + s.getBenutzername() + " hat " + handKarten.size() + " Karten erhalten");
         }
     }
 
@@ -115,9 +124,11 @@ public class Spiel {
             for (Spieler s : spielerListe) {
                 if (!s.getHand().isEmpty()) {
                     // TODO: Echte Kartenauswahl durch Spieler/Bot
+                    // Vorläufig: Erste Karte nehmen
                     Karte gewaehlteKarte = s.getHand().getKarten().get(0);
                     s.getHand().karteEntfernen(0);
                     runde.karteAusspielen(s, gewaehlteKarte);
+                    System.out.println("  " + s.getBenutzername() + " spielt: " + gewaehlteKarte.getName());
                 }
             }
 
@@ -182,8 +193,13 @@ public class Spiel {
                 .max(Comparator.comparingInt(Spieler::getPunkte))
                 .orElse(null);
 
+        // Gewinner in der Bestenliste aktualisieren
+        if (gewinner != null) {
+            gewinner.erhoeheGewonneneSpiele();  // ✅ CORRECT : utilise la méthode
+            System.out.println("\n🏆 GEWINNER: " + gewinner.getBenutzername() + " mit " + gewinner.getPunkte() + " Punkten 🏆");
+        }
+
         istBeendet = true;
-        System.out.println("\n🏆 GEWINNER: " + gewinner.getBenutzername() + " 🏆");
     }
 
     /**
@@ -250,5 +266,9 @@ public class Spiel {
 
     public String getSpielId() {
         return spielId;
+    }
+
+    public KartenDeck getDeck() {
+        return deck;
     }
 }

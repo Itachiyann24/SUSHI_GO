@@ -63,10 +63,10 @@ public class Spieler {
     /** Ablaufzeit des Aktivierungstokens. */
     private LocalDateTime activationTokenExpiresAt;
 
-    /** NEU: Aktuelle Punktzahl des Spielers im laufenden Spiel */
+    /** Aktuelle Punktzahl des Spielers im laufenden Spiel */
     private int punkte;
 
-    /** NEU: Hand des Spielers (Karten auf der Hand) */
+    /** Hand des Spielers (Karten auf der Hand) */
     private Hand hand;
 
     /**
@@ -90,8 +90,8 @@ public class Spieler {
         this.anzahlGespielteSpiele = 0;
         this.token = UUID.randomUUID().toString();
         this.activationTokenExpiresAt = LocalDateTime.now().plusHours(24);
-        this.punkte = 0;           // NEU
-        this.hand = new Hand();     // NEU
+        this.punkte = 0;
+        this.hand = new Hand();
     }
 
     /**
@@ -140,8 +140,8 @@ public class Spieler {
         this.anzahlGespielteSpiele = anzahlGespielteSpiele;
         this.token = token;
         this.activationTokenExpiresAt = activationTokenExpiresAt;
-        this.punkte = 0;           // NEU
-        this.hand = new Hand();     // NEU
+        this.punkte = 0;
+        this.hand = new Hand();
     }
 
     // ========== GETTER ==========
@@ -172,6 +172,14 @@ public class Spieler {
 
     public int getAnzahlGewonneneSpiel() {
         return anzahlGewonneneSpiel;
+    }
+
+    /**
+     * Erhöht die Anzahl der gewonnenen Spiele um 1.
+     * Wird aufgerufen, wenn der Spieler ein Spiel gewinnt.
+     */
+    public void erhoeheGewonneneSpiele() {
+        this.anzahlGewonneneSpiel++;
     }
 
     public int getAnzahlGespielteSpiele() {
