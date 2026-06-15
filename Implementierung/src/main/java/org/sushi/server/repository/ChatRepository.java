@@ -1,6 +1,7 @@
 package org.sushi.server.repository;
 
 import org.sushi.shared.messages.Message;
+import org.sushi.util.Json;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -27,5 +28,8 @@ public class ChatRepository {
         if (list == null || list.isEmpty()) return null;
         return list.getLast();
     }
+
+
+
 }
 

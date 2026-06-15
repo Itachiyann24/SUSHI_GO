@@ -63,7 +63,7 @@ BorderPane {
 
 /* Chat header */
 #chatHeader {
-    fx-background-color: #FFE3C2;
+    -fx-background-color: #FFE3C2;
     -fx-padding: 8 10;
     -fx-background-radius: 8;
 }
@@ -83,11 +83,13 @@ BorderPane {
 }
 
 .message-left {
-    -fx-background-color: #f1f1f1;
+    -fx-background-color: #dfefff;   /* sehr helles Blau-Grau */
     -fx-padding: 8;
     -fx-background-radius: 10;
-    -fx-text-fill: #333;
+    -fx-text-fill: #2d3436;          /* dunkles Grau */
 }
+
+
 
 .message-right {
     -fx-background-color: #74b9ff;

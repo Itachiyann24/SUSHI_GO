@@ -2,6 +2,7 @@ package org.sushi.client.controller;
 
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
+import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
@@ -19,6 +20,7 @@ import org.sushi.client.session.ClientSession;
 import org.sushi.shared.messages.Message;
 
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 
 public class SpielRaumController {
 
@@ -41,9 +43,7 @@ public class SpielRaumController {
 
     private ClientSession session;
     private ChatClientService chatClientService;
-
     private String roomId;
-
 
     public void init(ClientSession session,
                      ChatClientService chatClientService,
@@ -55,10 +55,11 @@ public class SpielRaumController {
         this.eventBus = eventBus;
         this.roomId = roomId;
 
+        // neue Chat-Nachrichten aus dem EventBus in die UI schreiben
         eventBus.subscribe(ChatMessageReceivedEvent.class, event -> {
-            javafx.application.Platform.runLater(() -> {
-                addMessageLeft(event.getTimestamp() + "\n" + event.getSender()
-                        + " " + event.getText());
+            Platform.runLater(() -> {
+                addMessageLeft("[ "+ LocalDateTime.parse(event.getTimestamp()).format(DateTimeFormatter.ofPattern("HH:mm:ss")) + " ]"+ "\n" + event.getSender()
+                        + ": \n" + event.getText());
             });
         });
 
@@ -74,8 +75,8 @@ public class SpielRaumController {
         String text = messageField.getText().trim();
         if (text.isEmpty()) return;
 
+        // eigene Nachricht direkt rechts anzeigen
         addMessageRight(text);
-
 
         Message msg = new Message(
                 this.session.getBenutzername(),
@@ -89,16 +90,20 @@ public class SpielRaumController {
     }
 
     private void startChatPolling() {
-        new Thread(() -> {
-            while (true) {
+        Thread pollingThread = new Thread(() -> {
+            while (!Thread.currentThread().isInterrupted()) {
                 try {
-                    chatClientService.fetchLastMessage();
+                    Platform.runLater(() -> chatClientService.fetchLastMessage());
                     Thread.sleep(500);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
                 } catch (Exception e) {
-                    System.err.println("Chat polling error: " + e.getMessage());
+                    e.printStackTrace();
                 }
             }
-        }).start();
+        });
+        pollingThread.setDaemon(true);
+        pollingThread.start();
     }
 
     private void startTimer(int seconds) {
@@ -148,6 +153,6 @@ public class SpielRaumController {
 
     private void scrollToBottom() {
         scrollPane.layout();
-        scrollPane.setVvalue(1.0);
+        Platform.runLater(() -> scrollPane.setVvalue(1.0));
     }
 }
