@@ -365,16 +365,22 @@ public class RoomHandler implements HttpHandler {
      */
     private void handleStartGame(HttpExchange exchange) throws IOException {
         System.out.println("=== handleStartGame() ===");
+        System.out.println("Request Method: " + exchange.getRequestMethod());
+        System.out.println("Request Path: " + exchange.getRequestURI().getPath());
+
         try {
             // 1. Request Body lesen
             String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
-            System.out.println("RoomHandler - StartGame Request: " + body);
+            System.out.println("RoomHandler - StartGame Request Body: " + body);
 
             // 2. JSON in DTO konvertieren
             StartGameDTO dto = Json.fromJson(body, StartGameDTO.class);
+            System.out.println("DTO - raumName: " + dto.raumName() + ", host: " + dto.host());
 
             // 3. Spiel starten
+            System.out.println("Rufe lobbyService.starteSpiel auf...");
             boolean success = lobbyService.starteSpiel(dto.raumName(), dto.host());
+            System.out.println("Ergebnis von starteSpiel: " + success);
 
             if (success) {
                 // 4. Erfolgsantwort senden
@@ -385,6 +391,13 @@ public class RoomHandler implements HttpHandler {
                 os.write(response.getBytes());
                 os.close();
                 System.out.println("RoomHandler - Spiel gestartet in Raum: " + dto.raumName());
+            } else {
+                String response = "{\"error\":\"Spiel konnte nicht gestartet werden\"}";
+                exchange.sendResponseHeaders(400, response.getBytes().length);
+                OutputStream os = exchange.getResponseBody();
+                os.write(response.getBytes());
+                os.close();
+                System.err.println("RoomHandler - Spiel start fehlgeschlagen für Raum: " + dto.raumName());
             }
 
         } catch (IllegalArgumentException e) {
@@ -394,10 +407,11 @@ public class RoomHandler implements HttpHandler {
             OutputStream os = exchange.getResponseBody();
             os.write(error.getBytes());
             os.close();
-            System.err.println("RoomHandler - Fehler: " + e.getMessage());
+            System.err.println("RoomHandler - IllegalArgumentException: " + e.getMessage());
 
         } catch (Exception e) {
             // Interner Serverfehler (500 Internal Server Error)
+            System.err.println("RoomHandler - Exception in handleStartGame:");
             e.printStackTrace();
             exchange.sendResponseHeaders(500, -1);
         }

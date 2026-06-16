@@ -32,7 +32,16 @@ public class WarteraumController {
     private final ClientSession session;
     private final LobbyService lobbyService;
 
-    // Konstruktor OHNE Chat
+    /**
+     * Konstruktor für den WarteraumController.
+     *
+     * @param verbindung Die HTTP-Verbindung zum Server
+     * @param spieler Der aktuelle Spieler
+     * @param raumName Der Name des Raums
+     * @param isHost Ob der Spieler der Host ist
+     * @param lobbyService Der LobbyService
+     * @param session Die Client-Session
+     */
     public WarteraumController(ClientVerbindung verbindung, SpielerDTO spieler, String raumName,
                                boolean isHost, LobbyService lobbyService, ClientSession session) {
         this.verbindung = verbindung;
@@ -43,6 +52,11 @@ public class WarteraumController {
         this.session = session;
     }
 
+    /**
+     * Setzt die View-Referenz für diesen Controller.
+     *
+     * @param view Die WarteraumView-Instanz
+     */
     public void setView(WarteraumView view) {
         this.view = view;
     }
@@ -55,10 +69,14 @@ public class WarteraumController {
         startRoomPolling();
     }
 
+    /**
+     * Startet das Polling für Raum-Updates.
+     */
     private void startRoomPolling() {
         pollingThread = new Thread(() -> {
             while (running) {
                 try {
+                    // Raumliste vom Server abrufen
                     String response = verbindung.get("/rooms/list");
 
                     if (response != null && !response.isEmpty()) {
@@ -70,10 +88,12 @@ public class WarteraumController {
                                     int currentPlayers = raum.spielerList() != null ? raum.spielerList().size() : 0;
                                     int maxPlayers = raum.maxSpieler();
 
+                                    // Host-Status aktualisieren
                                     if (raum.host() != null) {
                                         isHost = raum.host().benutzername().equals(aktuellerSpieler.benutzername());
                                     }
 
+                                    // Spielernamen für die Anzeige vorbereiten
                                     List<String> spielerNamen = new ArrayList<>();
                                     if (raum.spielerList() != null) {
                                         for (SpielerDTO spieler : raum.spielerList()) {
@@ -105,6 +125,10 @@ public class WarteraumController {
                         }
                     }
 
+                    // Prüfen ob das Spiel bereits gestartet wurde
+                    pruefeSpielStatus();
+
+                    // Warten 3 Sekunden
                     Thread.sleep(3000);
 
                 } catch (InterruptedException e) {
@@ -121,6 +145,60 @@ public class WarteraumController {
         pollingThread.start();
     }
 
+    /**
+     * Prüft ob das Spiel gestartet wurde und öffnet die Spielansicht für alle Spieler.
+     */
+    private void pruefeSpielStatus() {
+        try {
+            String response = verbindung.get("/spiel/status?raum=" + raumName);
+            System.out.println("Spielstatus Prüfung für " + raumName + ": " + response);
+
+            if (response != null && !response.isEmpty()) {
+                // Verschiedene Bedingungen prüfen, ob das Spiel aktiv ist
+                boolean spielAktiv = false;
+
+                // Keine Fehlermeldung
+                if (!response.contains("Kein aktives Spiel") && !response.contains("\"success\":false")) {
+                    spielAktiv = true;
+                }
+
+                // Erfolgreicher Status
+                if (response.contains("\"status\":\"WAITING\"") ||
+                        response.contains("\"status\":\"REVEAL\"") ||
+                        response.contains("\"status\":\"NEW_ROUND\"") ||
+                        response.contains("\"sessionAktiv\":true")) {
+                    spielAktiv = true;
+                }
+
+                if (spielAktiv) {
+                    System.out.println("Spiel wurde gestartet! Öffne Spielansicht für " + aktuellerSpieler.benutzername());
+
+                    Platform.runLater(() -> {
+                        if (view != null) {
+                            view.showInfo("Das Spiel beginnt!");
+
+                            // Spielansicht öffnen
+                            SpielView spielView = new SpielView(
+                                    new javafx.stage.Stage(),
+                                    verbindung,
+                                    session,
+                                    aktuellerSpieler,
+                                    raumName
+                            );
+                            spielView.show();
+                            view.close();
+                        }
+                    });
+                }
+            }
+        } catch (Exception e) {
+            System.err.println("Fehler bei Spielstatus-Prüfung: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Stoppt das Polling.
+     */
     public void stopPolling() {
         running = false;
         if (pollingThread != null) {
@@ -128,10 +206,17 @@ public class WarteraumController {
         }
     }
 
+    /**
+     * Stoppt das Polling (Alias für Konsistenz).
+     */
     public void onStop() {
         stopPolling();
     }
 
+    /**
+     * Startet das Spiel (nur für Host).
+     * Sendet die Anfrage an den Server und öffnet die Spielansicht.
+     */
     public void startGame() {
         System.out.println("Starte Spiel in Raum: " + raumName);
 
@@ -145,6 +230,7 @@ public class WarteraumController {
                     if (view != null) {
                         view.showInfo("Spiel wird gestartet!");
 
+                        // Spielansicht öffnen
                         SpielView spielView = new SpielView(
                                 new javafx.stage.Stage(),
                                 verbindung,
@@ -166,6 +252,9 @@ public class WarteraumController {
         }).start();
     }
 
+    /**
+     * Verlässt den Raum und kehrt zur Lobby zurück.
+     */
     public void leaveRoom() {
         System.out.println("Verlasse Raum: " + raumName);
         stopPolling();
@@ -173,6 +262,7 @@ public class WarteraumController {
             if (view != null) {
                 view.close();
 
+                // Lobby wieder öffnen
                 LobbyController lobbyController = new LobbyController(verbindung, aktuellerSpieler, lobbyService, session);
                 javafx.stage.Stage lobbyStage = new javafx.stage.Stage();
                 org.sushi.client.gui.LobbyView lobbyView = new org.sushi.client.gui.LobbyView(lobbyStage, aktuellerSpieler, lobbyController);

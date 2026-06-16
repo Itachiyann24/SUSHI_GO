@@ -1,6 +1,7 @@
 package org.sushi.server.service;
 
 import org.sushi.server.exeption.RoomException;
+import org.sushi.server.model.SpielSession;
 import org.sushi.server.repository.SpielerRaumRepository;
 import org.sushi.server.repository.SpielerRepository;
 import org.sushi.server.repository.SpielraumRepository;
@@ -149,8 +150,10 @@ public class LobbyService {
      */
     public Spielraum getSpielraumByName(String name) throws SQLException {
         Spielraum spielraum = spielraumRepository.findByName(name);
-        List<Spieler> spieler = getMemberOfTheRoom(spielraum.getRaumId());
-        spielraum.setSpielerListe(spieler);
+        if (spielraum != null) {
+            List<Spieler> spieler = getMemberOfTheRoom(spielraum.getRaumId());
+            spielraum.setSpielerListe(spieler);
+        }
         return spielraum;
     }
 
@@ -332,16 +335,30 @@ public class LobbyService {
             throw new IllegalArgumentException("Nicht genug Spieler! Mindestens 2 Spieler benötigt.");
         }
 
-        // 4. Prüfen ob das Spiel bereits läuft
+        // 4. Prüfen ob das Spiel bereits läuft - mit automatischer Korrektur
         if (raum.getStatus() == StatusRaum.LAUFEND) {
-            throw new IllegalArgumentException("Das Spiel läuft bereits!");
+            System.out.println("Raum-Status war LAUFEND, setze auf WARTEND zurück");
+            raum.setStatus(StatusRaum.WARTEND);
+            spielraumRepository.update(raum);
         }
 
         // 5. Raumstatus auf LAUFEND setzen
         raum.setStatus(StatusRaum.LAUFEND);
         spielraumRepository.update(raum);
 
-        // 6. Spiel erstellen und starten
+        // 6. Spielsession erstellen
+        System.out.println("Erstelle Spielsession für Raum: " + raumName);
+        SpielSession session = spielService.createSession(raum);
+        System.out.println("Session erstellt mit ID: " + session.getRaumId());
+
+        // 7. Spieler zur Session hinzufügen
+        for (Spieler spieler : spielerImRaum) {
+            session.addSpieler(spieler);
+            System.out.println("  - Spieler hinzugefügt: " + spieler.getBenutzername());
+        }
+        System.out.println("Session hat jetzt " + session.getSpielerAnzahl() + " Spieler");
+
+        // 8. Spiel erstellen und starten
         Spiel spiel = spielService.erstelleSpiel(raum, spielerImRaum);
         boolean gestartet = spielService.starteSpiel(raum.getRaumId());
 

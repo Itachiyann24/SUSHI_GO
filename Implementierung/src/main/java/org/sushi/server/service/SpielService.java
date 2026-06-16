@@ -1,5 +1,6 @@
 package org.sushi.server.service;
 
+import org.sushi.server.model.SpielSession;
 import org.sushi.shared.model.Spiel;
 import org.sushi.shared.model.Spieler;
 import org.sushi.shared.model.Spielraum;
@@ -7,22 +8,28 @@ import org.sushi.shared.model.Spielraum;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Service für die Verwaltung von Spielen.
  *
  * @author SEP Gruppe 06
- * @version 1.0
+ * @version 2.0
  */
 public class SpielService {
 
     /** Aktive Spiele (raumId -> Spiel) */
     private final Map<String, Spiel> aktiveSpiele;
 
+    /** Aktive Spielsessions (raumId -> SpielSession) */
+    private final Map<String, SpielSession> aktiveSessions;
+
     public SpielService() {
         this.aktiveSpiele = new HashMap<>();
+        this.aktiveSessions = new ConcurrentHashMap<>();
     }
+
+    // ========== SPIEL-METHODEN ==========
 
     /**
      * Erstellt ein neues Spiel für einen Raum.
@@ -92,5 +99,176 @@ public class SpielService {
      */
     public boolean istSpielAktiv(String raumId) {
         return aktiveSpiele.containsKey(raumId);
+    }
+
+    // ========== SESSION-METHODEN ==========
+
+    /**
+     * Erstellt eine neue Spielsession für einen Raum.
+     *
+     * @param raum Der Spielraum
+     * @return Die erstellte Spielsession
+     */
+    public SpielSession createSession(Spielraum raum) {
+        SpielSession session = new SpielSession(raum.getRaumId(), raum.getName());
+        aktiveSessions.put(raum.getRaumId(), session);
+        System.out.println("Spielsession erstellt für Raum: " + raum.getName());
+        return session;
+    }
+
+    /**
+     * Holt die Spielsession für einen Raum.
+     *
+     * @param raumId Die Raum-ID
+     * @return Die Spielsession oder null
+     */
+    public SpielSession getSession(String raumId) {
+        return aktiveSessions.get(raumId);
+    }
+
+    /**
+     * Holt die Spielsession anhand des Raumnamens.
+     *
+     * @param raumName Der Raumname
+     * @return Die Spielsession oder null
+     */
+    public SpielSession getSessionByName(String raumName) {
+        for (SpielSession session : aktiveSessions.values()) {
+            if (session.getRaumName().equals(raumName)) {
+                return session;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Fügt einen Spieler zur Session hinzu.
+     *
+     * @param raumName Der Raumname
+     * @param spieler Der Spieler
+     */
+    public void addSpielerToSession(String raumName, Spieler spieler) {
+        SpielSession session = getSessionByName(raumName);
+        if (session != null) {
+            session.addSpieler(spieler);
+            System.out.println("Spieler " + spieler.getBenutzername() + " zur Session hinzugefügt");
+        }
+    }
+
+    /**
+     * Verarbeitet die Kartenwahl eines Spielers.
+     *
+     * @param raumName Der Raumname
+     * @param spielerName Der Spielername
+     * @param kartenName Der Name der gewählten Karte
+     * @param runde Die aktuelle Runde
+     * @param zug Der aktuelle Zug
+     * @return true wenn erfolgreich, false wenn Fehler
+     */
+    public boolean waehleKarte(String raumName, String spielerName,
+                               String kartenName, int runde, int zug) {
+        SpielSession session = getSessionByName(raumName);
+        if (session == null) {
+            System.err.println("Session nicht gefunden für Raum: " + raumName);
+            return false;
+        }
+
+        // Prüfen ob Runde und Zug korrekt sind
+        if (session.getAktuelleRunde() != runde || session.getAktuellerZug() != zug) {
+            System.err.println("Runde/Zug stimmt nicht überein");
+            return false;
+        }
+
+        // Spieler-ID finden
+        String spielerId = null;
+        for (var entry : session.getSpieler().entrySet()) {
+            if (entry.getValue().getBenutzername().equals(spielerName)) {
+                spielerId = entry.getKey();
+                break;
+            }
+        }
+
+        if (spielerId == null) {
+            System.err.println("Spieler nicht gefunden: " + spielerName);
+            return false;
+        }
+
+        session.karteWaehlen(spielerId, kartenName, zug);
+        System.out.println("Spieler " + spielerName + " wählt: " + kartenName);
+
+        return true;
+    }
+
+    /**
+     * Prüft ob alle Spieler ihre Karte gewählt haben.
+     *
+     * @param raumName Der Raumname
+     * @return true wenn alle gewählt haben
+     */
+    public boolean alleSpielerHabenGewaehlt(String raumName) {
+        SpielSession session = getSessionByName(raumName);
+        if (session == null) return false;
+        return session.alleSpielerHabenGewaehlt(session.getAktuellerZug());
+    }
+
+    /**
+     * Gibt die gewählten Karten für den aktuellen Zug zurück.
+     *
+     * @param raumName Der Raumname
+     * @return Map von Spielername zu Kartenname
+     */
+    public Map<String, String> getGewaehlteKarten(String raumName) {
+        SpielSession session = getSessionByName(raumName);
+        if (session == null) return Map.of();
+        return session.getAktuelleKartenMitNamen();
+    }
+
+    /**
+     * Geht zum nächsten Zug über.
+     *
+     * @param raumName Der Raumname
+     */
+    public void naechsterZug(String raumName) {
+        SpielSession session = getSessionByName(raumName);
+        if (session != null) {
+            session.naechsterZug();
+            System.out.println("Nächster Zug in Raum: " + raumName);
+        }
+    }
+
+    /**
+     * Geht zur nächsten Runde über.
+     *
+     * @param raumName Der Raumname
+     */
+    public void naechsteRunde(String raumName) {
+        SpielSession session = getSessionByName(raumName);
+        if (session != null) {
+            session.naechsteRunde();
+            System.out.println("Nächste Runde in Raum: " + raumName);
+        }
+    }
+
+    /**
+     * Beendet die Spielsession.
+     *
+     * @param raumName Der Raumname
+     */
+    public void beendeSession(String raumName) {
+        SpielSession session = getSessionByName(raumName);
+        if (session != null) {
+            aktiveSessions.remove(session.getRaumId());
+            System.out.println("Spielsession beendet für Raum: " + raumName);
+        }
+    }
+
+    /**
+     * Prüft ob eine Session aktiv ist.
+     *
+     * @param raumName Der Raumname
+     * @return true wenn aktiv
+     */
+    public boolean isSessionActive(String raumName) {
+        return getSessionByName(raumName) != null;
     }
 }

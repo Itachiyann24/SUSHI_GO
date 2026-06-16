@@ -1,5 +1,6 @@
 package org.sushi.client.gui;
 
+import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
@@ -22,7 +23,7 @@ import org.sushi.shared.dto.SpielerDTO;
  * - Timer und Punkte
  *
  * @author SEP Gruppe 06
- * @version 1.0
+ * @version 2.0
  */
 public class SpielView {
 
@@ -102,8 +103,31 @@ public class SpielView {
         mainLayout.setRight(rightPanel);
 
         Scene scene = new Scene(mainLayout, 1200, 800);
+
+        // TEMPORAIRE: Test-Karten anzeigen (nur für Testzwecke)
+        Platform.runLater(() -> {
+            addTestCards();
+        });
+
         stage.setScene(scene);
         stage.setTitle("Sushi Go! - Spiel");
+    }
+
+    /**
+     * Fügt Testkarten zur Hand hinzu (nur für visuellen Test)
+     */
+    private void addTestCards() {
+        addCardToHand("Maki (1)", "maki", 0, () -> System.out.println("Maki gewählt"));
+        addCardToHand("Maki (2)", "maki", 0, () -> System.out.println("Maki gewählt"));
+        addCardToHand("Tempura", "tempura", 0, () -> System.out.println("Tempura gewählt"));
+        addCardToHand("Sashimi", "sashimi", 0, () -> System.out.println("Sashimi gewählt"));
+        addCardToHand("Wasabi", "wasabi", 0, () -> System.out.println("Wasabi gewählt"));
+        addCardToHand("Nigiri (Lachs)", "nigiri", 2, () -> System.out.println("Lachs gewählt"));
+        addCardToHand("Nigiri (Thunfisch)", "nigiri", 3, () -> System.out.println("Thunfisch gewählt"));
+        addCardToHand("Nigiri (Ei)", "nigiri", 1, () -> System.out.println("Ei gewählt"));
+        addCardToHand("Pudding", "pudding", 0, () -> System.out.println("Pudding gewählt"));
+        addCardToHand("Stäbchen", "staebchen", 0, () -> System.out.println("Stäbchen gewählt"));
+        addCardToHand("Teigtasche", "teigtasche", 0, () -> System.out.println("Teigtasche gewählt"));
     }
 
     /**
@@ -406,6 +430,106 @@ public class SpielView {
         auslageBox.getChildren().clear();
     }
 
+    // ========== NEUE METHODEN FÜR KARTENINTERAKTION ==========
+
+    /**
+     * Markiert eine Karte als ausgewählt.
+     *
+     * @param index Der Index der Karte in der Hand
+     */
+    public void markCardAsSelected(int index) {
+        // Entferne vorherige Markierungen
+        for (javafx.scene.Node node : handKartenBox.getChildren()) {
+            String style = node.getStyle();
+            style = style.replace("-fx-border-width: 4;", "-fx-border-width: 3;");
+            style = style.replace("-fx-border-color: #FF6B6B;", "");
+            node.setStyle(style);
+        }
+
+        // Markiere die ausgewählte Karte
+        if (index >= 0 && index < handKartenBox.getChildren().size()) {
+            javafx.scene.Node selectedCard = handKartenBox.getChildren().get(index);
+            String currentStyle = selectedCard.getStyle();
+            selectedCard.setStyle(currentStyle + " -fx-border-color: #FF6B6B; -fx-border-width: 4;");
+        }
+    }
+
+    /**
+     * Entfernt eine Karte aus der Hand.
+     *
+     * @param index Der Index der zu entfernenden Karte
+     */
+    public void removeCardFromHand(int index) {
+        if (index >= 0 && index < handKartenBox.getChildren().size()) {
+            handKartenBox.getChildren().remove(index);
+        }
+    }
+
+    /**
+     * Aktiviert oder deaktiviert die Karten (während des Wartens).
+     *
+     * @param disabled true = Karten können nicht angeklickt werden
+     */
+    public void disableCards(boolean disabled) {
+        for (javafx.scene.Node card : handKartenBox.getChildren()) {
+            card.setDisable(disabled);
+            if (disabled) {
+                card.setOpacity(0.5);
+            } else {
+                card.setOpacity(1.0);
+            }
+        }
+    }
+
+    /**
+     * Zeigt einen Bestätigungsdialog für die Kartenauswahl an.
+     *
+     * @param kartenName Der Name der gewählten Karte
+     * @param onConfirm Die Aktion bei Bestätigung
+     */
+    public void showConfirmationDialog(String kartenName, Runnable onConfirm) {
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+        alert.setTitle("Karte bestätigen");
+        alert.setHeaderText("Möchten Sie diese Karte spielen?");
+        alert.setContentText("Gewählte Karte: " + kartenName);
+
+        ButtonType jaButton = new ButtonType("Ja", ButtonBar.ButtonData.YES);
+        ButtonType neinButton = new ButtonType("Nein", ButtonBar.ButtonData.NO);
+        alert.getButtonTypes().setAll(jaButton, neinButton);
+
+        alert.showAndWait().ifPresent(response -> {
+            if (response == jaButton && onConfirm != null) {
+                onConfirm.run();
+            }
+        });
+    }
+
+    /**
+     * Zeigt eine Fehlermeldung an.
+     *
+     * @param message Die Fehlermeldung
+     */
+    public void showError(String message) {
+        Alert alert = new Alert(Alert.AlertType.ERROR);
+        alert.setTitle("Fehler");
+        alert.setHeaderText(null);
+        alert.setContentText(message);
+        alert.showAndWait();
+    }
+
+    /**
+     * Zeigt eine Informationsmeldung an.
+     *
+     * @param message Die Informationsmeldung
+     */
+    public void showInfo(String message) {
+        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        alert.setTitle("Information");
+        alert.setHeaderText(null);
+        alert.setContentText(message);
+        alert.showAndWait();
+    }
+
     // ========== METHODEN ZUM AKTUALISIEREN DER ANZEIGE ==========
 
     /**
@@ -434,11 +558,9 @@ public class SpielView {
     public void updateTimer(int sekunden) {
         timerLabel.setText(sekunden + "s");
         if (sekunden <= 5) {
-            // Timer wird rot bei ≤ 5 Sekunden
             timerBox.setStyle("-fx-background-color: #FF6B6B; -fx-background-radius: 20; -fx-border-radius: 20; -fx-padding: 6 14; -fx-effect: dropshadow(gaussian, rgba(255,107,107,0.5), 8, 0.3, 0, 0);");
             timerLabel.setStyle("-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: white;");
         } else {
-            // Normaler Timer: gelb
             timerBox.setStyle("-fx-background-color: #FFE066; -fx-background-radius: 20; -fx-border-radius: 20; -fx-padding: 6 14; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.15), 8, 0.2, 0, 2);");
             timerLabel.setStyle("-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #333333;");
         }
@@ -470,7 +592,7 @@ public class SpielView {
             msg.setStyle("-fx-text-fill: #9B9B9B; -fx-font-style: italic; -fx-padding: 2;");
         }
         chatMessagesBox.getChildren().add(msg);
-        chatScrollPane.setVvalue(1.0); // Automatisch nach unten scrollen
+        chatScrollPane.setVvalue(1.0);
     }
 
     /**
