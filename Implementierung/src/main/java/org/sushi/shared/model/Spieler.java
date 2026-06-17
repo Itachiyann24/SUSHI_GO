@@ -69,6 +69,9 @@ public class Spieler {
     /** Hand des Spielers (Karten auf der Hand) */
     private Hand hand;
 
+    /** NEU: Pfad zum Avatar-Bild des Spielers */
+    private String avatarPath;
+
     /**
      * Erstellt einen neuen Spieler mit automatisch generierter ID und Aktivierungstoken.
      *
@@ -92,29 +95,12 @@ public class Spieler {
         this.activationTokenExpiresAt = LocalDateTime.now().plusHours(24);
         this.punkte = 0;
         this.hand = new Hand();
+        this.avatarPath = null;  // NEU
     }
 
     /**
      * Vollständiger Konstruktor zur Wiederherstellung eines Spieler-Objekts,
      * typischerweise aus einer Datenbank oder einem externen Speicher.
-     * <p>
-     * Im Gegensatz zum Standardkonstruktor werden hier keine IDs oder Tokens
-     * automatisch generiert. Alle Werte werden exakt so übernommen, wie sie
-     * übergeben werden. Dieser Konstruktor eignet sich daher ideal für
-     * Datenbank-Mapping (z. B. JDBC, ORM oder manuelles Laden).
-     * </p>
-     *
-     * @param id                        eindeutige Spieler-ID
-     * @param benutzername              Benutzername des Spielers
-     * @param vorName                   Vorname des Spielers
-     * @param nachName                  Nachname des Spielers
-     * @param passwortHash              gehashter Passwortwert
-     * @param email                     E-Mail-Adresse des Spielers
-     * @param status                    aktueller Spielerstatus (ACTIVE/INACTIVE)
-     * @param anzahlGewonneneSpiel      Anzahl der gewonnenen Spiele
-     * @param anzahlGespielteSpiele     Anzahl der gespielten Spiele
-     * @param token                     Aktivierungstoken oder {@code null}, falls bereits aktiviert
-     * @param activationTokenExpiresAt  Ablaufzeit des Aktivierungstokens
      */
     public Spieler(
             String id,
@@ -142,6 +128,7 @@ public class Spieler {
         this.activationTokenExpiresAt = activationTokenExpiresAt;
         this.punkte = 0;
         this.hand = new Hand();
+        this.avatarPath = null;  // NEU
     }
 
     // ========== GETTER ==========
@@ -198,7 +185,25 @@ public class Spieler {
         return activationTokenExpiresAt;
     }
 
-    // ========== NEUE GETTER/SETTER FÜR SPIELLOGIK ==========
+    // ========== NEUE GETTER/SETTER ==========
+
+    /**
+     * Gibt den Pfad zum Avatar-Bild zurück.
+     *
+     * @return Der Pfad zum Avatar-Bild
+     */
+    public String getAvatarPath() {
+        return avatarPath;
+    }
+
+    /**
+     * Setzt den Pfad zum Avatar-Bild.
+     *
+     * @param avatarPath Der Pfad zum Avatar-Bild
+     */
+    public void setAvatarPath(String avatarPath) {
+        this.avatarPath = avatarPath;
+    }
 
     /**
      * Gibt die aktuellen Punkte des Spielers zurück
@@ -281,7 +286,7 @@ public class Spieler {
      * @return ein DTO mit öffentlichen Spielerinformationen
      */
     public SpielerDTO toDto() {
-        return new SpielerDTO(this.benutzername, this.status);
+        return new SpielerDTO(this.benutzername, this.status, this.avatarPath);
     }
 
     /**
@@ -297,6 +302,7 @@ public class Spieler {
                 .vorName(spieler.vorName())
                 .passwortHash(PasswordUtils.hash(spieler.passwort()))
                 .benutzername(spieler.benutzerName())
+                .avatarPath(spieler.avatarPath())  // NEU
                 .build();
     }
 
@@ -320,6 +326,7 @@ public class Spieler {
         private String nachName;
         private String passwort;
         private String email;
+        private String avatarPath;  // NEU
 
         public Builder benutzername(String benutzername) {
             this.benutzername = benutzername;
@@ -347,12 +354,25 @@ public class Spieler {
         }
 
         /**
+         * NEU: Setzt den Avatar-Pfad.
+         *
+         * @param avatarPath Der Pfad zum Avatar-Bild
+         * @return Der Builder für Methodenverkettung
+         */
+        public Builder avatarPath(String avatarPath) {
+            this.avatarPath = avatarPath;
+            return this;
+        }
+
+        /**
          * Baut ein neues {@link Spieler}-Objekt mit den gesetzten Werten.
          *
          * @return ein vollständig initialisierter Spieler
          */
         public Spieler build() {
-            return new Spieler(benutzername, vorName, nachName, passwort, email);
+            Spieler spieler = new Spieler(benutzername, vorName, nachName, passwort, email);
+            spieler.setAvatarPath(avatarPath);  // NEU
+            return spieler;
         }
     }
 

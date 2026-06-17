@@ -5,6 +5,7 @@ public record RegisterDTO(
         String nachName,
         String email,
         String benutzerName,
-        String passwort
+        String passwort,
+        String avatarPath
 ) {
 }

@@ -1,6 +1,7 @@
 package org.sushi.client.controller;
 
 import org.sushi.client.gui.PasswortVergessenView;
+import org.sushi.client.gui.RegistrierungView;
 import org.sushi.client.gui.VorraumView;
 import org.sushi.client.gui.LobbyView;
 import org.sushi.client.network.ClientVerbindung;
@@ -28,16 +29,21 @@ import javafx.stage.Stage;
  */
 public class VorraumController {
 
+    /** Die zugehörige View für den Vorraum */
     private final VorraumView view;
-    private final ClientVerbindung verbindung;
-    private final LobbyService lobbyService;
 
+    /** Die HTTP-Verbindung zum Server */
+    private final ClientVerbindung verbindung;
+
+    /** Der LobbyService für die Verwaltung der Lobby */
+    private final LobbyService lobbyService;
 
     /**
      * Konstruktor für den VorraumController.
      *
      * @param view Die zugehörige View
      * @param verbindung Die HTTP-Verbindung zum Server
+     * @param lobbyService Der LobbyService für die Verwaltung der Lobby
      */
     public VorraumController(VorraumView view, ClientVerbindung verbindung, LobbyService lobbyService) {
         this.view = view;
@@ -50,10 +56,42 @@ public class VorraumController {
      * Initialisiert die Event-Handler für die UI-Buttons.
      */
     private void initEvents() {
+        // Anmelden-Button
         view.getAnmeldenButton().setOnAction(e -> anmelden());
-        view.getRegistrierenButton().setOnAction(e -> registrieren());
+
+        // Registrieren-Button - öffnet eine neue Fenster für die Registrierung
+        view.getRegistrierenButton().setOnAction(e -> openRegistrierung());
+
+        // Passwort vergessen Link
         if (view.getPasswortVergessenLink() != null) {
             view.getPasswortVergessenLink().setOnAction(e -> passwortVergessen());
+        }
+    }
+
+    /**
+     * Öffnet die Registrierungsfenster.
+     */
+    private void openRegistrierung() {
+        try {
+            // Neues Fenster für die Registrierung erstellen
+            Stage regStage = new Stage();
+
+            // Controller für die Registrierung erstellen
+            RegistrierungController regController = new RegistrierungController(verbindung, view);
+
+            // View für die Registrierung erstellen
+            RegistrierungView regView = new RegistrierungView(regStage, regController);
+
+            // Hauptfenster ausblenden
+            Stage currentStage = (Stage) view.getBenutzernameFeld().getScene().getWindow();
+            currentStage.hide();
+
+            // Neues Fenster anzeigen
+            regView.show();
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            view.setStatusNachricht("Fehler beim Öffnen der Registrierung: " + e.getMessage(), true);
         }
     }
 
@@ -87,6 +125,8 @@ public class VorraumController {
 
     /**
      * Verarbeitet die Server-Antwort auf die Login-Anfrage.
+     *
+     * @param response Die JSON-Antwort vom Server
      */
     private void verarbeiteLoginAntwort(String response) {
         System.out.println("=== verarbeiteLoginAntwort ===");
@@ -116,7 +156,9 @@ public class VorraumController {
     }
 
     /**
-     * Verarbeitet den Registrierungsversuch.
+     * Verarbeitet den Registrierungsversuch (wird nicht mehr verwendet,
+     * da die Registrierung jetzt in einer separaten Fenster erfolgt).
+     * Diese Methode bleibt für die Kompatibilität erhalten.
      */
     private void registrieren() {
         String benutzername = view.getBenutzernameFeld().getText().trim();
@@ -139,7 +181,8 @@ public class VorraumController {
 
         view.setStatusNachricht("Registrierung wird verarbeitet...", false);
 
-        RegisterDTO registerDTO = new RegisterDTO("", "", "", benutzername, passwort);
+        // GEÄNDERT: 6 Parameter (avatarPath = null)
+        RegisterDTO registerDTO = new RegisterDTO("", "", "", benutzername, passwort, null);
         String jsonRequest = Json.toJson(registerDTO);
 
         new Thread(() -> {
@@ -155,6 +198,8 @@ public class VorraumController {
 
     /**
      * Verarbeitet die Server-Antwort auf die Registrierungs-Anfrage.
+     *
+     * @param response Die JSON-Antwort vom Server
      */
     private void verarbeiteRegisterAntwort(String response) {
         System.out.println("=== verarbeiteRegisterAntwort ===");
@@ -231,9 +276,6 @@ public class VorraumController {
         // LobbyView ersetzt den Inhalt der aktuellen Stage
         LobbyView lobbyView = new LobbyView(currentStage, spieler, lobbyController);
         System.out.println("LobbyView erstellt");
-
-        // Fenster nicht schliessen
-        // view.close();  ← löschen
 
         System.out.println("=== openLobby() ENDE ===");
     }

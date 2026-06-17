@@ -66,6 +66,8 @@ public class LobbyController {
      *
      * @param verbindung Die HTTP-Verbindung zum Server
      * @param spieler Der eingeloggte Spieler (DTO)
+     * @param lobbyService Der LobbyService
+     * @param session Die ClientSession
      */
     public LobbyController(ClientVerbindung verbindung, SpielerDTO spieler, LobbyService lobbyService, ClientSession session) {
         this.verbindung = verbindung;
@@ -392,6 +394,7 @@ public class LobbyController {
                     raum.host().benutzername() != null &&
                     raum.host().benutzername().equals(aktuellerSpieler.benutzername());
 
+            // GEÄNDERT: spielerList hinzugefügt
             view.addRoomCard(
                     raum.name(),
                     hostName,
@@ -399,7 +402,8 @@ public class LobbyController {
                     raum.maxSpieler(),
                     status,
                     hasPassword,
-                    isHost
+                    isHost,
+                    raum.spielerList()
             );
         }
     }
@@ -578,11 +582,11 @@ public class LobbyController {
     private void loadTestData() {
         if (view == null) return;
 
-        view.addRoomCard("🍣 Sushi Masters", "Chef_Takeshi", 2, 4, "offen", false, false);
-        view.addRoomCard("🍱 Beginner's Table", "Noob_Ninja", 4, 5, "voll", false, false);
-        view.addRoomCard("🥢 Pro League", "Wasabi_King", 3, 5, "im spiel", false, false);
-        view.addRoomCard("👨‍🍳 Chef_Takeshi", "Makii_Roll", 1, 4, "offen", true, false);
-        view.addRoomCard("🍤 Tempura Palace", "TempuraMaster", 2, 3, "offen", false, false);
-        view.addRoomCard("🐟 Sashimi House", "SashimiChef", 5, 5, "voll", true, false);
+        view.addRoomCard("🍣 Sushi Masters", "Chef_Takeshi", 2, 4, "offen", false, false, null);
+        view.addRoomCard("🍱 Beginner's Table", "Noob_Ninja", 4, 5, "voll", false, false, null);
+        view.addRoomCard("🥢 Pro League", "Wasabi_King", 3, 5, "im spiel", false, false, null);
+        view.addRoomCard("👨‍🍳 Chef_Takeshi", "Makii_Roll", 1, 4, "offen", true, false, null);
+        view.addRoomCard("🍤 Tempura Palace", "TempuraMaster", 2, 3, "offen", false, false, null);
+        view.addRoomCard("🐟 Sashimi House", "SashimiChef", 5, 5, "voll", true, false, null);
     }
 }

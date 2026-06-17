@@ -31,6 +31,13 @@ public class AuthService {
     }
 
     public Spieler register(RegisterDTO spieler) throws SQLException {
+        System.out.println("=== Register ===");
+        System.out.println("Benutzername: " + spieler.benutzerName());
+        System.out.println("Vorname: " + spieler.vorName());
+        System.out.println("Nachname: " + spieler.nachName());
+        System.out.println("Email: " + spieler.email());
+        System.out.println("Avatar: " + spieler.avatarPath());
+
         Spieler spieler1 = Spieler.fromDto(spieler);
         repository.save(spieler1);
         return spieler1;
@@ -50,8 +57,21 @@ public class AuthService {
         repository.save(spieler);
     }
 
+    /**
+     * Wandelt eine Map in ein RegisterDTO um.
+     *
+     * @param map Die Map mit den Registrierungsdaten
+     * @return RegisterDTO mit allen Feldern (avatarPath = null)
+     */
     public RegisterDTO toDto(Map<String,String> map){
-        return new RegisterDTO(map.get("vorName"), map.get("nachName"), map.get("email"), map.get("benutzername"), map.get("passwort"));
+        return new RegisterDTO(
+                map.get("vorName"),
+                map.get("nachName"),
+                map.get("email"),
+                map.get("benutzername"),
+                map.get("passwort"),
+                null  // NEU: avatarPath (wird nicht aus der Map gelesen)
+        );
     }
 
     /**

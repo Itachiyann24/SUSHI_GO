@@ -57,6 +57,12 @@ public class LobbyView {
     /** Label zur Anzeige des Spielernamens im Header */
     private Label spielerLabel;
 
+    /** Avatar-ImageView im Header (für Aktualisierung) */
+    private ImageView headerAvatarImageView;
+
+    /** PlayerBox im Header (für Aktualisierung) */
+    private HBox playerBox;
+
     /**
      * Konstruktor für die LobbyView.
      *
@@ -84,6 +90,7 @@ public class LobbyView {
 
         // Kopfbereich (Header)
         HBox header = createHeader();
+        header.getStyleClass().add("header");
         mainLayout.setTop(header);
 
         // Geteilter Bereich (SplitPane) für linke und rechte Spalte
@@ -132,6 +139,63 @@ public class LobbyView {
     }
 
     /**
+     * Lädt ein Avatar-Bild für einen Spieler.
+     *
+     * @param avatarPath Der Pfad zum Avatar
+     * @return ImageView oder null bei Fehler
+     */
+    private ImageView loadAvatar(String avatarPath) {
+        if (avatarPath == null || avatarPath.isEmpty()) {
+            return null;
+        }
+        try {
+            var url = getClass().getResourceAsStream(avatarPath);
+            if (url == null) {
+                return null;
+            }
+            Image image = new Image(url);
+            ImageView imageView = new ImageView(image);
+            imageView.setFitWidth(20);
+            imageView.setFitHeight(20);
+            imageView.setPreserveRatio(true);
+            return imageView;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /**
+     * Lädt den Avatar des aktuellen Spielers.
+     *
+     * @return ImageView mit dem Avatar oder null
+     */
+    private ImageView loadPlayerAvatar() {
+        if (aktuellerSpieler == null) return null;
+
+        String avatarPath = aktuellerSpieler.avatarPath();
+        if (avatarPath == null || avatarPath.isEmpty()) {
+            return null;
+        }
+
+        try {
+            var url = getClass().getResourceAsStream(avatarPath);
+            if (url == null) {
+                System.err.println("Avatar nicht gefunden: " + avatarPath);
+                return null;
+            }
+            Image image = new Image(url);
+            ImageView imageView = new ImageView(image);
+            imageView.setFitWidth(24);
+            imageView.setFitHeight(24);
+            imageView.setPreserveRatio(true);
+            return imageView;
+        } catch (Exception e) {
+            System.err.println("Fehler beim Laden des Avatars: " + e.getMessage());
+            return null;
+        }
+    }
+
+    /**
      * Erstellt den Kopfbereich (Header) der Lobby.
      * Enthält Zurück-Button, Titel, Spielerinfo und Abmelde-Button.
      *
@@ -163,13 +227,24 @@ public class LobbyView {
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
-        // Spieler-Anzeige mit Avatar
-        HBox playerBox = new HBox(10);
+        // Spieler-Anzeige mit Avatar (lädt den gespeicherten Avatar des Spielers)
+        playerBox = new HBox(10);
         playerBox.setAlignment(Pos.CENTER);
+        playerBox.getStyleClass().add("player-box");
         playerBox.setStyle("-fx-background-color: white; -fx-padding: 5 15; -fx-background-radius: 20;");
 
-        ImageView avatarIcon = loadIcon("/images/Avatars/a1.png", 24, 24);
-        if (avatarIcon != null) playerBox.getChildren().add(avatarIcon);
+        // Avatar des Spielers laden und speichern
+        headerAvatarImageView = loadPlayerAvatar();
+        if (headerAvatarImageView != null) {
+            playerBox.getChildren().add(headerAvatarImageView);
+        } else {
+            // Fallback: Standard-Avatar
+            ImageView defaultAvatar = loadIcon("/images/Avatars/a1.png", 24, 24);
+            if (defaultAvatar != null) {
+                headerAvatarImageView = defaultAvatar;
+                playerBox.getChildren().add(headerAvatarImageView);
+            }
+        }
 
         spielerLabel = new Label(aktuellerSpieler != null ? aktuellerSpieler.benutzername() : "Gast");
         spielerLabel.setStyle("-fx-text-fill: #4A4A4A; -fx-font-size: 14px;");
@@ -296,6 +371,32 @@ public class LobbyView {
     // ========== ÖFFENTLICHE METHODEN (aufgerufen vom Controller) ==========
 
     /**
+     * NEU: Aktualisiert den Avatar des Spielers im Header.
+     *
+     * @param avatarPath Der neue Avatar-Pfad
+     */
+    public void updatePlayerAvatar(String avatarPath) {
+        Platform.runLater(() -> {
+            if (headerAvatarImageView != null && playerBox != null) {
+                // Avatar neu laden
+                ImageView newAvatar = loadAvatar(avatarPath);
+                if (newAvatar != null) {
+                    newAvatar.setFitWidth(24);
+                    newAvatar.setFitHeight(24);
+                    newAvatar.setPreserveRatio(true);
+
+                    // Avatar im playerBox ersetzen
+                    int index = playerBox.getChildren().indexOf(headerAvatarImageView);
+                    if (index != -1) {
+                        playerBox.getChildren().set(index, newAvatar);
+                        headerAvatarImageView = newAvatar;
+                    }
+                }
+            }
+        });
+    }
+
+    /**
      * GEÄNDERT: Fügt eine neue Raum-Karte zur Liste der verfügbaren Räume hinzu.
      *
      * @param roomName Name des Raums
@@ -304,10 +405,12 @@ public class LobbyView {
      * @param maxPlayers Maximale Anzahl der Spieler (2-5)
      * @param status Status des Raums (offen, voll, im spiel)
      * @param hasPassword Ob der Raum passwortgeschützt ist
-     * @param isHost NEU: Ob der aktuelle Spieler der Host ist (dann wird Lösch-Button angezeigt)
+     * @param isHost Ob der aktuelle Spieler der Host ist
+     * @param spielerList Liste der Spieler im Raum mit ihren Avataren
      */
     public void addRoomCard(String roomName, String host, int currentPlayers, int maxPlayers,
-                            String status, boolean hasPassword, boolean isHost) {
+                            String status, boolean hasPassword, boolean isHost,
+                            List<SpielerDTO> spielerList) {
         VBox card = new VBox(8);
         card.setPadding(new Insets(12));
         card.setStyle("-fx-background-color: white; -fx-border-color: #D2691E; -fx-border-radius: 12; -fx-background-radius: 12;");
@@ -365,7 +468,33 @@ public class LobbyView {
         }
         card.getChildren().add(statusLabel);
 
-        // NEU: Button-Container für Beitreten und Löschen
+        // Spielerliste mit Avataren anzeigen
+        if (spielerList != null && !spielerList.isEmpty()) {
+            HBox spielerBox = new HBox(5);
+            spielerBox.setAlignment(Pos.CENTER_LEFT);
+            spielerBox.setPadding(new Insets(5, 0, 5, 0));
+
+            Label spielerLabel = new Label("👥 ");
+            spielerLabel.setStyle("-fx-font-size: 11px; -fx-text-fill: #4A4A4A;");
+            spielerBox.getChildren().add(spielerLabel);
+
+            for (SpielerDTO spieler : spielerList) {
+                // Avatar laden
+                ImageView avatar = loadAvatar(spieler.avatarPath());
+                if (avatar != null) {
+                    avatar.setFitWidth(16);
+                    avatar.setFitHeight(16);
+                    spielerBox.getChildren().add(avatar);
+                } else {
+                    Label defaultIcon = new Label("👤");
+                    defaultIcon.setStyle("-fx-font-size: 12px;");
+                    spielerBox.getChildren().add(defaultIcon);
+                }
+            }
+            card.getChildren().add(spielerBox);
+        }
+
+        // Button-Container für Beitreten und Löschen
         HBox buttonBox = new HBox(10);
         buttonBox.setAlignment(Pos.CENTER);
 
@@ -381,7 +510,7 @@ public class LobbyView {
         }
         buttonBox.getChildren().add(joinBtn);
 
-        // NEU: Löschen-Button (nur für Host bei offenen Räumen)
+        // Löschen-Button (nur für Host bei offenen Räumen)
         if (isHost && ("offen".equalsIgnoreCase(status))) {
             Button deleteBtn = new Button("Löschen");
             deleteBtn.setStyle("-fx-background-color: #FF6B6B; -fx-text-fill: white; -fx-background-radius: 20; -fx-cursor: hand;");
