@@ -17,7 +17,6 @@ public class ClientMain extends Application {
     private LobbyService lobbyService;
 
     public static void main(String[] args) {
-        // Force l'initialisation de JavaFX
         System.setProperty("javafx.platform", "desktop");
         launch(args);
     }
@@ -30,14 +29,13 @@ public class ClientMain extends Application {
             view = new VorraumView(primaryStage);
             VorraumController controller = new VorraumController(view, verbindung, lobbyService, eventBus);
 
-            // Afficher la fenêtre
+
             view.show();
 
-            // Mettre la fenêtre au premier plan
             primaryStage.toFront();
             primaryStage.requestFocus();
 
-            System.out.println("Fenêtre affichée avec succès!");
+            System.out.println("View erfolgreich geöffnet");
 
         } catch (Exception e) {
             System.err.println("Fehler beim Start: " + e.getMessage());
