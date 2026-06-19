@@ -1,4 +1,4 @@
-package org.sushi.server.model;
+package org.sushi.shared.model;
 
 import org.sushi.shared.model.Spieler;
 
@@ -19,6 +19,7 @@ public class SpielSession {
     private final String raumName;
     private final Map<String, Spieler> spieler;
     private final Map<Integer, Map<String, String>> gewaehlteKarten;
+    private Map<String, String> kartenFuerEnthuellung;  // NEU
     private int aktuelleRunde;
     private int aktuellerZug;
     private String spielStatus;
@@ -34,6 +35,7 @@ public class SpielSession {
         this.raumName = raumName;
         this.spieler = new ConcurrentHashMap<>();
         this.gewaehlteKarten = new ConcurrentHashMap<>();
+        this.kartenFuerEnthuellung = new HashMap<>();
         this.aktuelleRunde = 1;
         this.aktuellerZug = 1;
         this.spielStatus = "WAITING";
@@ -66,7 +68,7 @@ public class SpielSession {
      *
      * @param spielerId  Die ID des Spielers
      * @param kartenName Der Name der gewählten Karte
-     * @param zug        Der Zugnummer
+     * @param zug        Die Zugnummer
      */
     public void karteWaehlen(String spielerId, String kartenName, int zug) {
         if (!gewaehlteKarten.containsKey(zug)) {
@@ -119,6 +121,57 @@ public class SpielSession {
         return result;
     }
 
+    // ========== NEUE METHODEN FÜR SYNCHRONISATION ==========
+
+    /**
+     * Setzt die Auswahl für den aktuellen Zug zurück (für neuen Durchgang).
+     */
+    public void resetChoicesForCurrentTurn() {
+        gewaehlteKarten.put(aktuellerZug, new ConcurrentHashMap<>());
+        System.out.println("Auswahl für Zug " + aktuellerZug + " zurückgesetzt");
+    }
+
+    /**
+     * Gibt die Anzahl der Spieler zurück, die bereits gewählt haben.
+     *
+     * @param zug Die Zugnummer
+     * @return Anzahl der Spieler die gewählt haben
+     */
+    public int getAnzahlGewaehlt(int zug) {
+        if (!gewaehlteKarten.containsKey(zug)) {
+            return 0;
+        }
+        return gewaehlteKarten.get(zug).size();
+    }
+
+    /**
+     * Setzt die Karten für die Enthüllung.
+     *
+     * @param karten Map von Spielername zu Kartenname
+     */
+    public void setGewaehlteKartenFuerEnthuellung(Map<String, String> karten) {
+        this.kartenFuerEnthuellung = new HashMap<>(karten);
+        System.out.println("Karten für Enthüllung gespeichert: " + karten);
+    }
+
+    /**
+     * Gibt die Karten für die Enthüllung zurück.
+     *
+     * @return Map von Spielername zu Kartenname
+     */
+    public Map<String, String> getGewaehlteKartenFuerEnthuellung() {
+        return kartenFuerEnthuellung != null ? new HashMap<>(kartenFuerEnthuellung) : Map.of();
+    }
+
+    /**
+     * Löscht die Karten für die Enthüllung (nach der Anzeige).
+     */
+    public void clearEnthuellung() {
+        kartenFuerEnthuellung = new HashMap<>();
+    }
+
+    // ========== EXISTIERENDE METHODEN ==========
+
     /**
      * Geht zum nächsten Zug über.
      */
@@ -134,6 +187,7 @@ public class SpielSession {
         aktuelleRunde++;
         aktuellerZug = 1;
         gewaehlteKarten.clear();
+        kartenFuerEnthuellung = new HashMap<>();
         System.out.println("Nächste Runde: " + aktuelleRunde);
     }
 
@@ -143,6 +197,7 @@ public class SpielSession {
     public void reset() {
         aktuellerZug = 1;
         gewaehlteKarten.clear();
+        kartenFuerEnthuellung = new HashMap<>();
         System.out.println("Session wurde zurückgesetzt");
     }
 

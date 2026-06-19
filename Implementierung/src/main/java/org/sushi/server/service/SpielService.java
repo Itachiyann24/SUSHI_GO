@@ -1,7 +1,6 @@
 package org.sushi.server.service;
-
-import org.sushi.server.model.SpielSession;
 import org.sushi.shared.model.Spiel;
+import org.sushi.shared.model.SpielSession;
 import org.sushi.shared.model.Spieler;
 import org.sushi.shared.model.Spielraum;
 
@@ -118,7 +117,7 @@ public class SpielService {
 
     /**
      * Holt die Spielsession für einen Raum.
-     *a
+     *
      * @param raumId Die Raum-ID
      * @return Die Spielsession oder null
      */
@@ -221,6 +220,91 @@ public class SpielService {
         SpielSession session = getSessionByName(raumName);
         if (session == null) return Map.of();
         return session.getAktuelleKartenMitNamen();
+    }
+
+    // ========== NEUE SYNCHRONISATIONS-METHODEN ==========
+
+    /**
+     * Prüft ob alle Spieler ihre Karte gewählt haben.
+     * Wenn ja, werden die Karten enthüllt und der nächste Zug vorbereitet.
+     *
+     * @param raumName Der Raumname
+     * @return true wenn alle gewählt haben und enthüllt wurde
+     */
+    public boolean synchronisiereZug(String raumName) {
+        SpielSession session = getSessionByName(raumName);
+        if (session == null) {
+            System.err.println("Session nicht gefunden für Raum: " + raumName);
+            return false;
+        }
+
+        int aktuellerZug = session.getAktuellerZug();
+        int spielerAnzahl = session.getSpielerAnzahl();
+        int gewaehlt = session.getAnzahlGewaehlt(aktuellerZug);
+
+        System.out.println("Zug " + aktuellerZug + ": " + gewaehlt + "/" + spielerAnzahl + " Spieler haben gewählt");
+
+        // Prüfen ob alle Spieler gewählt haben
+        if (gewaehlt >= spielerAnzahl) {
+            System.out.println("Alle Spieler haben gewählt! Enthülle Karten...");
+
+            // Karten für Enthüllung speichern
+            Map<String, String> karten = session.getAktuelleKartenMitNamen();
+            session.setGewaehlteKartenFuerEnthuellung(karten);
+
+            // Zum nächsten Zug wechseln
+            session.naechsterZug();
+
+            // Neue Auswahl für den nächsten Zug vorbereiten
+            session.resetChoicesForCurrentTurn();
+
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * Holt die Karten für die Enthüllung.
+     *
+     * @param raumName Der Raumname
+     * @return Map von Spielername zu Kartenname (für Enthüllung)
+     */
+    public Map<String, String> getKartenFuerEnthuellung(String raumName) {
+        SpielSession session = getSessionByName(raumName);
+        if (session == null) return Map.of();
+        return session.getGewaehlteKartenFuerEnthuellung();
+    }
+
+    /**
+     * Prüft ob das Spiel beendet ist (alle Züge gespielt).
+     *
+     * @param raumName Der Raumname
+     * @param kartenProSpieler Anzahl der Karten pro Spieler
+     * @return true wenn das Spiel beendet ist
+     */
+    public boolean istSpielBeendet(String raumName, int kartenProSpieler) {
+        SpielSession session = getSessionByName(raumName);
+        if (session == null) return true;
+
+        // Wenn der aktuelle Zug größer als die Anzahl der Karten ist
+        return session.getAktuellerZug() > kartenProSpieler;
+    }
+
+    /**
+     * Gibt die Anzahl der Karten pro Spieler zurück.
+     *
+     * @param spielerAnzahl Anzahl der Spieler
+     * @return Anzahl der Karten pro Spieler
+     */
+    public int getKartenAnzahlProSpieler(int spielerAnzahl) {
+        switch (spielerAnzahl) {
+            case 2: return 10;
+            case 3: return 9;
+            case 4: return 8;
+            case 5: return 7;
+            default: return 8;
+        }
     }
 
     /**

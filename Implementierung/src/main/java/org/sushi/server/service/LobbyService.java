@@ -1,7 +1,7 @@
 package org.sushi.server.service;
 
 import org.sushi.server.exeption.RoomException;
-import org.sushi.server.model.SpielSession;
+import  org.sushi.shared.model.SpielSession;
 import org.sushi.server.repository.SpielerRaumRepository;
 import org.sushi.server.repository.SpielerRepository;
 import org.sushi.server.repository.SpielraumRepository;
