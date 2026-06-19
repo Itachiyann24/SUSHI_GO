@@ -1,6 +1,9 @@
 package org.sushi.client.controller;
 
 import javafx.application.Platform;
+import javafx.stage.Stage;
+import org.sushi.client.event.ClientEventBus;
+import org.sushi.client.event.GameStartedEvent;
 import org.sushi.client.gui.SpielView;
 import org.sushi.client.gui.WarteraumView;
 import org.sushi.client.network.ClientVerbindung;
@@ -31,6 +34,7 @@ public class WarteraumController {
     private volatile boolean running = true;
     private final ClientSession session;
     private final LobbyService lobbyService;
+    private final ClientEventBus eventBus;
 
     /**
      * Konstruktor für den WarteraumController.
@@ -43,14 +47,40 @@ public class WarteraumController {
      * @param session Die Client-Session
      */
     public WarteraumController(ClientVerbindung verbindung, SpielerDTO spieler, String raumName,
-                               boolean isHost, LobbyService lobbyService, ClientSession session) {
+                               boolean isHost, LobbyService lobbyService, ClientSession session, ClientEventBus eventBus) {
         this.verbindung = verbindung;
         this.aktuellerSpieler = spieler;
         this.raumName = raumName;
         this.isHost = isHost;
         this.lobbyService = lobbyService;
         this.session = session;
+        this.eventBus = eventBus;
+
+        subscribeToGameStart();
     }
+
+    private void subscribeToGameStart() {
+        eventBus.subscribe(GameStartedEvent.class, event -> {
+            if (!aktuellerSpieler.benutzername().equals(event.getHost())) {
+                Platform.runLater(() -> openGame(event.getRaumName()));
+            }
+        });
+    }
+
+    private void openGame(String raumName) {
+        SpielView spielView = new SpielView(
+                new Stage(),
+                verbindung,
+                session,
+                aktuellerSpieler,
+                raumName
+        );
+
+        spielView.show();
+        view.close();
+    }
+
+
 
     /**
      * Setzt die View-Referenz für diesen Controller.
@@ -230,6 +260,8 @@ public class WarteraumController {
                     if (view != null) {
                         view.showInfo("Spiel wird gestartet!");
 
+                        eventBus.publish(new GameStartedEvent(raumName, session.getBenutzername()));
+
                         // Spielansicht öffnen
                         SpielView spielView = new SpielView(
                                 new javafx.stage.Stage(),
@@ -263,7 +295,7 @@ public class WarteraumController {
                 view.close();
 
                 // Lobby wieder öffnen
-                LobbyController lobbyController = new LobbyController(verbindung, aktuellerSpieler, lobbyService, session);
+                LobbyController lobbyController = new LobbyController(verbindung, aktuellerSpieler, lobbyService, session, eventBus);
                 javafx.stage.Stage lobbyStage = new javafx.stage.Stage();
                 org.sushi.client.gui.LobbyView lobbyView = new org.sushi.client.gui.LobbyView(lobbyStage, aktuellerSpieler, lobbyController);
                 lobbyController.loadRoomsFromServer();

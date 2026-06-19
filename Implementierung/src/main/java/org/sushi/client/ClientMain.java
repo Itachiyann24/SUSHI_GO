@@ -1,6 +1,7 @@
 package org.sushi.client;
 
 import org.sushi.client.controller.VorraumController;
+import org.sushi.client.event.ClientEventBus;
 import org.sushi.client.gui.VorraumView;
 import org.sushi.client.network.ClientVerbindung;
 
@@ -25,8 +26,9 @@ public class ClientMain extends Application {
     public void start(Stage primaryStage) {
         try {
             verbindung = new ClientVerbindung();
+            ClientEventBus eventBus = new ClientEventBus();
             view = new VorraumView(primaryStage);
-            VorraumController controller = new VorraumController(view, verbindung, lobbyService);
+            VorraumController controller = new VorraumController(view, verbindung, lobbyService, eventBus);
 
             // Afficher la fenêtre
             view.show();

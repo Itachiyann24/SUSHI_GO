@@ -3,6 +3,7 @@ package org.sushi;
 import javafx.application.Application;
 import javafx.stage.Stage;
 import org.sushi.client.controller.LobbyController;
+import org.sushi.client.event.ClientEventBus;
 import org.sushi.client.gui.LobbyView;
 import org.sushi.client.network.ClientVerbindung;
 import org.sushi.client.session.ClientSession;
@@ -30,12 +31,14 @@ public class LobbyTest extends Application {
 
         ClientVerbindung verbindung = new ClientVerbindung();
 
+        ClientEventBus eventBus  =  new ClientEventBus();
+
         // NEU: LobbyService und Session für den Test erstellen
         LobbyService lobbyService = null;  // Im Test reicht null, da kein Server benötigt wird
         ClientSession session = new ClientSession(testSpieler.benutzername());
 
         // GEÄNDERT: Konstruktor mit 4 Parametern
-        LobbyController controller = new LobbyController(verbindung, testSpieler, lobbyService, session);
+        LobbyController controller = new LobbyController(verbindung, testSpieler, lobbyService, session,  eventBus);
         LobbyView lobbyView = new LobbyView(primaryStage, testSpieler, controller);
     }
 }

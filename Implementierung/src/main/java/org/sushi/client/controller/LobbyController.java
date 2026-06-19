@@ -6,6 +6,7 @@ import javafx.scene.control.*;
 import javafx.scene.layout.GridPane;
 import javafx.stage.Stage;
 import org.h2.engine.Session;
+import org.sushi.client.event.ClientEventBus;
 import org.sushi.client.gui.LobbyView;
 import org.sushi.client.gui.WarteraumView;
 import org.sushi.client.network.ClientVerbindung;
@@ -61,6 +62,8 @@ public class LobbyController {
     /** Ein Objekt Session wird übergeben */
     private final ClientSession session;
 
+    private final ClientEventBus eventBus;
+
     /**
      * Konstruktor für den LobbyController.
      *
@@ -69,11 +72,12 @@ public class LobbyController {
      * @param lobbyService Der LobbyService
      * @param session Die ClientSession
      */
-    public LobbyController(ClientVerbindung verbindung, SpielerDTO spieler, LobbyService lobbyService, ClientSession session) {
+    public LobbyController(ClientVerbindung verbindung, SpielerDTO spieler, LobbyService lobbyService, ClientSession session, ClientEventBus eventBus) {
         this.verbindung = verbindung;
         this.aktuellerSpieler = spieler;
         this.lobbyService = lobbyService;
         this.session = session;
+        this.eventBus = eventBus;
     }
 
     /**
@@ -459,7 +463,7 @@ public class LobbyController {
                     // Warteraum öffnen
                     WarteraumController warteraumController = null;
                     warteraumController = new WarteraumController(
-                            verbindung, aktuellerSpieler, raumName, isHost, lobbyService , session
+                            verbindung, aktuellerSpieler, raumName, isHost, lobbyService , session, eventBus
                     );
                     Stage warteraumStage = new Stage();
                     WarteraumView warteraumView = new WarteraumView(warteraumStage, warteraumController);
