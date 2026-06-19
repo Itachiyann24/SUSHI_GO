@@ -103,31 +103,9 @@ public class SpielView {
         mainLayout.setRight(rightPanel);
 
         Scene scene = new Scene(mainLayout, 1200, 800);
-
-        // TEMPORAIRE: Test-Karten anzeigen (nur für Testzwecke)
-        Platform.runLater(() -> {
-            addTestCards();
-        });
-
         stage.setScene(scene);
         stage.setTitle("Sushi Go! - Spiel");
-    }
 
-    /**
-     * Fügt Testkarten zur Hand hinzu (nur für visuellen Test)
-     */
-    private void addTestCards() {
-        addCardToHand("Maki (1)", "maki", 0, () -> System.out.println("Maki gewählt"));
-        addCardToHand("Maki (2)", "maki", 0, () -> System.out.println("Maki gewählt"));
-        addCardToHand("Tempura", "tempura", 0, () -> System.out.println("Tempura gewählt"));
-        addCardToHand("Sashimi", "sashimi", 0, () -> System.out.println("Sashimi gewählt"));
-        addCardToHand("Wasabi", "wasabi", 0, () -> System.out.println("Wasabi gewählt"));
-        addCardToHand("Nigiri (Lachs)", "nigiri", 2, () -> System.out.println("Lachs gewählt"));
-        addCardToHand("Nigiri (Thunfisch)", "nigiri", 3, () -> System.out.println("Thunfisch gewählt"));
-        addCardToHand("Nigiri (Ei)", "nigiri", 1, () -> System.out.println("Ei gewählt"));
-        addCardToHand("Pudding", "pudding", 0, () -> System.out.println("Pudding gewählt"));
-        addCardToHand("Stäbchen", "staebchen", 0, () -> System.out.println("Stäbchen gewählt"));
-        addCardToHand("Teigtasche", "teigtasche", 0, () -> System.out.println("Teigtasche gewählt"));
     }
 
     /**

@@ -118,7 +118,7 @@ public class SpielService {
 
     /**
      * Holt die Spielsession für einen Raum.
-     *
+     *a
      * @param raumId Die Raum-ID
      * @return Die Spielsession oder null
      */
