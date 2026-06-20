@@ -3,10 +3,6 @@ package org.sushi.server.network;
 import com.sun.net.httpserver.HttpServer;
 import org.sushi.server.controller.AuthController;
 import org.sushi.server.controller.ChatController;
-import org.sushi.server.controller.SpielController;  // NEU
-import org.sushi.server.network.BestSpielerHandler;
-import org.sushi.server.network.RoomHandler;
-import org.sushi.server.network.SpielHandler;  // NEU
 import org.sushi.server.network.authentification.ActivateAccountHandler;
 import org.sushi.server.network.authentification.LoginHandler;
 import org.sushi.server.network.authentification.RegisterHandler;
