@@ -331,6 +331,8 @@ public class LobbyService {
 
         // 3. Prüfen ob genug Spieler im Raum sind (mindestens 2)
         List<Spieler> spielerImRaum = getMemberOfTheRoom(raum.getRaumId());
+        // Status auf LAUFEND setzen
+        spielraumRepository.setStatusOfLaufend(raum.getRaumId());
         if (spielerImRaum.size() < 2) {
             throw new IllegalArgumentException("Nicht genug Spieler! Mindestens 2 Spieler benötigt.");
         }

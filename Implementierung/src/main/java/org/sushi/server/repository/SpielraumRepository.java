@@ -170,4 +170,16 @@ public class SpielraumRepository {
 
         stmt.executeUpdate();
     }
+
+    public void setStatusOfLaufend(String raumId) throws SQLException {
+        PreparedStatement stmt = connection.prepareStatement(
+                """
+                UPDATE Spielraum
+                SET Status = "LAUFEND"
+                WHERE raumId = ? 
+                """
+        );
+
+        stmt.setString(1,raumId);
+    }
 }
