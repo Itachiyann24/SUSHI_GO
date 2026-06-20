@@ -274,7 +274,7 @@ public class VorraumController {
 
         ClientSession session = new ClientSession(spieler.benutzername());
         LobbyController lobbyController =
-                new LobbyController(verbindung, spieler, lobbyService, session, eventBus);
+                new LobbyController(verbindung, spieler, lobbyService, session);
         System.out.println("LobbyController erstellt");
 
         // LobbyView ersetzt den Inhalt der aktuellen Stage

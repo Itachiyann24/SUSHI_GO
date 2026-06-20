@@ -10,7 +10,7 @@ import org.sushi.util.Json;
 import java.util.Map;
 
 /**
- * Controller für Spiel-bezogene HTTP-Anfragen.
+ * Controller für Spiel-bezogene HTTP-Anfragen (Server).
  *
  * @author SEP Gruppe 06
  * @version 1.0
@@ -19,23 +19,18 @@ public class SpielController {
 
     private final SpielService spielService;
 
-    /**
-     * Konstruktor mit SpielService.
-     *
-     * @param spielService Der SpielService
-     */
     public SpielController(SpielService spielService) {
         this.spielService = spielService;
     }
 
     /**
      * Verarbeitet die Kartenwahl eines Spielers.
-     *
-     * @param requestBody JSON mit der Kartenwahl
-     * @return JSON-Antwort
      */
     public String waehleKarte(String requestBody) {
         try {
+            System.out.println("=== waehleKarte ===");
+            System.out.println("Request: " + requestBody);
+
             KartenWahlDTO dto = Json.fromJson(requestBody, KartenWahlDTO.class);
 
             if (dto == null || dto.spielerName() == null || dto.kartenName() == null) {
@@ -57,18 +52,20 @@ public class SpielController {
             }
 
         } catch (Exception e) {
+            System.err.println("Fehler in waehleKarte: " + e.getMessage());
+            e.printStackTrace();
             return Json.toJson(new ErrorResponse("Fehler: " + e.getMessage()));
         }
     }
 
     /**
      * Gibt den aktuellen Spielstatus zurück.
-     *
-     * @param raumName Der Raumname
-     * @return JSON mit dem Spielstatus
      */
     public String getSpielStatus(String raumName) {
         try {
+            System.out.println("=== getSpielStatus ===");
+            System.out.println("RaumName: " + raumName);
+
             if (raumName == null || raumName.isEmpty()) {
                 return Json.toJson(new ErrorResponse("Raumname fehlt"));
             }
@@ -91,9 +88,13 @@ public class SpielController {
                     null
             );
 
-            return Json.toJson(dto);
+            String jsonResponse = Json.toJson(dto);
+            System.out.println("Antwort: " + jsonResponse);
+            return jsonResponse;
 
         } catch (Exception e) {
+            System.err.println("Fehler in getSpielStatus: " + e.getMessage());
+            e.printStackTrace();
             return Json.toJson(new ErrorResponse("Fehler: " + e.getMessage()));
         }
     }
