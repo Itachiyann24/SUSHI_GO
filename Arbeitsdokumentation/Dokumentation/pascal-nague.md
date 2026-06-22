@@ -64,7 +64,51 @@ GRUND: Verteilung unter 5 Personen, aber wir sind nun nur  zu vier.
 
 + letztendlich wurde die Aufgaben unter den Gruppenmitglieder verteilt.
 
-
-
-
 + Abheben mit der Arbeit (Blattbearbeitung) ...
+
++ 21/05/2026	Start der Bearbeitung von Blatt 3
+
++ 21/05/2026	Durchlesen und Verstehen des Aufgabenblatts 3
+
++ 22/05/2026	Schwierigkeit: Springboot darf nicht verwendet werden → Erschwert die Implementierung erheblich
+
++ 22/05/2026	Diskussion der Alternativen (Pure Java mit JavaFX, eigenes HTTP-Server-Modul)
+
++ 23/05/2026	Aufgabenverteilung innerhalb der Gruppe (siehe unten)
+
++ 24/05/2026	Beginn der Implementierung meiner Komponente: Login/Registrierung (Client-seitig)
+
+#### Meine Aufgabe
+
+|Komponente 	Beschreibung |
+|--------------|
+|VorraumView.java	GUI für Login/Registrierungs-Bildschirm (JavaFX, Design System)|
+|VorraumController.java	Steuerungslogik für Login/Registrierung (HTTP-Requests an Server)|
+|PasswortVergessenView.java	GUI für Passwort-Zurücksetzung (E-Mail-Eingabe)|
+|PasswortVergessenController.java	Steuerungslogik für Passwort-Zurücksetzung|
+|ClientMain.java	Startklasse für den JavaFX-Client|
+
+
+#### Design System (Login-Screen)
+
+|Element	Farbe/Style|
+|--------------|
+|Hauptfarbe	#FFF8E7 (Creme/Reis)|
+|Akzentfarbe	#FF6B6B (Korallenrot)|
+|Button "Anmelden"	Rot (#FF6B6B), abgerundet, mit Schatten|
+|Button "Registrieren"	Transparent, Text in Turquoise (#4ECDC4)|
+|Link "Passwort vergessen?"	Grau (#9B9B9B), Hover Rot (#FF6B6B)|
+|Eingabefelder	Hintergrund #FFF8E7, Rand #FFE4B5, abgerundet|
+|Icons	Emojis: 👤 (User), 🔒 (Passwort), 📧 (E-Mail)|
+
+#### Technische Umsetzung
+
+|Technologie	Verwendung|
+|------------|
+|Java 21	Programmiersprache|
+|JavaFX	GUI-Framework (laut Lastenheft /LB40)|
+|Maven	Build-Management|
+|Gson	JSON-Serialisierung (HTTP-Kommunikation)|
+|HTTP Client	Eigenimplementierung für Server-Kommunikation (laut /NF150)|
+
+
