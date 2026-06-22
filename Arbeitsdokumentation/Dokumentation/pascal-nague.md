@@ -80,35 +80,35 @@ GRUND: Verteilung unter 5 Personen, aber wir sind nun nur  zu vier.
 
 #### Meine Aufgabe
 
-|Komponente |	Beschreibung |
-|-------|-------|
-|VorraumView.java|	GUI für Login/Registrierungs-Bildschirm (JavaFX, Design System)|
-|VorraumController.java|	Steuerungslogik für Login/Registrierung (HTTP-Requests an Server)|
-|PasswortVergessenView.java|	GUI für Passwort-Zurücksetzung (E-Mail-Eingabe)|
-|PasswortVergessenController.java|	Steuerungslogik für Passwort-Zurücksetzung|
-|ClientMain.java|	Startklasse für den JavaFX-Client|
+|Komponente                      |	Beschreibung                                                         |
+|--------------------------------|----------------------------------------------------------------------|
+|VorraumView.java                |	GUI für Login/Registrierungs-Bildschirm (JavaFX, Design System)      |
+|VorraumController.java          |	Steuerungslogik für Login/Registrierung (HTTP-Requests an Server)    |
+|PasswortVergessenView.java      |	GUI für Passwort-Zurücksetzung (E-Mail-Eingabe)                      |
+|PasswortVergessenController.java|	Steuerungslogik für Passwort-Zurücksetzung                           |
+|ClientMain.java                 |	Startklasse für den JavaFX-Client                                    |
 
 
 #### Design System (Login-Screen)
 
-|Element  |	Farbe/Style|
-|-------|-------|
-|Hauptfarbe|	#FFF8E7 (Creme/Reis)|
-|Akzentfarbe|	#FF6B6B (Korallenrot)|
-|Button "Anmelden"|	Rot (#FF6B6B), abgerundet, mit Schatten|
-|Button "Registrieren"|	Transparent, Text in Turquoise (#4ECDC4)|
-|Link "Passwort vergessen?"|	Grau (#9B9B9B), Hover Rot (#FF6B6B)|
-|Eingabefelder|	Hintergrund #FFF8E7, Rand #FFE4B5, abgerundet|
-|Icons|	Emojis: 👤 (User), 🔒 (Passwort), 📧 (E-Mail)|
+|Element                   |	Farbe/Style                                  |
+|--------------------------|-----------------------------------------------|
+|Hauptfarbe                |	#FFF8E7 (Creme/Reis)                         |
+|Akzentfarbe               |	#FF6B6B (Korallenrot)                        |
+|Button "Anmelden"         |	Rot (#FF6B6B), abgerundet, mit Schatten      |
+|Button "Registrieren"     |	Transparent, Text in Turquoise (#4ECDC4)     |
+|Link "Passwort vergessen?"|	Grau (#9B9B9B), Hover Rot (#FF6B6B)          |
+|Eingabefelder             |	Hintergrund #FFF8E7, Rand #FFE4B5, abgerundet|
+|Icons                     |	Emojis: 👤 (User), 🔒 (Passwort), 📧 (E-Mail)|
 
 #### Technische Umsetzung
 
-|Technologie |	Verwendung|
-|------|------|
-|Java 21|	Programmiersprache|
-|JavaFX|	GUI-Framework (laut Lastenheft /LB40)|
-|Maven|	Build-Management|
-|Gson|	JSON-Serialisierung (HTTP-Kommunikation)|
-|HTTP Client|	Eigenimplementierung für Server-Kommunikation (laut /NF150)|
+|Technologie                              |	Verwendung                 |
+|-----------------------------------------|-----------------------------|
+|Java 21                                  |	Programmiersprache         |
+|JavaFX                                   |	GUI-Framework (laut Lastenheft /LB40)|
+|Maven                                    |	Build-Management|
+|Gson                                     |	JSON-Serialisierung (HTTP-Kommunikation)|
+|HTTP Client                              |	Eigenimplementierung für Server-Kommunikation (laut /NF150)|
 
 
