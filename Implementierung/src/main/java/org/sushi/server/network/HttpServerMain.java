@@ -9,6 +9,7 @@ import org.sushi.server.network.authentification.RegisterHandler;
 import org.sushi.server.network.chat.ChatLastHandler;
 import org.sushi.server.network.chat.ChatSendHandler;
 import org.sushi.server.network.AddBotHandler;
+import org.sushi.server.network.RemoveBotHandler;
 import org.sushi.server.network.RoomHandler;
 import org.sushi.server.repository.ChatRepository;
 import org.sushi.server.repository.SpielerRepository;
@@ -62,7 +63,8 @@ public class HttpServerMain {
         // ========== HANDLER ==========
         RoomHandler roomHandler = new RoomHandler(lobbyService);
         BestSpielerHandler bestSpielerHandler = new BestSpielerHandler(lobbyService);
-        AddBotHandler addBotHandler = new AddBotHandler(lobbyService);  // NEU
+        AddBotHandler addBotHandler = new AddBotHandler(lobbyService);
+        RemoveBotHandler removeBotHandler = new RemoveBotHandler(lobbyService);  // NEU
 
         // NEUE HANDLER fuer das Spiel - jetzt mit LobbyService
         KartenWahlHandler kartenWahlHandler = new KartenWahlHandler(lobbyService);
@@ -86,7 +88,8 @@ public class HttpServerMain {
         server.createContext("/rooms/join", roomHandler);
         server.createContext("/rooms/list", roomHandler);
         server.createContext("/rooms/start", roomHandler);
-        server.createContext("/rooms/addBot", addBotHandler);  // NEU
+        server.createContext("/rooms/addBot", addBotHandler);
+        server.createContext("/rooms/removeBot", removeBotHandler);  // NEU
 
         // Spiel
         server.createContext("/spiel/waehleKarte", kartenWahlHandler);
@@ -112,7 +115,8 @@ public class HttpServerMain {
         System.out.println("  - POST /rooms/join");
         System.out.println("  - GET  /rooms/list");
         System.out.println("  - POST /rooms/start");
-        System.out.println("  - POST /rooms/addBot");      // NEU
+        System.out.println("  - POST /rooms/addBot");
+        System.out.println("  - POST /rooms/removeBot");  // NEU
         System.out.println("  - POST /spiel/waehleKarte");
         System.out.println("  - GET  /spiel/status");
         System.out.println("  - GET  /bestspieler");

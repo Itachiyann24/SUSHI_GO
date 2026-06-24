@@ -13,9 +13,10 @@ import java.util.List;
 /**
  * View für den Warteraum (Spielraum-Warteschlange).
  * Zeigt die Spieler im Raum an, bevor das Spiel startet.
+ * Ermöglicht das Hinzufügen und Entfernen von Bots.
  *
  * @author SEP Gruppe 06
- * @version 2.0
+ * @version 3.0
  */
 public class WarteraumView {
 
@@ -28,7 +29,8 @@ public class WarteraumView {
     private Button startButton;
     private Button leaveButton;
     private Button addBotButton;
-    private Button botTypButton;
+    private Button removeBotButton;
+    private ComboBox<String> botTypeCombo;
     private String selectedBotType = "Einfach";
 
     public WarteraumView(Stage stage, WarteraumController controller) {
@@ -44,7 +46,7 @@ public class WarteraumView {
         root.setPadding(new Insets(20));
 
         // ============================================================
-        // HEADER - Raum Informationen
+        // HEADER
         // ============================================================
         VBox headerBox = new VBox(5);
         headerBox.setAlignment(Pos.CENTER);
@@ -62,7 +64,7 @@ public class WarteraumView {
         root.setTop(headerBox);
 
         // ============================================================
-        // CENTER - Spielerliste mit Bot-Auswahl
+        // CENTER - SPIELERLISTE
         // ============================================================
         VBox centerBox = new VBox(15);
         centerBox.setAlignment(Pos.CENTER);
@@ -74,57 +76,81 @@ public class WarteraumView {
         spielerListView.setPrefHeight(300);
         spielerListView.setStyle("-fx-background-color: white; -fx-border-color: #FFE4B5; -fx-border-radius: 10;");
 
+        // Kontextmenü für Rechtsklick auf Bot
+        ContextMenu contextMenu = new ContextMenu();
+        MenuItem removeBotItem = new MenuItem("Bot entfernen");
+        removeBotItem.setOnAction(e -> {
+            String selected = spielerListView.getSelectionModel().getSelectedItem();
+            if (selected != null && selected.startsWith("🤖")) {
+                String botName = selected.replace("🤖 ", "");
+                controller.removeBot(botName);
+            }
+        });
+        contextMenu.getItems().add(removeBotItem);
+        spielerListView.setContextMenu(contextMenu);
+
         // ============================================================
-        // BOT-AUSWAHL (nur für Host sichtbar)
+        // BOT-STEUERUNG
         // ============================================================
         HBox botControlBox = new HBox(10);
         botControlBox.setAlignment(Pos.CENTER);
         botControlBox.setPadding(new Insets(10, 0, 10, 0));
 
-        // Label für Bot-Bereich
         Label botLabel = new Label("🤖 Bot:");
         botLabel.setStyle("-fx-font-weight: bold; -fx-text-fill: #4A4A4A;");
 
         // ComboBox für Bot-Typ
-        ComboBox<String> botTypeCombo = new ComboBox<>();
-        botTypeCombo.getItems().addAll("Einfach (zufällig)", "Komplex (strategisch)");
-        botTypeCombo.setValue("Einfach (zufällig)");
+        botTypeCombo = new ComboBox<>();
+        botTypeCombo.getItems().addAll("Einfach (zufaellig)", "Komplex (strategisch)");
+        botTypeCombo.setValue("Einfach (zufaellig)");
         botTypeCombo.setStyle("-fx-background-radius: 10; -fx-padding: 4 10;");
         botTypeCombo.setPrefWidth(180);
         botTypeCombo.setOnAction(e -> {
             String selected = botTypeCombo.getValue();
             if (selected != null) {
-                if (selected.startsWith("Einfach")) {
-                    selectedBotType = "Einfach";
-                } else {
-                    selectedBotType = "Komplex";
-                }
+                selectedBotType = selected.startsWith("Einfach") ? "Einfach" : "Komplex";
             }
         });
 
-        // Bot hinzufügen Button
-        addBotButton = new Button("+ Bot hinzufügen");
+        // Button: Bot hinzufügen
+        addBotButton = new Button("+ Bot hinzufuegen");
         addBotButton.setStyle(
             "-fx-background-color: #9B59B6; -fx-text-fill: white; " +
             "-fx-font-size: 13px; -fx-font-weight: bold; " +
             "-fx-padding: 8 16; -fx-background-radius: 20; -fx-cursor: hand;"
         );
-        addBotButton.setOnAction(e -> {
-            controller.addBot(selectedBotType);
-        });
-        addBotButton.setTooltip(new Tooltip("Fügt einen Computergegner zum Raum hinzu"));
+        addBotButton.setOnAction(e -> controller.addBot(selectedBotType));
 
-        // Bot-Info Label
+        // Button: Bot entfernen
+        removeBotButton = new Button("- Bot entfernen");
+        removeBotButton.setStyle(
+            "-fx-background-color: #E74C3C; -fx-text-fill: white; " +
+            "-fx-font-size: 13px; -fx-font-weight: bold; " +
+            "-fx-padding: 8 16; -fx-background-radius: 20; -fx-cursor: hand;"
+        );
+        removeBotButton.setOnAction(e -> {
+            String selected = spielerListView.getSelectionModel().getSelectedItem();
+            if (selected != null && selected.startsWith("🤖")) {
+                String botName = selected.replace("🤖 ", "");
+                controller.removeBot(botName);
+            } else {
+                showError("Bitte waehlen Sie einen Bot aus der Liste!");
+            }
+        });
+
+        // Info-Label
         Label botInfoLabel = new Label("(max. 5 Spieler gesamt)");
         botInfoLabel.setStyle("-fx-font-size: 11px; -fx-text-fill: #95A5A6;");
 
-        botControlBox.getChildren().addAll(botLabel, botTypeCombo, addBotButton, botInfoLabel);
+        botControlBox.getChildren().addAll(
+            botLabel, botTypeCombo, addBotButton, removeBotButton, botInfoLabel
+        );
 
         centerBox.getChildren().addAll(spielerTitelLabel, spielerListView, botControlBox);
         root.setCenter(centerBox);
 
         // ============================================================
-        // BOTTOM - Start- und Leave-Buttons
+        // BOTTOM - START & VERLASSEN
         // ============================================================
         VBox bottomBox = new VBox(15);
         bottomBox.setAlignment(Pos.CENTER);
@@ -133,7 +159,7 @@ public class WarteraumView {
         buttonBox.setAlignment(Pos.CENTER);
         buttonBox.setPadding(new Insets(10, 0, 0, 0));
 
-        // Start-Button (nur für Host aktiv)
+        // Button: Spiel starten
         startButton = new Button("▶ Spiel starten");
         startButton.setStyle(
             "-fx-background-color: #2ECC71; -fx-text-fill: white; " +
@@ -142,9 +168,8 @@ public class WarteraumView {
         );
         startButton.setDisable(true);
         startButton.setOnAction(e -> controller.startGame());
-        startButton.setTooltip(new Tooltip("Startet das Spiel (mind. 2 Spieler benötigt)"));
 
-        // Leave-Button
+        // Button: Raum verlassen
         leaveButton = new Button("🚪 Raum verlassen");
         leaveButton.setStyle(
             "-fx-background-color: #FF6B6B; -fx-text-fill: white; " +
@@ -154,23 +179,16 @@ public class WarteraumView {
         leaveButton.setOnAction(e -> controller.leaveRoom());
 
         buttonBox.getChildren().addAll(startButton, leaveButton);
-
-        // Status-Label für Bot-Informationen
-        Label statusLabel = new Label();
-        statusLabel.setId("botStatusLabel");
-        statusLabel.setStyle("-fx-font-size: 12px; -fx-text-fill: #7F8C8D;");
-        statusLabel.setText("💡 Nur der Host kann Bots hinzufügen und das Spiel starten.");
-
-        bottomBox.getChildren().addAll(buttonBox, statusLabel);
+        bottomBox.getChildren().addAll(buttonBox);
         root.setBottom(bottomBox);
 
         // ============================================================
         // SCENE
         // ============================================================
-        Scene scene = new Scene(root, 550, 600);
+        Scene scene = new Scene(root, 600, 600);
         stage.setScene(scene);
         stage.setTitle("Sushi Go! - Warteraum");
-        stage.setMinWidth(500);
+        stage.setMinWidth(550);
         stage.setMinHeight(550);
     }
 
@@ -180,10 +198,6 @@ public class WarteraumView {
 
     /**
      * Setzt die Raum-Informationen.
-     *
-     * @param raumName Der Name des Raums
-     * @param currentPlayers Aktuelle Anzahl der Spieler
-     * @param maxPlayers Maximale Anzahl der Spieler
      */
     public void setRoomInfo(String raumName, int currentPlayers, int maxPlayers) {
         raumNameLabel.setText("📍 " + raumName);
@@ -193,8 +207,6 @@ public class WarteraumView {
 
     /**
      * Setzt detaillierte Raum-Informationen.
-     *
-     * @param info Zusätzliche Informationen (z.B. Raum-ID)
      */
     public void setRoomDetailedInfo(String info) {
         roomDetailLabel.setText(info);
@@ -202,14 +214,11 @@ public class WarteraumView {
 
     /**
      * Aktualisiert die Spielerliste.
-     *
-     * @param spielerNamen Liste der Spielernamen
      */
     public void updateSpielerListe(List<String> spielerNamen) {
         spielerListView.getItems().clear();
         for (String name : spielerNamen) {
-            // Bot-Erkennung: Wenn der Name mit "Bot_" beginnt, Bot-Icon anzeigen
-            if (name.startsWith("Bot_") || name.contains("Bot")) {
+            if (name.startsWith("Bot_")) {
                 spielerListView.getItems().add("🤖 " + name);
             } else {
                 spielerListView.getItems().add("👤 " + name);
@@ -219,45 +228,40 @@ public class WarteraumView {
 
     /**
      * Aktiviert oder deaktiviert den Start-Button.
-     *
-     * @param enabled true wenn der Button aktiviert werden soll
      */
     public void setStartButtonEnabled(boolean enabled) {
         startButton.setDisable(!enabled);
     }
 
     /**
-     * Aktualisiert den Zustand des Bot-Buttons.
-     *
-     * @param currentPlayers Aktuelle Anzahl der Spieler
-     * @param maxPlayers Maximale Anzahl der Spieler
+     * Aktualisiert den Zustand der Bot-Buttons.
      */
-    public void updateBotButtonState(int currentPlayers, int maxPlayers) {
-        if (addBotButton != null) {
-            boolean kannBotHinzugefuegtWerden = currentPlayers < maxPlayers;
-            addBotButton.setDisable(!kannBotHinzugefuegtWerden);
-            if (!kannBotHinzugefuegtWerden) {
-                addBotButton.setStyle(
-                    "-fx-background-color: #95A5A6; -fx-text-fill: white; " +
-                    "-fx-font-size: 13px; -fx-font-weight: bold; " +
-                    "-fx-padding: 8 16; -fx-background-radius: 20; -fx-cursor: default;"
-                );
-                addBotButton.setTooltip(new Tooltip("Maximale Anzahl an Spielern erreicht"));
-            } else {
-                addBotButton.setStyle(
-                    "-fx-background-color: #9B59B6; -fx-text-fill: white; " +
-                    "-fx-font-size: 13px; -fx-font-weight: bold; " +
-                    "-fx-padding: 8 16; -fx-background-radius: 20; -fx-cursor: hand;"
-                );
-                addBotButton.setTooltip(new Tooltip("Fügt einen Computergegner zum Raum hinzu"));
-            }
+    private void updateBotButtonState(int currentPlayers, int maxPlayers) {
+        boolean kannBotHinzugefuegtWerden = currentPlayers < maxPlayers;
+        addBotButton.setDisable(!kannBotHinzugefuegtWerden);
+
+        if (!kannBotHinzugefuegtWerden) {
+            addBotButton.setStyle(
+                "-fx-background-color: #95A5A6; -fx-text-fill: white; " +
+                "-fx-font-size: 13px; -fx-font-weight: bold; " +
+                "-fx-padding: 8 16; -fx-background-radius: 20; -fx-cursor: default;"
+            );
+        } else {
+            addBotButton.setStyle(
+                "-fx-background-color: #9B59B6; -fx-text-fill: white; " +
+                "-fx-font-size: 13px; -fx-font-weight: bold; " +
+                "-fx-padding: 8 16; -fx-background-radius: 20; -fx-cursor: hand;"
+            );
         }
+
+        // Remove-Button nur aktiv wenn ein Bot ausgewählt ist
+        String selected = spielerListView.getSelectionModel().getSelectedItem();
+        boolean botAusgewaehlt = selected != null && selected.startsWith("🤖");
+        removeBotButton.setDisable(!botAusgewaehlt);
     }
 
     /**
      * Zeigt eine Informationsmeldung an.
-     *
-     * @param message Die anzuzeigende Nachricht
      */
     public void showInfo(String message) {
         Alert alert = new Alert(Alert.AlertType.INFORMATION);
@@ -269,8 +273,6 @@ public class WarteraumView {
 
     /**
      * Zeigt eine Fehlermeldung an.
-     *
-     * @param message Die anzuzeigende Fehlermeldung
      */
     public void showError(String message) {
         Alert alert = new Alert(Alert.AlertType.ERROR);
@@ -302,6 +304,10 @@ public class WarteraumView {
         return addBotButton;
     }
 
+    public Button getRemoveBotButton() {
+        return removeBotButton;
+    }
+
     public Button getStartButton() {
         return startButton;
     }
@@ -312,6 +318,10 @@ public class WarteraumView {
 
     public Stage getStage() {
         return stage;
+    }
+
+    public ListView<String> getSpielerListView() {
+        return spielerListView;
     }
 
     public String getSelectedBotType() {

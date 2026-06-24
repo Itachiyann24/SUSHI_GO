@@ -21,47 +21,20 @@ import java.util.List;
  * Verwaltet die Anzeige der Spieler, Bots und den Spielstart.
  *
  * @author SEP Gruppe 06
- * @version 2.0
+ * @version 3.0
  */
 public class WarteraumController {
 
-    /** Die HTTP-Verbindung zum Server */
     private final ClientVerbindung verbindung;
-
-    /** Der aktuell eingeloggte Spieler */
     private final SpielerDTO aktuellerSpieler;
-
-    /** Der Name des Spielraums */
     private final String raumName;
-
-    /** Die zugehoerige View-Instanz */
     private WarteraumView view;
-
-    /** Flag, ob der aktuelle Spieler der Host ist */
     private boolean isHost;
-
-    /** Thread fuer das Polling */
+    private final ClientSession session;
+    private final LobbyService lobbyService;
     private Thread pollingThread;
-
-    /** Flag, ob das Polling laeuft */
     private volatile boolean running = true;
 
-    /** Die Client-Session */
-    private final ClientSession session;
-
-    /** Der LobbyService fuer die Raumverwaltung */
-    private final LobbyService lobbyService;
-
-    /**
-     * Konstruktor fuer den WarteraumController.
-     *
-     * @param verbindung Die HTTP-Verbindung zum Server
-     * @param spieler Der aktuelle Spieler
-     * @param raumName Der Name des Raums
-     * @param isHost Ob der Spieler der Host ist
-     * @param lobbyService Der LobbyService
-     * @param session Die Client-Session
-     */
     public WarteraumController(ClientVerbindung verbindung, SpielerDTO spieler, String raumName,
                                boolean isHost, LobbyService lobbyService, ClientSession session) {
         this.verbindung = verbindung;
@@ -72,11 +45,6 @@ public class WarteraumController {
         this.session = session;
     }
 
-    /**
-     * Setzt die View-Referenz fuer diesen Controller.
-     *
-     * @param view Die WarteraumView-Instanz
-     */
     public void setView(WarteraumView view) {
         this.view = view;
     }
@@ -87,17 +55,11 @@ public class WarteraumController {
 
     /**
      * Fuegt einen Bot zum Raum hinzu.
-     * Wird nur vom Host aufgerufen.
-     *
-     * @param botType Der Typ des Bots ("Einfach" oder "Komplex")
      */
     public void addBot(String botType) {
-        // Prüfen ob der Spieler der Host ist
         if (!isHost) {
             Platform.runLater(() -> {
-                if (view != null) {
-                    view.showError("Nur der Host kann Bots hinzufuegen!");
-                }
+                if (view != null) view.showError("Nur der Host kann Bots hinzufuegen!");
             });
             return;
         }
@@ -106,7 +68,6 @@ public class WarteraumController {
 
         new Thread(() -> {
             try {
-                // JSON-Anfrage erstellen
                 String jsonRequest = String.format(
                     "{\"raumName\":\"%s\", \"host\":\"%s\", \"botType\":\"%s\"}",
                     raumName,
@@ -119,8 +80,7 @@ public class WarteraumController {
 
                 Platform.runLater(() -> {
                     if (view != null) {
-                        view.showInfo("🤖 Bot (" + botType + ") wurde hinzugefuegt!");
-                        // Raumliste wird automatisch durch Polling aktualisiert
+                        view.showInfo("Bot wurde hinzugefuegt!");
                     }
                 });
 
@@ -134,32 +94,63 @@ public class WarteraumController {
         }).start();
     }
 
+    /**
+     * Entfernt einen Bot aus dem Raum.
+     */
+    public void removeBot(String botName) {
+        if (!isHost) {
+            Platform.runLater(() -> {
+                if (view != null) view.showError("Nur der Host kann Bots entfernen!");
+            });
+            return;
+        }
+
+        System.out.println("Entferne Bot: " + botName + " aus Raum: " + raumName);
+
+        new Thread(() -> {
+            try {
+                String jsonRequest = String.format(
+                    "{\"raumName\":\"%s\", \"host\":\"%s\", \"botName\":\"%s\"}",
+                    raumName,
+                    aktuellerSpieler.benutzername(),
+                    botName
+                );
+
+                String response = verbindung.post("/rooms/removeBot", jsonRequest);
+                System.out.println("RemoveBot Antwort: " + response);
+
+                Platform.runLater(() -> {
+                    if (view != null) {
+                        view.showInfo("Bot " + botName + " wurde entfernt!");
+                    }
+                });
+
+            } catch (Exception e) {
+                Platform.runLater(() -> {
+                    if (view != null) {
+                        view.showError("Fehler beim Entfernen des Bots: " + e.getMessage());
+                    }
+                });
+            }
+        }).start();
+    }
+
     // ============================================================
     // POLLING
     // ============================================================
 
-    /**
-     * Startet das Polling fuer Raum-Updates.
-     * Aktualisiert alle 3 Sekunden die Spielerliste.
-     */
     public void startPolling() {
         startRoomPolling();
         startGameStatusPolling();
     }
 
-    /**
-     * Startet das Polling fuer Raum-Updates.
-     * Holt die Raumliste vom Server und aktualisiert die Anzeige.
-     */
     private void startRoomPolling() {
         pollingThread = new Thread(() -> {
             while (running) {
                 try {
                     String response = verbindung.get("/rooms/list");
-
                     if (response != null && !response.isEmpty()) {
                         List<SpielRaumDTO> raeume = Json.fromJsonArray(response, SpielRaumDTO.class);
-
                         if (raeume != null) {
                             for (SpielRaumDTO raum : raeume) {
                                 if (raum.name().equals(raumName)) {
@@ -169,16 +160,11 @@ public class WarteraumController {
                             }
                         }
                     }
-
                     Thread.sleep(3000);
-
                 } catch (InterruptedException e) {
-                    System.out.println("Room Polling wurde gestoppt");
                     break;
                 } catch (Exception e) {
-                    if (!e.getMessage().contains("200") && !e.getMessage().contains("empty")) {
-                        System.err.println("Room Polling Fehler: " + e.getMessage());
-                    }
+                    System.err.println("Room Polling Fehler: " + e.getMessage());
                 }
             }
         });
@@ -186,11 +172,6 @@ public class WarteraumController {
         pollingThread.start();
     }
 
-    /**
-     * Aktualisiert die UI mit den Raum-Daten.
-     *
-     * @param raum Der aktuelle Raum
-     */
     private void updateRoomUI(SpielRaumDTO raum) {
         int currentPlayers = raum.spielerList() != null ? raum.spielerList().size() : 0;
         int maxPlayers = raum.maxSpieler();
@@ -223,7 +204,6 @@ public class WarteraumController {
                 view.updateSpielerListe(finalSpielerNamen);
                 view.setStartButtonEnabled(finalIsHost && finalCurrentPlayers >= 2);
 
-                // Bot-Button-Status aktualisieren (nur Host, max. 5 Spieler)
                 if (view.getAddBotButton() != null) {
                     view.getAddBotButton().setDisable(!finalIsHost || finalCurrentPlayers >= finalMaxPlayers);
                 }
@@ -231,10 +211,6 @@ public class WarteraumController {
         });
     }
 
-    /**
-     * Startet das Polling fuer den Spielstatus.
-     * Prueft alle 2 Sekunden, ob das Spiel gestartet wurde.
-     */
     private void startGameStatusPolling() {
         Thread statusThread = new Thread(() -> {
             while (running) {
@@ -247,18 +223,14 @@ public class WarteraumController {
                         running = false;
                         break;
                     }
-
                     Thread.sleep(2000);
-
                 } catch (InterruptedException e) {
-                    System.out.println("Game-Status-Polling gestoppt");
                     break;
                 } catch (Exception e) {
                     System.err.println("Game-Status-Polling Fehler: " + e.getMessage());
                 }
             }
         });
-
         statusThread.setDaemon(true);
         statusThread.start();
     }
@@ -267,34 +239,24 @@ public class WarteraumController {
     // SPIEL-START & VERLASSEN
     // ============================================================
 
-    /**
-     * Oeffnet die Spielansicht.
-     * Wird aufgerufen, wenn das Spiel gestartet wurde.
-     */
     private void openSpielView() {
         if (view != null) {
             SpielView spielView = new SpielView(
-                    new Stage(),
-                    verbindung,
-                    session,
-                    aktuellerSpieler,
-                    raumName
+                new Stage(),
+                verbindung,
+                session,
+                aktuellerSpieler,
+                raumName
             );
             spielView.show();
             view.close();
         }
     }
 
-    /**
-     * Startet das Spiel (nur fuer Host).
-     * Sendet die Anfrage an den Server und oeffnet die Spielansicht.
-     */
     public void startGame() {
         if (!isHost) {
             Platform.runLater(() -> {
-                if (view != null) {
-                    view.showError("Nur der Host kann das Spiel starten!");
-                }
+                if (view != null) view.showError("Nur der Host kann das Spiel starten!");
             });
             return;
         }
@@ -303,7 +265,11 @@ public class WarteraumController {
 
         new Thread(() -> {
             try {
-                String jsonRequest = "{\"raumName\":\"" + raumName + "\", \"host\":\"" + aktuellerSpieler.benutzername() + "\"}";
+                String jsonRequest = String.format(
+                    "{\"raumName\":\"%s\", \"host\":\"%s\"}",
+                    raumName,
+                    aktuellerSpieler.benutzername()
+                );
                 String response = verbindung.post("/rooms/start", jsonRequest);
                 System.out.println("StartGame Antwort: " + response);
 
@@ -323,17 +289,18 @@ public class WarteraumController {
         }).start();
     }
 
-    /**
-     * Verlaesst den Raum und kehrt zur Lobby zurueck.
-     */
     public void leaveRoom() {
         System.out.println("Verlasse Raum: " + raumName);
         stopPolling();
         Platform.runLater(() -> {
             if (view != null) {
                 view.close();
-
-                LobbyController lobbyController = new LobbyController(verbindung, aktuellerSpieler, lobbyService, session);
+                LobbyController lobbyController = new LobbyController(
+                    verbindung,
+                    aktuellerSpieler,
+                    lobbyService,
+                    session
+                );
                 Stage lobbyStage = new Stage();
                 LobbyView lobbyView = new LobbyView(lobbyStage, aktuellerSpieler, lobbyController);
                 lobbyController.loadRoomsFromServer();
@@ -346,9 +313,6 @@ public class WarteraumController {
     // POLLING-STEUERUNG
     // ============================================================
 
-    /**
-     * Stoppt das Polling.
-     */
     public void stopPolling() {
         running = false;
         if (pollingThread != null) {
@@ -356,30 +320,11 @@ public class WarteraumController {
         }
     }
 
-    /**
-     * Stoppt das Polling (Alias fuer Konsistenz).
-     */
     public void onStop() {
         stopPolling();
     }
 
-    // ============================================================
-    // GETTER
-    // ============================================================
-
     public boolean isHost() {
         return isHost;
-    }
-
-    public String getRaumName() {
-        return raumName;
-    }
-
-    public ClientSession getSession() {
-        return session;
-    }
-
-    public ClientVerbindung getVerbindung() {
-        return verbindung;
     }
 }
