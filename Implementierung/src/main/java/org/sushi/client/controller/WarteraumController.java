@@ -8,21 +8,14 @@ import org.sushi.client.gui.WarteraumView;
 import org.sushi.client.network.ClientVerbindung;
 import org.sushi.client.session.ClientSession;
 import org.sushi.server.service.LobbyService;
-import org.sushi.shared.dto.GameStatusDTO;
 import org.sushi.shared.dto.SpielRaumDTO;
 import org.sushi.shared.dto.SpielerDTO;
+import org.sushi.shared.dto.SpielStatusDTO;
 import org.sushi.util.Json;
 
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Controller fuer den Warteraum.
- * Verwaltet die Anzeige der Spieler, Bots und den Spielstart.
- *
- * @author SEP Gruppe 06
- * @version 3.0
- */
 public class WarteraumController {
 
     private final ClientVerbindung verbindung;
@@ -33,6 +26,7 @@ public class WarteraumController {
     private final ClientSession session;
     private final LobbyService lobbyService;
     private Thread pollingThread;
+    private Thread statusThread;
     private volatile boolean running = true;
 
     public WarteraumController(ClientVerbindung verbindung, SpielerDTO spieler, String raumName,
@@ -48,96 +42,6 @@ public class WarteraumController {
     public void setView(WarteraumView view) {
         this.view = view;
     }
-
-    // ============================================================
-    // BOT-METHODEN
-    // ============================================================
-
-    /**
-     * Fuegt einen Bot zum Raum hinzu.
-     */
-    public void addBot(String botType) {
-        if (!isHost) {
-            Platform.runLater(() -> {
-                if (view != null) view.showError("Nur der Host kann Bots hinzufuegen!");
-            });
-            return;
-        }
-
-        System.out.println("Fuege Bot hinzu (Typ: " + botType + ") im Raum: " + raumName);
-
-        new Thread(() -> {
-            try {
-                String jsonRequest = String.format(
-                    "{\"raumName\":\"%s\", \"host\":\"%s\", \"botType\":\"%s\"}",
-                    raumName,
-                    aktuellerSpieler.benutzername(),
-                    botType
-                );
-
-                String response = verbindung.post("/rooms/addBot", jsonRequest);
-                System.out.println("AddBot Antwort: " + response);
-
-                Platform.runLater(() -> {
-                    if (view != null) {
-                        view.showInfo("Bot wurde hinzugefuegt!");
-                    }
-                });
-
-            } catch (Exception e) {
-                Platform.runLater(() -> {
-                    if (view != null) {
-                        view.showError("Fehler beim Hinzufuegen des Bots: " + e.getMessage());
-                    }
-                });
-            }
-        }).start();
-    }
-
-    /**
-     * Entfernt einen Bot aus dem Raum.
-     */
-    public void removeBot(String botName) {
-        if (!isHost) {
-            Platform.runLater(() -> {
-                if (view != null) view.showError("Nur der Host kann Bots entfernen!");
-            });
-            return;
-        }
-
-        System.out.println("Entferne Bot: " + botName + " aus Raum: " + raumName);
-
-        new Thread(() -> {
-            try {
-                String jsonRequest = String.format(
-                    "{\"raumName\":\"%s\", \"host\":\"%s\", \"botName\":\"%s\"}",
-                    raumName,
-                    aktuellerSpieler.benutzername(),
-                    botName
-                );
-
-                String response = verbindung.post("/rooms/removeBot", jsonRequest);
-                System.out.println("RemoveBot Antwort: " + response);
-
-                Platform.runLater(() -> {
-                    if (view != null) {
-                        view.showInfo("Bot " + botName + " wurde entfernt!");
-                    }
-                });
-
-            } catch (Exception e) {
-                Platform.runLater(() -> {
-                    if (view != null) {
-                        view.showError("Fehler beim Entfernen des Bots: " + e.getMessage());
-                    }
-                });
-            }
-        }).start();
-    }
-
-    // ============================================================
-    // POLLING
-    // ============================================================
 
     public void startPolling() {
         startRoomPolling();
@@ -203,7 +107,6 @@ public class WarteraumController {
                 view.setRoomDetailedInfo(roomInfo);
                 view.updateSpielerListe(finalSpielerNamen);
                 view.setStartButtonEnabled(finalIsHost && finalCurrentPlayers >= 2);
-
                 if (view.getAddBotButton() != null) {
                     view.getAddBotButton().setDisable(!finalIsHost || finalCurrentPlayers >= finalMaxPlayers);
                 }
@@ -212,19 +115,52 @@ public class WarteraumController {
     }
 
     private void startGameStatusPolling() {
-        Thread statusThread = new Thread(() -> {
+        statusThread = new Thread(() -> {
             while (running) {
                 try {
-                    String response = verbindung.get("/spiel/status?raumName=" + raumName);
-                    GameStatusDTO status = Json.fromJson(response, GameStatusDTO.class);
+                    String url = "/spiel/status?raumName=" + raumName;
+                    String response = verbindung.get(url);
+                    System.out.println("GameStatus Polling Response: " + response);
 
-                    if (status != null && status.aktiv()) {
-                        Platform.runLater(this::openSpielView);
-                        running = false;
-                        break;
+                    if (response != null && !response.isEmpty()) {
+                        // Essayer de parser comme SpielStatusDTO
+                        try {
+                            SpielStatusDTO status = Json.fromJson(response, SpielStatusDTO.class);
+                            if (status != null) {
+                                // Si le status est "WAITING", "REVEAL", "NO_GAME" ou autre
+                                // cela signifie que le jeu est en cours ou va commencer
+                                String stat = status.status();
+                                System.out.println("Status reçu: " + stat);
+                                
+                                if (!"NO_GAME".equals(stat) && stat != null) {
+                                    System.out.println("Spiel erkannt! Status: " + stat + " Öffne Spielansicht...");
+                                    Platform.runLater(() -> {
+                                        openSpielView();
+                                        running = false;
+                                    });
+                                    break;
+                                }
+                            }
+                        } catch (Exception e) {
+                            // Si le parsing échoue, vérifier si la réponse contient un status
+                            if (response.contains("\"status\":\"WAITING\"") || 
+                                response.contains("\"status\":\"REVEAL\"") ||
+                                response.contains("\"status\":\"NEW_ROUND\"") ||
+                                response.contains("\"status\":\"GAME_END\"")) {
+                                System.out.println("Spiel erkannt! Öffne Spielansicht...");
+                                Platform.runLater(() -> {
+                                    openSpielView();
+                                    running = false;
+                                });
+                                break;
+                            }
+                        }
                     }
+
                     Thread.sleep(2000);
+
                 } catch (InterruptedException e) {
+                    System.out.println("Game-Status-Polling gestoppt");
                     break;
                 } catch (Exception e) {
                     System.err.println("Game-Status-Polling Fehler: " + e.getMessage());
@@ -235,12 +171,9 @@ public class WarteraumController {
         statusThread.start();
     }
 
-    // ============================================================
-    // SPIEL-START & VERLASSEN
-    // ============================================================
-
     private void openSpielView() {
         if (view != null) {
+            System.out.println("Öffne SpielView für: " + aktuellerSpieler.benutzername());
             SpielView spielView = new SpielView(
                 new Stage(),
                 verbindung,
@@ -256,7 +189,9 @@ public class WarteraumController {
     public void startGame() {
         if (!isHost) {
             Platform.runLater(() -> {
-                if (view != null) view.showError("Nur der Host kann das Spiel starten!");
+                if (view != null) {
+                    view.showError("Nur der Host kann das Spiel starten!");
+                }
             });
             return;
         }
@@ -265,11 +200,7 @@ public class WarteraumController {
 
         new Thread(() -> {
             try {
-                String jsonRequest = String.format(
-                    "{\"raumName\":\"%s\", \"host\":\"%s\"}",
-                    raumName,
-                    aktuellerSpieler.benutzername()
-                );
+                String jsonRequest = "{\"raumName\":\"" + raumName + "\", \"host\":\"" + aktuellerSpieler.benutzername() + "\"}";
                 String response = verbindung.post("/rooms/start", jsonRequest);
                 System.out.println("StartGame Antwort: " + response);
 
@@ -309,14 +240,13 @@ public class WarteraumController {
         });
     }
 
-    // ============================================================
-    // POLLING-STEUERUNG
-    // ============================================================
-
     public void stopPolling() {
         running = false;
         if (pollingThread != null) {
             pollingThread.interrupt();
+        }
+        if (statusThread != null) {
+            statusThread.interrupt();
         }
     }
 
@@ -326,5 +256,67 @@ public class WarteraumController {
 
     public boolean isHost() {
         return isHost;
+    }
+
+    public void addBot(String botType) {
+        if (!isHost) {
+            Platform.runLater(() -> {
+                if (view != null) view.showError("Nur der Host kann Bots hinzufuegen!");
+            });
+            return;
+        }
+
+        System.out.println("Fuege Bot hinzu (Typ: " + botType + ") im Raum: " + raumName);
+
+        new Thread(() -> {
+            try {
+                String jsonRequest = String.format(
+                    "{\"raumName\":\"%s\", \"host\":\"%s\", \"botType\":\"%s\"}",
+                    raumName,
+                    aktuellerSpieler.benutzername(),
+                    botType
+                );
+                String response = verbindung.post("/rooms/addBot", jsonRequest);
+                System.out.println("AddBot Antwort: " + response);
+                Platform.runLater(() -> {
+                    if (view != null) view.showInfo("Bot wurde hinzugefuegt!");
+                });
+            } catch (Exception e) {
+                Platform.runLater(() -> {
+                    if (view != null) view.showError("Fehler beim Hinzufuegen des Bots: " + e.getMessage());
+                });
+            }
+        }).start();
+    }
+
+    public void removeBot(String botName) {
+        if (!isHost) {
+            Platform.runLater(() -> {
+                if (view != null) view.showError("Nur der Host kann Bots entfernen!");
+            });
+            return;
+        }
+
+        System.out.println("Entferne Bot: " + botName + " aus Raum: " + raumName);
+
+        new Thread(() -> {
+            try {
+                String jsonRequest = String.format(
+                    "{\"raumName\":\"%s\", \"host\":\"%s\", \"botName\":\"%s\"}",
+                    raumName,
+                    aktuellerSpieler.benutzername(),
+                    botName
+                );
+                String response = verbindung.post("/rooms/removeBot", jsonRequest);
+                System.out.println("RemoveBot Antwort: " + response);
+                Platform.runLater(() -> {
+                    if (view != null) view.showInfo("Bot " + botName + " wurde entfernt!");
+                });
+            } catch (Exception e) {
+                Platform.runLater(() -> {
+                    if (view != null) view.showError("Fehler beim Entfernen des Bots: " + e.getMessage());
+                });
+            }
+        }).start();
     }
 }

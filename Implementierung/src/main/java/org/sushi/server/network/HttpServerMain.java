@@ -3,6 +3,7 @@ package org.sushi.server.network;
 import com.sun.net.httpserver.HttpServer;
 import org.sushi.server.controller.AuthController;
 import org.sushi.server.controller.ChatController;
+import org.sushi.server.controller.SpielController;
 import org.sushi.server.network.authentification.ActivateAccountHandler;
 import org.sushi.server.network.authentification.LoginHandler;
 import org.sushi.server.network.authentification.RegisterHandler;
@@ -18,21 +19,15 @@ import org.sushi.server.repository.SpielraumRepository;
 import org.sushi.server.service.AuthService;
 import org.sushi.server.service.ChatService;
 import org.sushi.server.service.LobbyService;
+import org.sushi.server.service.SpielService;
 
 import java.net.InetSocketAddress;
 import java.sql.Connection;
 import java.sql.DriverManager;
 
-/**
- * Einstiegspunkt des Sushi-Servers.
- *
- * @author SEP Gruppe 06
- * @version 2.0
- */
 public class HttpServerMain {
 
     public static void main(String[] args) throws Exception {
-        // Verbindung mit der Datenbank
         String url = "jdbc:h2:file:./database/sushi;AUTO_SERVER=TRUE;MODE=PostgreSQL;INIT=RUNSCRIPT FROM 'classpath:schema.sql'";
         String user = "group06";
         String pass = "SEP01";
@@ -48,54 +43,43 @@ public class HttpServerMain {
         // ========== SERVICES ==========
         AuthService authService = new AuthService(spielerRepository);
         ChatService chatService = new ChatService(chatRepository);
-
-        // Zentraler LobbyService
-        LobbyService lobbyService = new LobbyService(
-                spielraumRepository,
-                spielerRepository,
-                spielerRaumRepository
-        );
+        LobbyService lobbyService = new LobbyService(spielraumRepository, spielerRepository, spielerRaumRepository);
+        SpielService spielService = lobbyService.getSpielService();
 
         // ========== CONTROLLERS ==========
         AuthController authController = new AuthController(authService);
         ChatController chatController = new ChatController(chatService);
+        SpielController spielController = new SpielController(spielService);
 
         // ========== HANDLER ==========
         RoomHandler roomHandler = new RoomHandler(lobbyService);
         BestSpielerHandler bestSpielerHandler = new BestSpielerHandler(lobbyService);
         AddBotHandler addBotHandler = new AddBotHandler(lobbyService);
-        RemoveBotHandler removeBotHandler = new RemoveBotHandler(lobbyService);  // NEU
-
-        // NEUE HANDLER fuer das Spiel - jetzt mit LobbyService
-        KartenWahlHandler kartenWahlHandler = new KartenWahlHandler(lobbyService);
+        RemoveBotHandler removeBotHandler = new RemoveBotHandler(lobbyService);
+        KartenWahlHandler kartenWahlHandler = new KartenWahlHandler(spielController);
         SpielStatusHandler spielStatusHandler = new SpielStatusHandler(lobbyService);
 
         // ========== HTTP SERVER ==========
         HttpServer server = HttpServer.create(new InetSocketAddress("0.0.0.0", 8080), 0);
 
-        // Authentifizierung
         server.createContext("/auth/login", new LoginHandler(authController));
         server.createContext("/auth/register", new RegisterHandler(authController));
         server.createContext("/activatAccount", new ActivateAccountHandler(authController));
 
-        // Chat
         server.createContext("/chat/send", new ChatSendHandler(chatController));
         server.createContext("/chat/last", new ChatLastHandler(chatController));
 
-        // Raumverwaltung
         server.createContext("/rooms/create", roomHandler);
         server.createContext("/rooms/delete", roomHandler);
         server.createContext("/rooms/join", roomHandler);
         server.createContext("/rooms/list", roomHandler);
         server.createContext("/rooms/start", roomHandler);
         server.createContext("/rooms/addBot", addBotHandler);
-        server.createContext("/rooms/removeBot", removeBotHandler);  // NEU
+        server.createContext("/rooms/removeBot", removeBotHandler);
 
-        // Spiel
         server.createContext("/spiel/waehleKarte", kartenWahlHandler);
         server.createContext("/spiel/status", spielStatusHandler);
 
-        // Bestenliste
         server.createContext("/bestspieler", bestSpielerHandler);
 
         server.setExecutor(null);
@@ -116,7 +100,7 @@ public class HttpServerMain {
         System.out.println("  - GET  /rooms/list");
         System.out.println("  - POST /rooms/start");
         System.out.println("  - POST /rooms/addBot");
-        System.out.println("  - POST /rooms/removeBot");  // NEU
+        System.out.println("  - POST /rooms/removeBot");
         System.out.println("  - POST /spiel/waehleKarte");
         System.out.println("  - GET  /spiel/status");
         System.out.println("  - GET  /bestspieler");

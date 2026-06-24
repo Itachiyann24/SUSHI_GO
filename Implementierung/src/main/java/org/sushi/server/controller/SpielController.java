@@ -7,14 +7,6 @@ import org.sushi.shared.dto.SpielStatusDTO;
 import org.sushi.shared.dto.SuccessResponse;
 import org.sushi.util.Json;
 
-import java.util.Map;
-
-/**
- * Controller für Spiel-bezogene HTTP-Anfragen (Server).
- *
- * @author SEP Gruppe 06
- * @version 1.0
- */
 public class SpielController {
 
     private final SpielService spielService;
@@ -23,9 +15,6 @@ public class SpielController {
         this.spielService = spielService;
     }
 
-    /**
-     * Verarbeitet die Kartenwahl eines Spielers.
-     */
     public String waehleKarte(String requestBody) {
         try {
             System.out.println("=== waehleKarte ===");
@@ -45,11 +34,17 @@ public class SpielController {
                     dto.zug()
             );
 
-            if (success) {
-                return Json.toJson(new SuccessResponse("Karte gewählt"));
-            } else {
+            if (!success) {
                 return Json.toJson(new ErrorResponse("Fehler bei der Kartenwahl"));
             }
+
+            if (spielService.alleSpielerHabenGewaehlt(dto.raumName())) {
+                System.out.println("Alle Spieler haben gewählt! Führe Kartenweitergabe durch...");
+                spielService.gebeKartenWeiter(dto.raumName());
+                spielService.synchronisiereStatus(dto.raumName());
+            }
+
+            return Json.toJson(new SuccessResponse("Karte gewählt"));
 
         } catch (Exception e) {
             System.err.println("Fehler in waehleKarte: " + e.getMessage());
@@ -58,13 +53,11 @@ public class SpielController {
         }
     }
 
-    /**
-     * Gibt den aktuellen Spielstatus zurück.
-     */
-    public String getSpielStatus(String raumName) {
+    public String getSpielStatus(String raumName, String spielerName) {
         try {
             System.out.println("=== getSpielStatus ===");
             System.out.println("RaumName: " + raumName);
+            System.out.println("SpielerName: " + spielerName);
 
             if (raumName == null || raumName.isEmpty()) {
                 return Json.toJson(new ErrorResponse("Raumname fehlt"));
@@ -74,20 +67,10 @@ public class SpielController {
                 return Json.toJson(new ErrorResponse("Kein aktives Spiel in diesem Raum"));
             }
 
-            boolean alleGewaehlt = spielService.alleSpielerHabenGewaehlt(raumName);
-            Map<String, String> karten = spielService.getGewaehlteKarten(raumName);
+            spielService.fuehreBotZuegeAus(raumName);
+            spielService.synchronisiereStatus(raumName);
 
-            String status = alleGewaehlt ? "REVEAL" : "WAITING";
-
-            SpielStatusDTO dto = new SpielStatusDTO(
-                    status,
-                    1,
-                    1,
-                    0,
-                    alleGewaehlt ? karten : Map.of(),
-                    null
-            );
-
+            SpielStatusDTO dto = spielService.getSpielStatus(raumName, spielerName);
             String jsonResponse = Json.toJson(dto);
             System.out.println("Antwort: " + jsonResponse);
             return jsonResponse;
@@ -97,5 +80,9 @@ public class SpielController {
             e.printStackTrace();
             return Json.toJson(new ErrorResponse("Fehler: " + e.getMessage()));
         }
+    }
+
+    public String getSpielStatus(String raumName) {
+        return getSpielStatus(raumName, null);
     }
 }
