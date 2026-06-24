@@ -1,5 +1,4 @@
-cat > src/test/java/org/sushi/server/logic/KartenweitergabeTest.java << 'EOF'
-        package org.sushi.server.logic;
+package org.sushi.server.logic;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -280,4 +279,4 @@ public class KartenweitergabeTest {
         assertEquals(2, zweiSpieler.get(1).getHand().getAnzahlKarten());
     }
 }
-EOF
+

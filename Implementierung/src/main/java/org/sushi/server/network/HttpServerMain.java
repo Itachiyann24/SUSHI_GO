@@ -8,6 +8,8 @@ import org.sushi.server.network.authentification.LoginHandler;
 import org.sushi.server.network.authentification.RegisterHandler;
 import org.sushi.server.network.chat.ChatLastHandler;
 import org.sushi.server.network.chat.ChatSendHandler;
+import org.sushi.server.network.AddBotHandler;
+import org.sushi.server.network.RoomHandler;
 import org.sushi.server.repository.ChatRepository;
 import org.sushi.server.repository.SpielerRepository;
 import org.sushi.server.repository.SpielerRaumRepository;
@@ -24,6 +26,7 @@ import java.sql.DriverManager;
  * Einstiegspunkt des Sushi-Servers.
  *
  * @author SEP Gruppe 06
+ * @version 2.0
  */
 public class HttpServerMain {
 
@@ -59,6 +62,7 @@ public class HttpServerMain {
         // ========== HANDLER ==========
         RoomHandler roomHandler = new RoomHandler(lobbyService);
         BestSpielerHandler bestSpielerHandler = new BestSpielerHandler(lobbyService);
+        AddBotHandler addBotHandler = new AddBotHandler(lobbyService);  // NEU
 
         // NEUE HANDLER fuer das Spiel - jetzt mit LobbyService
         KartenWahlHandler kartenWahlHandler = new KartenWahlHandler(lobbyService);
@@ -82,10 +86,11 @@ public class HttpServerMain {
         server.createContext("/rooms/join", roomHandler);
         server.createContext("/rooms/list", roomHandler);
         server.createContext("/rooms/start", roomHandler);
+        server.createContext("/rooms/addBot", addBotHandler);  // NEU
 
         // Spiel
-        server.createContext("/spiel/waehleKarte", kartenWahlHandler);  // NEU
-        server.createContext("/spiel/status", spielStatusHandler);       // NEU
+        server.createContext("/spiel/waehleKarte", kartenWahlHandler);
+        server.createContext("/spiel/status", spielStatusHandler);
 
         // Bestenliste
         server.createContext("/bestspieler", bestSpielerHandler);
@@ -107,8 +112,9 @@ public class HttpServerMain {
         System.out.println("  - POST /rooms/join");
         System.out.println("  - GET  /rooms/list");
         System.out.println("  - POST /rooms/start");
-        System.out.println("  - POST /spiel/waehleKarte");  // NEU
-        System.out.println("  - GET  /spiel/status");        // NEU
+        System.out.println("  - POST /rooms/addBot");      // NEU
+        System.out.println("  - POST /spiel/waehleKarte");
+        System.out.println("  - GET  /spiel/status");
         System.out.println("  - GET  /bestspieler");
         System.out.println("========================================");
     }

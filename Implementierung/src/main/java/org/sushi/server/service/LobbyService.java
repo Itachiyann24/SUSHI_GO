@@ -27,12 +27,13 @@ import java.util.List;
  * - Verwalten von Spieler-Raum-Zuordnungen
  * - Starten von Spielen
  * - Verwalten der Spielsession
+ * - Hinzufuegen und Entfernen von Bots
  *
  * Der LobbyService dient als zentrale Anlaufstelle fuer die Handler
  * und reduziert die direkte Abhaengigkeit von den einzelnen Repositories.
  *
  * @author SEP Gruppe 06
- * @version 2.0
+ * @version 3.0
  */
 public class LobbyService {
 
@@ -356,15 +357,6 @@ public class LobbyService {
      * Nur der Host darf das Spiel starten.
      * Es muessen mindestens 2 Spieler im Raum sein.
      *
-     * Der Ablauf:
-     * 1. Raum und Host pruefen
-     * 2. Genuegend Spieler pruefen (mindestens 2)
-     * 3. Raumstatus auf LAUFEND setzen
-     * 4. Spielsession erstellen
-     * 5. Alle Spieler zur Session hinzufuegen
-     * 6. Spiel erstellen und starten
-     * 7. Spielerstatus auf IM_SPIEL setzen
-     *
      * @param raumName Der Name des Raums
      * @param hostBenutzername Der Benutzername des Hosts
      * @return true, wenn das Spiel erfolgreich gestartet wurde
@@ -395,54 +387,37 @@ public class LobbyService {
             throw new IllegalArgumentException("Nicht genug Spieler! Mindestens 2 Spieler benoetigt.");
         }
 
-        // 4. Pruefen ob das Spiel bereits laeuft - mit automatischer Korrektur
+        // 4. Pruefen ob das Spiel bereits laeuft
         if (raum.getStatus() == StatusRaum.LAUFEND) {
             System.out.println("Raum-Status war LAUFEND, setze auf WARTEND zurueck");
             raum.setStatus(StatusRaum.WARTEND);
             spielraumRepository.update(raum);
         }
 
-        // 5. Raumstatus auf LAUFEND setzen (Spiel laeuft)
+        // 5. Raumstatus auf LAUFEND setzen
         raum.setStatus(StatusRaum.LAUFEND);
         spielraumRepository.update(raum);
 
-        // 6. Spielsession erstellen (Verwaltung der Spielrunden und Zuege)
+        // 6. Spielsession erstellen
         System.out.println("Erstelle Spielsession fuer Raum: " + raumName);
         SpielSession session = spielService.createSession(raum);
         System.out.println("Session erstellt mit ID: " + session.getRaumId());
 
-        // 7. Spieler zur Session hinzufuegen (in Beitrittsreihenfolge)
-        //    Die Reihenfolge der Spieler wird hier fuer das ganze Spiel festgelegt!
+        // 7. Spieler zur Session hinzufuegen
         for (Spieler spieler : spielerImRaum) {
             session.addSpieler(spieler);
             System.out.println("  - Spieler hinzugefuegt: " + spieler.getBenutzername());
         }
-        System.out.println("Session hat jetzt " + session.getSpielerAnzahl() + " Spieler");
 
-        // Ausgabe der Spielerreihenfolge fuer Debugging-Zwecke
-        System.out.println("Spielerreihenfolge (festgelegt):");
-        List<Spieler> reihenfolge = session.getSpielerInReihenfolge();
-        for (int i = 0; i < reihenfolge.size(); i++) {
-            System.out.println("  Position " + (i+1) + ": " + reihenfolge.get(i).getBenutzername());
-        }
-
-        // 8. Spiel erstellen (Kartenverteilung, Runden, etc.)
-        Spiel spiel = spielService.erstelleSpiel(raum, spielerImRaum);
-
-        // 9. Spiel starten (erste Runde beginnen)
+        // 8. Spiel erstellen und starten
+        spielService.erstelleSpiel(raum, spielerImRaum);
         boolean gestartet = spielService.starteSpiel(raum.getRaumId());
 
         if (gestartet) {
             System.out.println("Spiel erfolgreich gestartet in Raum: " + raum.getName());
-            System.out.println("Spieler: " + spielerImRaum.size());
-
-            // 10. Fuer jeden Spieler den Status auf IM_SPIEL setzen
             for (Spieler s : spielerImRaum) {
                 s.setStatus(SpielerStatus.IM_SPIEL);
-                System.out.println("  - " + s.getBenutzername() + " Status: IM_SPIEL");
             }
-        } else {
-            System.out.println("Fehler beim Starten des Spiels in Raum: " + raum.getName());
         }
 
         return gestartet;
@@ -452,163 +427,194 @@ public class LobbyService {
     // 4. HILFSMETHODEN
     // ============================================================
 
-    /**
-     * Gibt den SpielService zurueck.
-     * Wird verwendet, um auf die Spiel-Logik zuzugreifen.
-     *
-     * @return Der SpielService
-     */
     public SpielService getSpielService() {
         return spielService;
     }
 
-    /**
-     * Prueft, ob ein Raum existiert und ob der angegebene Spieler der Host ist.
-     *
-     * @param raumName Der Name des Raums
-     * @param spielerName Der Name des Spielers
-     * @return true, wenn der Spieler der Host des Raums ist
-     * @throws SQLException Bei Datenbankfehlern
-     */
     public boolean istHost(String raumName, String spielerName) throws SQLException {
         Spielraum raum = getSpielraumByName(raumName);
-        if (raum == null) {
-            return false;
-        }
-
+        if (raum == null) return false;
         Spieler spieler = getSpielerByBenutzername(spielerName);
-        if (spieler == null) {
-            return false;
-        }
-
+        if (spieler == null) return false;
         return raum.getHostId().equals(spieler.getId());
     }
 
-    /**
-     * Gibt die Anzahl der Spieler in einem Raum zurueck.
-     *
-     * @param raumId Die ID des Raums
-     * @return Die Anzahl der Spieler im Raum
-     * @throws SQLException Bei Datenbankfehlern
-     */
     public int getSpielerAnzahlInRaum(String raumId) throws SQLException {
         List<Spieler> spieler = getMemberOfTheRoom(raumId);
         return spieler != null ? spieler.size() : 0;
     }
 
-    /**
-     * Prueft, ob ein Raum voll ist.
-     *
-     * @param raumId Die ID des Raums
-     * @return true, wenn der Raum voll ist
-     * @throws SQLException Bei Datenbankfehlern
-     */
     public boolean istRaumVoll(String raumId) throws SQLException {
         Spielraum raum = getSpielraum(raumId);
-        if (raum == null) {
-            return true;
-        }
+        if (raum == null) return true;
         return getSpielerAnzahlInRaum(raumId) >= raum.getMaxSpieler();
     }
 
-    /**
-     * Gibt den Status eines Raums zurueck.
-     *
-     * @param raumName Der Name des Raums
-     * @return Der Status des Raums (WARTEND, LAUFEND, BEENDET)
-     * @throws SQLException Bei Datenbankfehlern
-     */
     public StatusRaum getRaumStatus(String raumName) throws SQLException {
         Spielraum raum = getSpielraumByName(raumName);
-        if (raum == null) {
-            return null;
-        }
-        return raum.getStatus();
+        return raum != null ? raum.getStatus() : null;
     }
 
-    /**
-     * Aktualisiert den Status eines Raums.
-     *
-     * @param raumName Der Name des Raums
-     * @param status Der neue Status
-     * @throws SQLException Bei Datenbankfehlern
-     */
     public void setRaumStatus(String raumName, StatusRaum status) throws SQLException {
         Spielraum raum = getSpielraumByName(raumName);
         if (raum != null) {
             raum.setStatus(status);
             spielraumRepository.update(raum);
-            System.out.println("Raum " + raumName + " Status auf " + status + " gesetzt");
         }
     }
 
-    /**
-     * Entfernt einen Spieler aus einem Raum.
-     * Wird verwendet, wenn ein Spieler den Raum verlaesst.
-     *
-     * @param raumId Die ID des Raums
-     * @param spielerId Die ID des Spielers
-     * @throws SQLException Bei Datenbankfehlern
-     */
     public void entferneSpielerAusRaum(String raumId, String spielerId) throws SQLException {
         System.out.println("=== entferneSpielerAusRaum ===");
-        System.out.println("Raum ID: " + raumId);
-        System.out.println("Spieler ID: " + spielerId);
-
-        // Pruefen ob der Spieler im Raum ist
         Spielraum raum = getSpielraum(raumId);
-        if (raum == null) {
-            System.out.println("Raum nicht gefunden!");
-            return;
-        }
+        if (raum == null) return;
 
-        boolean inRoom = raum.getSpielerListe().stream()
-                .anyMatch(s -> s.getId().equals(spielerId));
-        if (!inRoom) {
-            System.out.println("Spieler ist nicht im Raum!");
-            return;
-        }
+        boolean inRoom = raum.getSpielerListe().stream().anyMatch(s -> s.getId().equals(spielerId));
+        if (!inRoom) return;
 
-        // Spieler aus der Relationstabelle loeschen
         spielerRaumRepository.deleteUser(spielerId);
-        System.out.println("Spieler " + spielerId + " aus Raum " + raumId + " entfernt");
-
-        // Wenn der Raum jetzt leer ist, Raum loeschen
         List<Spieler> verbleibendeSpieler = getMemberOfTheRoom(raumId);
         if (verbleibendeSpieler.isEmpty()) {
-            System.out.println("Raum ist jetzt leer, loesche Raum: " + raum.getName());
             spielraumRepository.delete(raum);
         }
     }
 
+    public boolean kannSpielGestartetWerden(String raumName, String hostBenutzername) throws SQLException {
+        Spielraum raum = getSpielraumByName(raumName);
+        if (raum == null || raum.getStatus() != StatusRaum.WARTEND) return false;
+        int spielerAnzahl = getSpielerAnzahlInRaum(raum.getRaumId());
+        return spielerAnzahl >= 2 && istHost(raumName, hostBenutzername);
+    }
+
+    // ============================================================
+    // 5. BOT-METHODEN
+    // ============================================================
+
     /**
-     * Prueft, ob ein Raum gestartet werden kann.
-     * Bedingungen:
-     * - Raum existiert
-     * - Raum ist im Status WARTEND
-     * - Mindestens 2 Spieler sind im Raum
-     * - Der angegebene Spieler ist der Host
+     * Fuegt einen Bot zu einem Raum hinzu.
+     * Nur der Host darf Bots hinzufuegen.
      *
      * @param raumName Der Name des Raums
      * @param hostBenutzername Der Benutzername des Hosts
-     * @return true, wenn der Raum gestartet werden kann
+     * @param botType Der Typ des Bots ("Einfach" oder "Komplex")
+     * @return Der erstellte Bot-Spieler
      * @throws SQLException Bei Datenbankfehlern
      */
-    public boolean kannSpielGestartetWerden(String raumName, String hostBenutzername) throws SQLException {
+    public Spieler addBot(String raumName, String hostBenutzername, String botType) throws SQLException {
+        System.out.println("=== addBot ===");
+        System.out.println("RaumName: " + raumName);
+        System.out.println("Host: " + hostBenutzername);
+        System.out.println("BotType: " + botType);
+
         Spielraum raum = getSpielraumByName(raumName);
         if (raum == null) {
-            return false;
+            throw new IllegalArgumentException("Raum nicht gefunden: " + raumName);
         }
 
-        if (raum.getStatus() != StatusRaum.WARTEND) {
-            return false;
+        Spieler host = getSpielerByBenutzername(hostBenutzername);
+        if (host == null || !raum.getHostId().equals(host.getId())) {
+            throw new IllegalArgumentException("Nur der Host kann Bots hinzufuegen!");
         }
 
-        int spielerAnzahl = getSpielerAnzahlInRaum(raum.getRaumId());
-        if (spielerAnzahl < 2) {
-            return false;
+        List<Spieler> spielerImRaum = getMemberOfTheRoom(raum.getRaumId());
+        if (spielerImRaum.size() >= raum.getMaxSpieler()) {
+            throw new IllegalArgumentException("Raum ist voll! Maximal " + raum.getMaxSpieler() + " Spieler erlaubt.");
         }
 
-        return istHost(raumName, hostBenutzername);
+        int botNummer = spielerImRaum.size() + 1;
+        String botName = "Bot_" + botNummer;
+
+        Spieler bot = new Spieler(
+            botName,
+            "Bot",
+            botType,
+            "bot_hash",
+            botName + "@bot.sushi"
+        );
+        bot.setStatus(SpielerStatus.ONLINE);
+        bot.setAvatarPath("/images/Avatars/bot.png");
+
+        spielerRepository.save(bot);
+        spielerRaumRepository.save(bot.getId(), raum.getRaumId());
+
+        System.out.println("Bot " + botName + " (" + botType + ") wurde hinzugefuegt");
+        return bot;
+    }
+
+    /**
+     * Prueft ob ein Spieler ein Bot ist.
+     *
+     * @param spielerName Der Name des Spielers
+     * @return true wenn der Spieler ein Bot ist
+     */
+    public boolean istBot(String spielerName) {
+        return spielerName != null && spielerName.startsWith("Bot_");
+    }
+
+    /**
+     * Prueft ob ein Spieler ein Bot ist.
+     *
+     * @param spieler Der Spieler
+     * @return true wenn der Spieler ein Bot ist
+     */
+    public boolean istBot(Spieler spieler) {
+        return spieler != null && spieler.getBenutzername() != null &&
+               spieler.getBenutzername().startsWith("Bot_");
+    }
+
+    /**
+     * Gibt den Bot-Typ eines Spielers zurueck.
+     *
+     * @param spieler Der Bot-Spieler
+     * @return Der Bot-Typ ("Einfach" oder "Komplex") oder null
+     */
+    public String getBotTyp(Spieler spieler) {
+        if (spieler == null || !istBot(spieler)) {
+            return null;
+        }
+        return spieler.getNachName();
+    }
+
+    /**
+     * Entfernt einen Bot aus einem Raum.
+     * Nur der Host darf Bots entfernen.
+     *
+     * @param raumName Der Name des Raums
+     * @param hostBenutzername Der Benutzername des Hosts
+     * @param botName Der Name des zu entfernenden Bots
+     * @return true wenn der Bot erfolgreich entfernt wurde
+     * @throws SQLException Bei Datenbankfehlern
+     */
+    public boolean removeBot(String raumName, String hostBenutzername, String botName) throws SQLException {
+        System.out.println("=== removeBot ===");
+        System.out.println("RaumName: " + raumName);
+        System.out.println("Host: " + hostBenutzername);
+        System.out.println("Bot: " + botName);
+
+        Spielraum raum = getSpielraumByName(raumName);
+        if (raum == null) {
+            throw new IllegalArgumentException("Raum nicht gefunden: " + raumName);
+        }
+
+        Spieler host = getSpielerByBenutzername(hostBenutzername);
+        if (host == null || !raum.getHostId().equals(host.getId())) {
+            throw new IllegalArgumentException("Nur der Host kann Bots entfernen!");
+        }
+
+        Spieler bot = getSpielerByBenutzername(botName);
+        if (bot == null || !istBot(bot)) {
+            throw new IllegalArgumentException("Bot nicht gefunden: " + botName);
+        }
+
+        List<Spieler> spielerImRaum = getMemberOfTheRoom(raum.getRaumId());
+        boolean botImRaum = spielerImRaum.stream().anyMatch(s -> s.getId().equals(bot.getId()));
+        if (!botImRaum) {
+            throw new IllegalArgumentException("Bot " + botName + " ist nicht im Raum!");
+        }
+
+        spielerRaumRepository.deleteUser(bot.getId());
+        spielerRepository.delete(bot);
+
+        System.out.println("Bot " + botName + " wurde entfernt");
+        return true;
     }
 }
