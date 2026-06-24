@@ -10,62 +10,155 @@
     <version>1.0-SNAPSHOT</version>
 
     <properties>
+        <!-- Java-Version für die Kompilierung -->
         <maven.compiler.source>21</maven.compiler.source>
         <maven.compiler.target>21</maven.compiler.target>
+        <!-- Zeichenkodierung für das Projekt -->
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
 
     <dependencies>
-        <!-- JavaFX -->
+        <!-- ============================================= -->
+        <!-- JAVAFX - Grafische Benutzeroberfläche        -->
+        <!-- ============================================= -->
+
+        <!-- JavaFX Controls (Button, Label, etc.) -->
         <dependency>
             <groupId>org.openjfx</groupId>
             <artifactId>javafx-controls</artifactId>
             <version>21.0.6</version>
         </dependency>
 
+        <!-- JavaFX FXML (für XML-basierte UI-Beschreibung) -->
         <dependency>
             <groupId>org.openjfx</groupId>
             <artifactId>javafx-fxml</artifactId>
             <version>21.0.6</version>
         </dependency>
 
-        <!-- data Base H2 -->
+        <!-- ============================================= -->
+        <!-- DATENBANK                                      -->
+        <!-- ============================================= -->
+
+        <!-- H2-Datenbank (In-Memory und File-basiert) -->
         <dependency>
             <groupId>com.h2database</groupId>
             <artifactId>h2</artifactId>
             <version>2.2.224</version>
         </dependency>
 
-        <!-- JSON (Jackson + Gson) -->
+        <!-- ============================================= -->
+        <!-- JSON-BIBLIOTHEKEN                              -->
+        <!-- ============================================= -->
+
+        <!-- Jackson Databind (JSON-Serialisierung) -->
         <dependency>
             <groupId>com.fasterxml.jackson.core</groupId>
             <artifactId>jackson-databind</artifactId>
             <version>2.17.2</version>
         </dependency>
 
+        <!-- Gson (alternative JSON-Bibliothek) -->
         <dependency>
             <groupId>com.google.code.gson</groupId>
             <artifactId>gson</artifactId>
             <version>2.10.1</version>
         </dependency>
 
-        <!-- Tests unitaires -->
+        <!-- ============================================= -->
+        <!-- TESTS                                         -->
+        <!-- ============================================= -->
+
+        <!-- JUnit 4 - Testframework für Unit-Tests -->
         <dependency>
             <groupId>junit</groupId>
             <artifactId>junit</artifactId>
-            <version>4.13.1</version>
+            <version>4.13.2</version>
+            <scope>test</scope>
+        </dependency>
+
+        <!-- Mockito Core - Erstellung von Mock-Objekten für Tests -->
+        <!-- Wird benötigt, um Abhängigkeiten in Tests zu simulieren -->
+        <dependency>
+            <groupId>org.mockito</groupId>
+            <artifactId>mockito-core</artifactId>
+            <version>4.11.0</version>
+            <scope>test</scope>
+        </dependency>
+
+        <!-- Mockito Inline - Ermöglicht das Mocken von finalen Klassen -->
+        <dependency>
+            <groupId>org.mockito</groupId>
+            <artifactId>mockito-inline</artifactId>
+            <version>4.11.0</version>
+            <scope>test</scope>
+        </dependency>
+
+        <!-- Mockito JUnit 4 Integration -->
+        <dependency>
+            <groupId>org.mockito</groupId>
+            <artifactId>mockito-junit-jupiter</artifactId>
+            <version>4.11.0</version>
+            <scope>test</scope>
+        </dependency>
+
+        <!-- ============================================= -->
+        <!-- OPTIONALE TEST-BIBLIOTHEKEN                   -->
+        <!-- ============================================= -->
+
+        <!-- AssertJ - Flüssigere Assertions für Tests -->
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <version>3.24.2</version>
             <scope>test</scope>
         </dependency>
     </dependencies>
 
     <build>
         <plugins>
-            <!-- Plugin JavaFX -->
+            <!-- ============================================= -->
+            <!-- MAVEN-COMPILER-PLUGIN                        -->
+            <!-- ============================================= -->
+            <!-- Kompiliert den Java-Quellcode -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.11.0</version>
+                <configuration>
+                    <source>21</source>
+                    <target>21</target>
+                </configuration>
+            </plugin>
+
+            <!-- ============================================= -->
+            <!-- MAVEN-SUREFIRE-PLUGIN                        -->
+            <!-- ============================================= -->
+            <!-- Führt die Unit-Tests aus -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.0.0-M7</version>
+                <configuration>
+                    <!-- Alle Testdateien, die auf "Test" enden, werden ausgeführt -->
+                    <includes>
+                        <include>**/*Test.java</include>
+                    </includes>
+                    <!-- Bei Testfehlern wird der Build nicht abgebrochen -->
+                    <testFailureIgnore>false</testFailureIgnore>
+                </configuration>
+            </plugin>
+
+            <!-- ============================================= -->
+            <!-- JAVAFX-MAVEN-PLUGIN                          -->
+            <!-- ============================================= -->
+            <!-- Startet die JavaFX-Anwendung -->
             <plugin>
                 <groupId>org.openjfx</groupId>
                 <artifactId>javafx-maven-plugin</artifactId>
                 <version>0.0.8</version>
                 <configuration>
+                    <!-- Hauptklasse der Anwendung -->
                     <mainClass>org.sushi.client.ClientMain</mainClass>
                 </configuration>
             </plugin>

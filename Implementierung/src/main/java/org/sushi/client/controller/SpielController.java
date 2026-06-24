@@ -7,54 +7,103 @@ import org.sushi.client.session.ClientSession;
 import org.sushi.shared.dto.KartenWahlDTO;
 import org.sushi.shared.dto.SpielStatusDTO;
 import org.sushi.shared.dto.SpielerDTO;
+import org.sushi.shared.model.DummyKarte;
 import org.sushi.shared.model.Karte;
 import org.sushi.util.Json;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
 /**
- * Controller für die Spielansicht.
+ * Controller für die Spielansicht (Client).
  * Verwaltet die Spiel-Logik auf Client-Seite.
+ * Verbindet die UI mit dem Server über HTTP.
  *
  * @author SEP Gruppe 06
  * @version 2.0
  */
 public class SpielController {
 
+    // ========== CLIENT-VERBINDUNGEN ==========
+
+    /** Die HTTP-Verbindung zum Server für API-Aufrufe */
     private ClientVerbindung verbindung;
+
+    /** Die Client-Session für den aktuellen Spieler */
     private ClientSession session;
+
+    /** Der aktuell eingeloggte Spieler (DTO) */
     private SpielerDTO aktuellerSpieler;
+
+    /** Der Name des Spielraums */
     private String raumName;
+
+    /** Die zugehörige View-Instanz für UI-Updates */
     private SpielView view;
 
-    // Spielzustand
+    // ========== SPIELZUSTAND ==========
+
+    /** Die aktuelle Hand des Spielers */
     private List<Karte> aktuelleHand;
+
+    /** Die aktuelle Runde (1-3) */
     private int aktuelleRunde = 1;
+
+    /** Der aktuelle Zug innerhalb der Runde */
     private int aktuellerZug = 1;
+
+    /** Flag ob der Spieler auf den Server wartet */
     private boolean wartetAufServer = false;
+
+    /** Die gewählte Karte (Name) */
     private String gewaehlteKarte = null;
+
+    /** Der Index der gewählten Karte in der Hand */
     private int gewaehlterIndex = -1;
+
+    /** Der Thread für das Polling */
     private Thread pollingThread;
+
+    /** Flag ob das Polling läuft */
     private volatile boolean running = true;
 
+    // ========== ÖFFENTLICHE METHODEN ==========
+
+    /**
+     * Initialisiert den Controller.
+     * Wird von der SpielView beim Erstellen aufgerufen.
+     *
+     * @param verbindung Die HTTP-Verbindung zum Server
+     * @param session Die Client-Session
+     * @param spieler Der aktuelle Spieler
+     * @param raumName Der Name des Spielraums
+     */
     public void init(ClientVerbindung verbindung, ClientSession session,
                      SpielerDTO spieler, String raumName) {
         this.verbindung = verbindung;
         this.session = session;
         this.aktuellerSpieler = spieler;
         this.raumName = raumName;
-
-        // Starte Polling für Spiel-Updates
         starteSpielPolling();
     }
 
+    /**
+     * Setzt die View-Referenz für diesen Controller.
+     * Wird von der SpielView nach ihrer Initialisierung aufgerufen.
+     *
+     * @param view Die SpielView-Instanz
+     */
     public void setView(SpielView view) {
         this.view = view;
     }
 
+    // ========== POLLING ==========
+
     /**
-     * Startet das Polling für Spiel-Updates vom Server
+     * Startet das Polling für Spiel-Updates vom Server.
+     * Fragt alle 1.5 Sekunden den aktuellen Spielstatus ab.
+     * Läuft in einem separaten Thread.
      */
     private void starteSpielPolling() {
         pollingThread = new Thread(() -> {
@@ -64,11 +113,11 @@ public class SpielController {
                     if (response != null && !response.isEmpty()) {
                         verarbeiteServerAntwort(response);
                     }
-                    Thread.sleep(1500); // Alle 1.5 Sekunden
+                    Thread.sleep(1500);
                 } catch (InterruptedException e) {
                     break;
                 } catch (Exception e) {
-                    // Fehler ignorieren
+                    // Fehler ignorieren, da Polling kontinuierlich läuft
                 }
             }
         });
@@ -77,13 +126,14 @@ public class SpielController {
     }
 
     /**
-     * Verarbeitet die Server-Antwort für Spiel-Updates
+     * Verarbeitet die Server-Antwort für Spiel-Updates.
+     * Parst die JSON-Antwort und führt die entsprechenden Aktionen aus.
+     *
+     * @param response Die JSON-Antwort vom Server
      */
     private void verarbeiteServerAntwort(String response) {
         try {
-            // JSON in SpielStatusDTO parsen
             SpielStatusDTO status = Json.fromJson(response, SpielStatusDTO.class);
-
             if (status == null) {
                 System.out.println("Kein gültiger Spielstatus empfangen");
                 return;
@@ -91,18 +141,18 @@ public class SpielController {
 
             System.out.println("Spiel-Update: " + status.status());
 
-            // Punkte aktualisieren (falls vorhanden)
+            // Punkte aktualisieren
             if (status.eigenePunkte() > 0) {
                 updatePunkte(status.eigenePunkte());
             }
 
-            // Runde aktualisieren (falls vorhanden)
+            // Runde aktualisieren
             if (status.aktuelleRunde() > 0 && status.aktuelleRunde() != aktuelleRunde) {
                 aktuelleRunde = status.aktuelleRunde();
                 updateRunde(aktuelleRunde);
             }
 
-            // Zug aktualisieren (falls vorhanden)
+            // Zug aktualisieren
             if (status.aktuellerZug() > 0 && status.aktuellerZug() != aktuellerZug) {
                 aktuellerZug = status.aktuellerZug();
             }
@@ -110,29 +160,19 @@ public class SpielController {
             // --- Status-basierte Aktionen ---
 
             // 1. Alle Spieler haben gewählt -> Karten aufdecken
-            if ("REVEAL".equals(status.status()) && status.alleKarten() != null && !status.alleKarten().isEmpty()) {
+            if ("REVEAL".equals(status.status()) && status.alleKarten() != null) {
                 onAllCardsSelected(status.alleKarten());
             }
 
-            // 2. Neue Runde beginnt -> neue Karten laden
-            if ("NEW_ROUND".equals(status.status())) {
-                // TODO: Neue Karten vom Server laden
-                // Die Karten werden über den Endpoint /spiel/hand geladen
-                // oder der Server schickt sie direkt im Status mit
-                if (status.alleKarten() != null && !status.alleKarten().isEmpty()) {
-                    // Wenn der Server die Karten mitgeschickt hat
-                    // TODO: Karten aus status in Hand umwandeln
-                }
+            // 2. Neue Runde -> neue Karten laden
+            if ("NEW_ROUND".equals(status.status()) && status.handKarten() != null) {
+                List<Karte> neueHand = convertStringToKarten(status.handKarten());
+                onNewRound(neueHand, status.aktuelleRunde());
             }
 
             // 3. Spiel beendet -> Gewinner anzeigen
             if ("GAME_END".equals(status.status()) && status.gewinner() != null) {
                 onGameEnd(status.gewinner());
-            }
-
-            // 4. Warten auf andere Spieler (nichts tun, nur Status anzeigen)
-            if ("WAITING".equals(status.status())) {
-                // Optional: UI anzeigen dass gewartet wird
             }
 
         } catch (Exception e) {
@@ -141,13 +181,68 @@ public class SpielController {
         }
     }
 
+    // ========== KARTEN-KONVERTIERUNG ==========
+
     /**
-     * Wird aufgerufen, wenn der Spieler eine Karte auswählt
+     * Konvertiert eine Liste von Kartennamen in Karte-Objekte.
+     * Verwendet DummyKarte für temporäre Darstellung.
+     *
+     * @param kartenNamen Liste der Kartennamen
+     * @return Liste der Karte-Objekte
+     */
+    private List<Karte> convertStringToKarten(List<String> kartenNamen) {
+        List<Karte> karten = new ArrayList<>();
+        for (String name : kartenNamen) {
+            String typ = getKartenTyp(name);
+            karten.add(new DummyKarte(name, typ));
+        }
+        return karten;
+    }
+
+    /**
+     * Bestimmt den Kartentyp aus dem Namen.
+     *
+     * @param kartenName Der Name der Karte
+     * @return Der Kartentyp als String
+     */
+    private String getKartenTyp(String kartenName) {
+        String name = kartenName.toLowerCase();
+        if (name.contains("maki")) return "maki";
+        if (name.contains("tempura")) return "tempura";
+        if (name.contains("sashimi")) return "sashimi";
+        if (name.contains("nigiri")) return "nigiri";
+        if (name.contains("wasabi")) return "wasabi";
+        if (name.contains("pudding")) return "pudding";
+        if (name.contains("staebchen") || name.contains("stäbchen")) return "staebchen";
+        if (name.contains("teigtasche") || name.contains("dumpling")) return "teigtasche";
+        return "karte";
+    }
+
+    /**
+     * Bestimmt den Punktwert einer Karte.
+     *
+     * @param karte Die Karte
+     * @return Der Punktwert
+     */
+    private int getKartenWert(Karte karte) {
+        String name = karte.getName().toLowerCase();
+        if (name.contains("lachs")) return 2;
+        if (name.contains("thunfisch")) return 3;
+        if (name.contains("ei")) return 1;
+        return 0;
+    }
+
+    // ========== KARTENAUSWAHL ==========
+
+    /**
+     * Wird aufgerufen, wenn der Spieler eine Karte auswählt (UI-Event).
+     * Speichert die gewählte Karte und zeigt Bestätigungsdialog.
      *
      * @param kartenIndex Der Index der gewählten Karte
      * @param kartenName Der Name der Karte
      */
     public void onCardSelected(int kartenIndex, String kartenName) {
+        // Prüfen ob der Spieler auf den Server wartet
         if (wartetAufServer) {
             view.addChatMessage("System", "Bitte warten, andere Spieler sind noch am Überlegen...", "");
             return;
@@ -157,7 +252,7 @@ public class SpielController {
         gewaehlteKarte = kartenName;
         gewaehlterIndex = kartenIndex;
 
-        // Visuelles Feedback: Karte hervorheben
+        // Visuelles Feedback
         view.markCardAsSelected(kartenIndex);
 
         // Bestätigungsdialog anzeigen
@@ -165,27 +260,29 @@ public class SpielController {
     }
 
     /**
-     * Bestätigt die Auswahl der Karte
+     * Bestätigt die Auswahl der Karte und sendet sie an den Server.
+     * Wird vom Bestätigungsdialog aufgerufen.
      */
     public void confirmCardChoice() {
         if (gewaehlteKarte == null) {
             view.showError("Bitte wählen Sie zuerst eine Karte aus!");
             return;
         }
-
-        // Sende die gewählte Karte an den Server
         sendCardChoice();
     }
 
     /**
-     * Sendet die gewählte Karte an den Server
+     * Sendet die gewählte Karte an den Server.
+     * Erstellt ein KartenWahlDTO und sendet es per HTTP-POST.
      */
     private void sendCardChoice() {
         if (gewaehlteKarte == null) return;
 
+        // UI sperren
         wartetAufServer = true;
         view.disableCards(true);
 
+        // DTO erstellen
         KartenWahlDTO dto = new KartenWahlDTO(
                 raumName,
                 aktuellerSpieler.benutzername(),
@@ -213,6 +310,7 @@ public class SpielController {
             } catch (Exception e) {
                 Platform.runLater(() -> {
                     view.showError("Fehler beim Senden der Karte: " + e.getMessage());
+                    // UI entsperren
                     wartetAufServer = false;
                     view.disableCards(false);
                 });
@@ -220,8 +318,11 @@ public class SpielController {
         }).start();
     }
 
+    // ========== SPIEL-EREIGNISSE ==========
+
     /**
-     * Wird aufgerufen, wenn alle Spieler ihre Karte gewählt haben
+     * Wird aufgerufen, wenn alle Spieler ihre Karte gewählt haben.
+     * Zeigt alle gewählten Karten in der Auslage an.
      *
      * @param alleKarten Map von Spielername zu Kartenname
      */
@@ -250,7 +351,8 @@ public class SpielController {
     }
 
     /**
-     * Wird aufgerufen, wenn eine neue Runde beginnt
+     * Wird aufgerufen, wenn eine neue Runde beginnt.
+     * Zeigt die neue Hand des Spielers an.
      *
      * @param neueHand Die neue Hand des Spielers
      * @param runde Die neue Rundennummer
@@ -264,6 +366,7 @@ public class SpielController {
             this.gewaehlteKarte = null;
             this.gewaehlterIndex = -1;
 
+            // UI zurücksetzen
             view.clearHand();
             view.clearAuslage();
             view.updateRunde(runde);
@@ -273,10 +376,11 @@ public class SpielController {
             for (int i = 0; i < neueHand.size(); i++) {
                 Karte karte = neueHand.get(i);
                 final int index = i;
-                String typ = karte.getTyp() != null ? karte.getTyp().toString() : "karte";
+                String name = karte.getName();
+                String typ = getKartenTyp(name);
                 int wert = getKartenWert(karte);
 
-                view.addCardToHand(karte.getName(), typ, wert, () -> onCardSelected(index, karte.getName()));
+                view.addCardToHand(name, typ, wert, () -> onCardSelected(index, name));
             }
 
             view.addChatMessage("System", "Runde " + runde + " beginnt! Wählen Sie eine Karte.", "");
@@ -284,7 +388,8 @@ public class SpielController {
     }
 
     /**
-     * Wird aufgerufen, wenn das Spiel beendet ist
+     * Wird aufgerufen, wenn das Spiel beendet ist.
+     * Zeigt den Gewinner an.
      *
      * @param gewinner Name des Gewinners
      */
@@ -296,8 +401,10 @@ public class SpielController {
         });
     }
 
+    // ========== UI-UPDATES ==========
+
     /**
-     * Aktualisiert die Punkteanzeige
+     * Aktualisiert die Punkteanzeige.
      *
      * @param punkte Die neuen Punkte
      */
@@ -306,7 +413,7 @@ public class SpielController {
     }
 
     /**
-     * Aktualisiert die Rundenanzeige
+     * Aktualisiert die Rundenanzeige.
      *
      * @param runde Die neue Rundennummer
      */
@@ -315,7 +422,7 @@ public class SpielController {
     }
 
     /**
-     * Aktualisiert den Timer
+     * Aktualisiert den Timer.
      *
      * @param sekunden Verbleibende Sekunden
      */
@@ -323,52 +430,38 @@ public class SpielController {
         Platform.runLater(() -> view.updateTimer(sekunden));
     }
 
-    /**
-     * Gibt den Kartentyp als String zurück
-     */
-    private String getKartenTyp(String kartenName) {
-        String name = kartenName.toLowerCase();
-        if (name.contains("maki")) return "maki";
-        if (name.contains("tempura")) return "tempura";
-        if (name.contains("sashimi")) return "sashimi";
-        if (name.contains("nigiri")) return "nigiri";
-        if (name.contains("wasabi")) return "wasabi";
-        if (name.contains("pudding")) return "pudding";
-        if (name.contains("staebchen")) return "staebchen";
-        if (name.contains("teigtasche")) return "teigtasche";
-        return "karte";
-    }
+    // ========== CHAT & VERLASSEN ==========
 
     /**
-     * Gibt den Punktwert der Karte zurück
+     * Sendet eine Chat-Nachricht.
+     *
+     * @param text Der Nachrichtentext
      */
-    private int getKartenWert(Karte karte) {
-        String name = karte.getName().toLowerCase();
-        if (name.contains("lachs")) return 2;
-        if (name.contains("thunfisch")) return 3;
-        if (name.contains("ei")) return 1;
-        return 0;
-    }
-
-    /**
-     * Beendet das Polling
-     */
-    public void stopPolling() {
-        running = false;
-        if (pollingThread != null) {
-            pollingThread.interrupt();
-        }
-    }
-
     public void onSendMessage(String text) {
         if (text == null || text.trim().isEmpty()) return;
         System.out.println("Nachricht gesendet: " + text);
         view.addChatMessage(aktuellerSpieler.benutzername(), text, "Jetzt");
     }
 
+    /**
+     * Verlässt das Spiel und schließt die SpielView.
+     */
     public void onLeaveGame() {
         System.out.println("Spiel wird verlassen: " + raumName);
         stopPolling();
         view.close();
+    }
+
+    // ========== POLLING-STEUERUNG ==========
+
+    /**
+     * Stoppt das Polling.
+     * Wird beim Verlassen des Spiels aufgerufen.
+     */
+    public void stopPolling() {
+        running = false;
+        if (pollingThread != null) {
+            pollingThread.interrupt();
+        }
     }
 }

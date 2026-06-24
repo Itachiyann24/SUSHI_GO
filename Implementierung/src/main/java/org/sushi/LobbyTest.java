@@ -31,14 +31,12 @@ public class LobbyTest extends Application {
 
         ClientVerbindung verbindung = new ClientVerbindung();
 
-        ClientEventBus eventBus  =  new ClientEventBus();
-
         // NEU: LobbyService und Session für den Test erstellen
         LobbyService lobbyService = null;  // Im Test reicht null, da kein Server benötigt wird
         ClientSession session = new ClientSession(testSpieler.benutzername());
 
         // GEÄNDERT: Konstruktor mit 4 Parametern
-        LobbyController controller = new LobbyController(verbindung, testSpieler, lobbyService, session,  eventBus);
+        LobbyController controller = new LobbyController(verbindung, testSpieler, lobbyService, session);
         LobbyView lobbyView = new LobbyView(primaryStage, testSpieler, controller);
     }
 }

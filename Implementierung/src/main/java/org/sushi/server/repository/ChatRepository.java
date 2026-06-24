@@ -1,7 +1,6 @@
 package org.sushi.server.repository;
 
 import org.sushi.shared.messages.Message;
-import org.sushi.util.Json;
 
 import java.util.ArrayList;
 import java.util.HashMap;

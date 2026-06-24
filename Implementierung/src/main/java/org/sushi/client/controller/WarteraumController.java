@@ -1,6 +1,8 @@
 package org.sushi.client.controller;
 
 import javafx.application.Platform;
+import javafx.stage.Stage;
+import org.sushi.client.gui.LobbyView;
 import org.sushi.client.gui.SpielView;
 import org.sushi.client.gui.WarteraumView;
 import org.sushi.client.network.ClientVerbindung;
@@ -9,14 +11,13 @@ import org.sushi.server.service.LobbyService;
 import org.sushi.shared.dto.GameStatusDTO;
 import org.sushi.shared.dto.SpielRaumDTO;
 import org.sushi.shared.dto.SpielerDTO;
-import org.sushi.shared.enums.SpielerStatus;
 import org.sushi.util.Json;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Controller für den Warteraum.
+ * Controller fuer den Warteraum.
  * Verwaltet die Anzeige der Spieler und den Spielstart.
  *
  * @author SEP Gruppe 06
@@ -24,17 +25,43 @@ import java.util.List;
  */
 public class WarteraumController {
 
+    /** Die HTTP-Verbindung zum Server */
     private final ClientVerbindung verbindung;
+
+    /** Der aktuell eingeloggte Spieler */
     private final SpielerDTO aktuellerSpieler;
+
+    /** Der Name des Spielraums */
     private final String raumName;
+
+    /** Die zugehoerige View-Instanz */
     private WarteraumView view;
+
+    /** Flag, ob der aktuelle Spieler der Host ist */
     private boolean isHost;
+
+    /** Thread fuer das Polling */
     private Thread pollingThread;
+
+    /** Flag, ob das Polling laeuft */
     private volatile boolean running = true;
+
+    /** Die Client-Session */
     private final ClientSession session;
+
+    /** Der LobbyService fuer die Raumverwaltung */
     private final LobbyService lobbyService;
 
-    // Konstruktor OHNE Chat
+    /**
+     * Konstruktor fuer den WarteraumController.
+     *
+     * @param verbindung Die HTTP-Verbindung zum Server
+     * @param spieler Der aktuelle Spieler
+     * @param raumName Der Name des Raums
+     * @param isHost Ob der Spieler der Host ist
+     * @param lobbyService Der LobbyService
+     * @param session Die Client-Session
+     */
     public WarteraumController(ClientVerbindung verbindung, SpielerDTO spieler, String raumName,
                                boolean isHost, LobbyService lobbyService, ClientSession session) {
         this.verbindung = verbindung;
@@ -45,19 +72,23 @@ public class WarteraumController {
         this.session = session;
     }
 
+    /**
+     * Setzt die View-Referenz fuer diesen Controller.
+     *
+     * @param view Die WarteraumView-Instanz
+     */
     public void setView(WarteraumView view) {
         this.view = view;
     }
 
     /**
-     * Startet das Polling für Raum-Updates.
-     * Aktualisiert alle 3 Sekunden die Spielerliste.
+     * Oeffnet die Spielansicht.
+     * Wird aufgerufen, wenn das Spiel gestartet wurde.
      */
-
     private void openSpielView() {
         if (view != null) {
             SpielView spielView = new SpielView(
-                    new javafx.stage.Stage(),
+                    new Stage(),
                     verbindung,
                     session,
                     aktuellerSpieler,
@@ -67,6 +98,11 @@ public class WarteraumController {
             view.close();
         }
     }
+
+    /**
+     * Startet das Polling fuer den Spielstatus.
+     * Prueft alle 2 Sekunden, ob das Spiel gestartet wurde.
+     */
     private void startGameStatusPolling() {
         Thread statusThread = new Thread(() -> {
             while (running) {
@@ -79,7 +115,6 @@ public class WarteraumController {
                         running = false;
                         break;
                     }
-
 
                     Thread.sleep(2000);
 
@@ -96,12 +131,19 @@ public class WarteraumController {
         statusThread.start();
     }
 
-
+    /**
+     * Startet das Polling fuer Raum-Updates.
+     * Aktualisiert alle 3 Sekunden die Spielerliste.
+     */
     public void startPolling() {
         startRoomPolling();
         startGameStatusPolling();
     }
 
+    /**
+     * Startet das Polling fuer Raum-Updates.
+     * Holt die Raumliste vom Server und aktualisiert die Anzeige.
+     */
     private void startRoomPolling() {
         pollingThread = new Thread(() -> {
             while (running) {
@@ -126,7 +168,7 @@ public class WarteraumController {
                                         for (SpielerDTO spieler : raum.spielerList()) {
                                             String name = spieler.benutzername();
                                             if (raum.host() != null && raum.host().benutzername().equals(name)) {
-                                                name = "👑 " + name + " (Host)";
+                                                name = name + " (Host)";
                                             }
                                             spielerNamen.add(name);
                                         }
@@ -168,6 +210,9 @@ public class WarteraumController {
         pollingThread.start();
     }
 
+    /**
+     * Stoppt das Polling.
+     */
     public void stopPolling() {
         running = false;
         if (pollingThread != null) {
@@ -175,10 +220,17 @@ public class WarteraumController {
         }
     }
 
+    /**
+     * Stoppt das Polling (Alias fuer Konsistenz).
+     */
     public void onStop() {
         stopPolling();
     }
 
+    /**
+     * Startet das Spiel (nur fuer Host).
+     * Sendet die Anfrage an den Server und oeffnet die Spielansicht.
+     */
     public void startGame() {
         System.out.println("Starte Spiel in Raum: " + raumName);
 
@@ -192,17 +244,16 @@ public class WarteraumController {
                     if (view != null) {
                         view.showInfo("Spiel wird gestartet!");
 
-                        /**
-                         * SpielView spielView = new SpielView(
-                         *                                 new javafx.stage.Stage(),
-                         *                                 verbindung,
-                         *                                 session,
-                         *                                 aktuellerSpieler,
-                         *                                 raumName
-                         *                         );
-                         *                         spielView.show();
-                         *                         view.close();
-                         */
+                        // Spielansicht oeffnen
+                        SpielView spielView = new SpielView(
+                                new Stage(),
+                                verbindung,
+                                session,
+                                aktuellerSpieler,
+                                raumName
+                        );
+                        spielView.show();
+                        view.close();
                     }
                 });
             } catch (Exception e) {
@@ -215,6 +266,9 @@ public class WarteraumController {
         }).start();
     }
 
+    /**
+     * Verlaesst den Raum und kehrt zur Lobby zurueck.
+     */
     public void leaveRoom() {
         System.out.println("Verlasse Raum: " + raumName);
         stopPolling();
@@ -223,8 +277,8 @@ public class WarteraumController {
                 view.close();
 
                 LobbyController lobbyController = new LobbyController(verbindung, aktuellerSpieler, lobbyService, session);
-                javafx.stage.Stage lobbyStage = new javafx.stage.Stage();
-                org.sushi.client.gui.LobbyView lobbyView = new org.sushi.client.gui.LobbyView(lobbyStage, aktuellerSpieler, lobbyController);
+                Stage lobbyStage = new Stage();
+                LobbyView lobbyView = new LobbyView(lobbyStage, aktuellerSpieler, lobbyController);
                 lobbyController.loadRoomsFromServer();
                 lobbyStage.show();
             }

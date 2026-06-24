@@ -62,8 +62,6 @@ public class LobbyController {
     /** Ein Objekt Session wird übergeben */
     private final ClientSession session;
 
-    private final ClientEventBus eventBus;
-
     /**
      * Konstruktor für den LobbyController.
      *
@@ -72,12 +70,11 @@ public class LobbyController {
      * @param lobbyService Der LobbyService
      * @param session Die ClientSession
      */
-    public LobbyController(ClientVerbindung verbindung, SpielerDTO spieler, LobbyService lobbyService, ClientSession session, ClientEventBus eventBus) {
+    public LobbyController(ClientVerbindung verbindung, SpielerDTO spieler, LobbyService lobbyService, ClientSession session) {
         this.verbindung = verbindung;
         this.aktuellerSpieler = spieler;
         this.lobbyService = lobbyService;
         this.session = session;
-        this.eventBus = eventBus;
     }
 
     /**
@@ -463,7 +460,7 @@ public class LobbyController {
                     // Warteraum öffnen
                     WarteraumController warteraumController = null;
                     warteraumController = new WarteraumController(
-                            verbindung, aktuellerSpieler, raumName, isHost, lobbyService , session, eventBus
+                            verbindung, aktuellerSpieler, raumName, isHost, lobbyService , session
                     );
                     Stage warteraumStage = new Stage();
                     WarteraumView warteraumView = new WarteraumView(warteraumStage, warteraumController);
