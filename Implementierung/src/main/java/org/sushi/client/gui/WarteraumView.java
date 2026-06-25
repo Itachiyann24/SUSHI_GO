@@ -6,18 +6,12 @@ import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
 import javafx.stage.Stage;
+import org.sushi.client.audio.MusicPlayer;
+import org.sushi.client.audio.SoundManager;
 import org.sushi.client.controller.WarteraumController;
 
 import java.util.List;
 
-/**
- * View für den Warteraum (Spielraum-Warteschlange).
- * Zeigt die Spieler im Raum an, bevor das Spiel startet.
- * Ermöglicht das Hinzufügen und Entfernen von Bots.
- *
- * @author SEP Gruppe 06
- * @version 3.0
- */
 public class WarteraumView {
 
     private final Stage stage;
@@ -32,12 +26,15 @@ public class WarteraumView {
     private Button removeBotButton;
     private ComboBox<String> botTypeCombo;
     private String selectedBotType = "Einfach";
+    private Button audioButton;
 
     public WarteraumView(Stage stage, WarteraumController controller) {
         this.stage = stage;
         this.controller = controller;
         this.controller.setView(this);
         initUI();
+        MusicPlayer.getInstance().play(MusicPlayer.MusicType.WARTERAUM);
+        addAudioControl();
     }
 
     private void initUI() {
@@ -45,9 +42,7 @@ public class WarteraumView {
         root.setStyle("-fx-background-color: #FFF8E7;");
         root.setPadding(new Insets(20));
 
-        // ============================================================
-        // HEADER
-        // ============================================================
+        // Header
         VBox headerBox = new VBox(5);
         headerBox.setAlignment(Pos.CENTER);
 
@@ -63,9 +58,7 @@ public class WarteraumView {
         headerBox.getChildren().addAll(raumNameLabel, spielerCountLabel, roomDetailLabel);
         root.setTop(headerBox);
 
-        // ============================================================
-        // CENTER - SPIELERLISTE
-        // ============================================================
+        // Center: Spielerliste
         VBox centerBox = new VBox(15);
         centerBox.setAlignment(Pos.CENTER);
 
@@ -76,7 +69,7 @@ public class WarteraumView {
         spielerListView.setPrefHeight(300);
         spielerListView.setStyle("-fx-background-color: white; -fx-border-color: #FFE4B5; -fx-border-radius: 10;");
 
-        // Kontextmenü für Rechtsklick auf Bot
+        // ContextMenu für Rechtsklick auf Bot
         ContextMenu contextMenu = new ContextMenu();
         MenuItem removeBotItem = new MenuItem("Bot entfernen");
         removeBotItem.setOnAction(e -> {
@@ -89,9 +82,7 @@ public class WarteraumView {
         contextMenu.getItems().add(removeBotItem);
         spielerListView.setContextMenu(contextMenu);
 
-        // ============================================================
-        // BOT-STEUERUNG
-        // ============================================================
+        // Bot-Steuerung
         HBox botControlBox = new HBox(10);
         botControlBox.setAlignment(Pos.CENTER);
         botControlBox.setPadding(new Insets(10, 0, 10, 0));
@@ -99,7 +90,6 @@ public class WarteraumView {
         Label botLabel = new Label("🤖 Bot:");
         botLabel.setStyle("-fx-font-weight: bold; -fx-text-fill: #4A4A4A;");
 
-        // ComboBox für Bot-Typ
         botTypeCombo = new ComboBox<>();
         botTypeCombo.getItems().addAll("Einfach (zufaellig)", "Komplex (strategisch)");
         botTypeCombo.setValue("Einfach (zufaellig)");
@@ -112,22 +102,12 @@ public class WarteraumView {
             }
         });
 
-        // Button: Bot hinzufügen
         addBotButton = new Button("+ Bot hinzufuegen");
-        addBotButton.setStyle(
-            "-fx-background-color: #9B59B6; -fx-text-fill: white; " +
-            "-fx-font-size: 13px; -fx-font-weight: bold; " +
-            "-fx-padding: 8 16; -fx-background-radius: 20; -fx-cursor: hand;"
-        );
+        addBotButton.setStyle("-fx-background-color: #9B59B6; -fx-text-fill: white; -fx-font-size: 13px; -fx-font-weight: bold; -fx-padding: 8 16; -fx-background-radius: 20; -fx-cursor: hand;");
         addBotButton.setOnAction(e -> controller.addBot(selectedBotType));
 
-        // Button: Bot entfernen
         removeBotButton = new Button("- Bot entfernen");
-        removeBotButton.setStyle(
-            "-fx-background-color: #E74C3C; -fx-text-fill: white; " +
-            "-fx-font-size: 13px; -fx-font-weight: bold; " +
-            "-fx-padding: 8 16; -fx-background-radius: 20; -fx-cursor: hand;"
-        );
+        removeBotButton.setStyle("-fx-background-color: #E74C3C; -fx-text-fill: white; -fx-font-size: 13px; -fx-font-weight: bold; -fx-padding: 8 16; -fx-background-radius: 20; -fx-cursor: hand;");
         removeBotButton.setOnAction(e -> {
             String selected = spielerListView.getSelectionModel().getSelectedItem();
             if (selected != null && selected.startsWith("🤖")) {
@@ -138,20 +118,15 @@ public class WarteraumView {
             }
         });
 
-        // Info-Label
         Label botInfoLabel = new Label("(max. 5 Spieler gesamt)");
         botInfoLabel.setStyle("-fx-font-size: 11px; -fx-text-fill: #95A5A6;");
 
-        botControlBox.getChildren().addAll(
-            botLabel, botTypeCombo, addBotButton, removeBotButton, botInfoLabel
-        );
+        botControlBox.getChildren().addAll(botLabel, botTypeCombo, addBotButton, removeBotButton, botInfoLabel);
 
         centerBox.getChildren().addAll(spielerTitelLabel, spielerListView, botControlBox);
         root.setCenter(centerBox);
 
-        // ============================================================
-        // BOTTOM - START & VERLASSEN
-        // ============================================================
+        // Bottom: Buttons
         VBox bottomBox = new VBox(15);
         bottomBox.setAlignment(Pos.CENTER);
 
@@ -159,32 +134,19 @@ public class WarteraumView {
         buttonBox.setAlignment(Pos.CENTER);
         buttonBox.setPadding(new Insets(10, 0, 0, 0));
 
-        // Button: Spiel starten
         startButton = new Button("▶ Spiel starten");
-        startButton.setStyle(
-            "-fx-background-color: #2ECC71; -fx-text-fill: white; " +
-            "-fx-font-size: 14px; -fx-font-weight: bold; " +
-            "-fx-padding: 10 25; -fx-background-radius: 25; -fx-cursor: hand;"
-        );
+        startButton.setStyle("-fx-background-color: #2ECC71; -fx-text-fill: white; -fx-font-size: 14px; -fx-font-weight: bold; -fx-padding: 10 25; -fx-background-radius: 25; -fx-cursor: hand;");
         startButton.setDisable(true);
         startButton.setOnAction(e -> controller.startGame());
 
-        // Button: Raum verlassen
         leaveButton = new Button("🚪 Raum verlassen");
-        leaveButton.setStyle(
-            "-fx-background-color: #FF6B6B; -fx-text-fill: white; " +
-            "-fx-font-size: 14px; -fx-font-weight: bold; " +
-            "-fx-padding: 10 20; -fx-background-radius: 25; -fx-cursor: hand;"
-        );
+        leaveButton.setStyle("-fx-background-color: #FF6B6B; -fx-text-fill: white; -fx-font-size: 14px; -fx-font-weight: bold; -fx-padding: 10 20; -fx-background-radius: 25; -fx-cursor: hand;");
         leaveButton.setOnAction(e -> controller.leaveRoom());
 
         buttonBox.getChildren().addAll(startButton, leaveButton);
         bottomBox.getChildren().addAll(buttonBox);
         root.setBottom(bottomBox);
 
-        // ============================================================
-        // SCENE
-        // ============================================================
         Scene scene = new Scene(root, 600, 600);
         stage.setScene(scene);
         stage.setTitle("Sushi Go! - Warteraum");
@@ -192,33 +154,41 @@ public class WarteraumView {
         stage.setMinHeight(550);
     }
 
-    // ============================================================
-    // PUBLIC METHODS (aufgerufen vom Controller)
-    // ============================================================
-
     /**
-     * Setzt die Raum-Informationen.
+     * Fügt den Audio-Controller zur View hinzu.
      */
+    private void addAudioControl() {
+        audioButton = new Button("🔊");
+        audioButton.setStyle("-fx-background-color: transparent; -fx-font-size: 20px; -fx-cursor: hand; -fx-padding: 5;");
+        audioButton.setOnAction(e -> {
+            MusicPlayer.getInstance().toggleMute();
+            SoundManager.getInstance().toggleMute();
+            boolean muted = MusicPlayer.getInstance().isMuted();
+            audioButton.setText(muted ? "🔇" : "🔊");
+            if (!muted) {
+                SoundManager.getInstance().play(SoundManager.SoundType.BUTTON_CLICK);
+            }
+        });
+        // Audio-Button zum Header hinzufügen
+        // headerBox.getChildren().add(audioButton);
+    }
+
+    // ========== PUBLIC METHODS ==========
+
     public void setRoomInfo(String raumName, int currentPlayers, int maxPlayers) {
         raumNameLabel.setText("📍 " + raumName);
         spielerCountLabel.setText(currentPlayers + " / " + maxPlayers + " Spieler");
         updateBotButtonState(currentPlayers, maxPlayers);
     }
 
-    /**
-     * Setzt detaillierte Raum-Informationen.
-     */
     public void setRoomDetailedInfo(String info) {
         roomDetailLabel.setText(info);
     }
 
-    /**
-     * Aktualisiert die Spielerliste.
-     */
     public void updateSpielerListe(List<String> spielerNamen) {
         spielerListView.getItems().clear();
         for (String name : spielerNamen) {
-            if (name.startsWith("Bot_")) {
+            if (name.startsWith("Bot_") || name.contains("_Bot_")) {
                 spielerListView.getItems().add("🤖 " + name);
             } else {
                 spielerListView.getItems().add("👤 " + name);
@@ -226,43 +196,25 @@ public class WarteraumView {
         }
     }
 
-    /**
-     * Aktiviert oder deaktiviert den Start-Button.
-     */
     public void setStartButtonEnabled(boolean enabled) {
         startButton.setDisable(!enabled);
     }
 
-    /**
-     * Aktualisiert den Zustand der Bot-Buttons.
-     */
     private void updateBotButtonState(int currentPlayers, int maxPlayers) {
         boolean kannBotHinzugefuegtWerden = currentPlayers < maxPlayers;
         addBotButton.setDisable(!kannBotHinzugefuegtWerden);
 
         if (!kannBotHinzugefuegtWerden) {
-            addBotButton.setStyle(
-                "-fx-background-color: #95A5A6; -fx-text-fill: white; " +
-                "-fx-font-size: 13px; -fx-font-weight: bold; " +
-                "-fx-padding: 8 16; -fx-background-radius: 20; -fx-cursor: default;"
-            );
+            addBotButton.setStyle("-fx-background-color: #95A5A6; -fx-text-fill: white; -fx-font-size: 13px; -fx-font-weight: bold; -fx-padding: 8 16; -fx-background-radius: 20; -fx-cursor: default;");
         } else {
-            addBotButton.setStyle(
-                "-fx-background-color: #9B59B6; -fx-text-fill: white; " +
-                "-fx-font-size: 13px; -fx-font-weight: bold; " +
-                "-fx-padding: 8 16; -fx-background-radius: 20; -fx-cursor: hand;"
-            );
+            addBotButton.setStyle("-fx-background-color: #9B59B6; -fx-text-fill: white; -fx-font-size: 13px; -fx-font-weight: bold; -fx-padding: 8 16; -fx-background-radius: 20; -fx-cursor: hand;");
         }
 
-        // Remove-Button nur aktiv wenn ein Bot ausgewählt ist
         String selected = spielerListView.getSelectionModel().getSelectedItem();
         boolean botAusgewaehlt = selected != null && selected.startsWith("🤖");
         removeBotButton.setDisable(!botAusgewaehlt);
     }
 
-    /**
-     * Zeigt eine Informationsmeldung an.
-     */
     public void showInfo(String message) {
         Alert alert = new Alert(Alert.AlertType.INFORMATION);
         alert.setTitle("Information");
@@ -271,9 +223,6 @@ public class WarteraumView {
         alert.showAndWait();
     }
 
-    /**
-     * Zeigt eine Fehlermeldung an.
-     */
     public void showError(String message) {
         Alert alert = new Alert(Alert.AlertType.ERROR);
         alert.setTitle("Fehler");
@@ -282,49 +231,23 @@ public class WarteraumView {
         alert.showAndWait();
     }
 
-    /**
-     * Zeigt das Fenster an.
-     */
     public void show() {
         stage.show();
+        MusicPlayer.getInstance().play(MusicPlayer.MusicType.WARTERAUM);
     }
 
-    /**
-     * Schließt das Fenster.
-     */
     public void close() {
+        MusicPlayer.getInstance().stop();
         stage.close();
     }
 
-    // ============================================================
-    // GETTER
-    // ============================================================
+    // ========== GETTER ==========
 
-    public Button getAddBotButton() {
-        return addBotButton;
-    }
-
-    public Button getRemoveBotButton() {
-        return removeBotButton;
-    }
-
-    public Button getStartButton() {
-        return startButton;
-    }
-
-    public Button getLeaveButton() {
-        return leaveButton;
-    }
-
-    public Stage getStage() {
-        return stage;
-    }
-
-    public ListView<String> getSpielerListView() {
-        return spielerListView;
-    }
-
-    public String getSelectedBotType() {
-        return selectedBotType;
-    }
+    public Button getAddBotButton() { return addBotButton; }
+    public Button getRemoveBotButton() { return removeBotButton; }
+    public Button getStartButton() { return startButton; }
+    public Button getLeaveButton() { return leaveButton; }
+    public Stage getStage() { return stage; }
+    public ListView<String> getSpielerListView() { return spielerListView; }
+    public String getSelectedBotType() { return selectedBotType; }
 }

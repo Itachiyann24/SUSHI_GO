@@ -1,7 +1,5 @@
 package org.sushi.shared.model;
 
-import org.sushi.shared.model.Spieler;
-
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -11,50 +9,25 @@ import java.util.concurrent.ConcurrentHashMap;
  * Alle Spieler waehlen simultan - es gibt keine Zugreihenfolge.
  *
  * @author SEP Gruppe 06
- * @version 2.0
+ * @version 3.0
  */
 public class SpielSession {
 
-    /** Die ID des Raums */
     private final String raumId;
-
-    /** Der Name des Raums */
     private final String raumName;
-
-    /** Map von Spieler-ID zu Spieler-Objekt (LinkedHashMap behaelt Einfuegereihenfolge) */
     private final Map<String, Spieler> spieler;
-
-    /** Liste der Spieler-IDs in Beitrittsreihenfolge */
     private final List<String> spielerReihenfolge;
-
-    /** Gewaehlte Karten pro Zug: Map von Zugnummer zu (Spieler-ID -> Kartenname) */
     private final Map<Integer, Map<String, String>> gewaehlteKarten;
-
-    /** Karten fuer die Enthuellung nachdem alle gewaehlt haben */
     private Map<String, String> kartenFuerEnthuellung;
-
-    /** Aktuelle Runde (1, 2 oder 3) */
     private int aktuelleRunde;
-
-    /** Aktueller Zug innerhalb der Runde */
     private int aktuellerZug;
-
-    /** Maximale Anzahl der Zuege pro Runde (abhängig von Spieleranzahl) */
     private int maxZuegeProRunde;
-
-    /** Aktueller Spielstatus (WAITING, CARD_SELECTION, REVEAL, ROUND_END, GAME_END) */
     private String spielStatus;
 
-    /**
-     * Konstruktor fuer eine neue Spielsession.
-     *
-     * @param raumId   Die ID des Raums
-     * @param raumName Der Name des Raums
-     */
     public SpielSession(String raumId, String raumName) {
         this.raumId = raumId;
         this.raumName = raumName;
-        this.spieler = new LinkedHashMap<>();  // Behaelt Einfuegereihenfolge
+        this.spieler = new LinkedHashMap<>();
         this.spielerReihenfolge = new ArrayList<>();
         this.gewaehlteKarten = new ConcurrentHashMap<>();
         this.kartenFuerEnthuellung = new HashMap<>();
@@ -65,26 +38,15 @@ public class SpielSession {
     }
 
     // ============================================================
-    // 1. VERWALTUNG DER SPIELER
+    // VERWALTUNG DER SPIELER
     // ============================================================
 
-    /**
-     * Fuegt einen Spieler zur Session hinzu.
-     * Die Reihenfolge des Hinzufuegens wird fuer die Anzeige gespeichert.
-     *
-     * @param spieler Der hinzuzufuegende Spieler
-     */
     public void addSpieler(Spieler spieler) {
         this.spieler.put(spieler.getId(), spieler);
         this.spielerReihenfolge.add(spieler.getId());
         System.out.println("Spieler " + spieler.getBenutzername() + " zur Session hinzugefuegt");
     }
 
-    /**
-     * Entfernt einen Spieler aus der Session.
-     *
-     * @param spielerId Die ID des zu entfernenden Spielers
-     */
     public void removeSpieler(String spielerId) {
         Spieler entfernt = this.spieler.remove(spielerId);
         if (entfernt != null) {
@@ -93,12 +55,6 @@ public class SpielSession {
         }
     }
 
-    /**
-     * Gibt die Spieler in der Reihenfolge zurueck, in der sie der Session beigetreten sind.
-     * Wird fuer die Anzeige der Spielerreihenfolge im Warteraum verwendet.
-     *
-     * @return Liste der Spieler in Beitrittsreihenfolge
-     */
     public List<Spieler> getSpielerInReihenfolge() {
         List<Spieler> result = new ArrayList<>();
         for (String id : spielerReihenfolge) {
@@ -110,45 +66,22 @@ public class SpielSession {
         return result;
     }
 
-    /**
-     * Gibt alle Spieler als Map zurueck.
-     *
-     * @return Map von Spieler-ID zu Spieler
-     */
     public Map<String, Spieler> getSpieler() {
         return new HashMap<>(spieler);
     }
 
-    /**
-     * Gibt die Anzahl der Spieler zurueck.
-     *
-     * @return Anzahl der Spieler
-     */
     public int getSpielerAnzahl() {
         return spieler.size();
     }
 
-    /**
-     * Gibt die IDs aller Spieler zurueck.
-     *
-     * @return Liste der Spieler-IDs
-     */
     public List<String> getSpielerIds() {
         return new ArrayList<>(spieler.keySet());
     }
 
     // ============================================================
-    // 2. KARTENAUSWAHL (SIMULTAN)
+    // KARTENAUSWAHL (SIMULTAN)
     // ============================================================
 
-    /**
-     * Speichert die gewaehlte Karte eines Spielers fuer einen bestimmten Zug.
-     *
-     * @param spielerId  Die ID des Spielers
-     * @param kartenName Der Name der gewaehlten Karte
-     * @param zug        Die Zugnummer
-     * @return true, wenn die Wahl erfolgreich gespeichert wurde
-     */
     public boolean karteWaehlen(String spielerId, String kartenName, int zug) {
         if (!spieler.containsKey(spielerId)) {
             System.err.println("Spieler " + spielerId + " nicht in der Session");
@@ -170,13 +103,6 @@ public class SpielSession {
         return true;
     }
 
-    /**
-     * Prueft, ob ein bestimmter Spieler fuer einen Zug bereits gewaehlt hat.
-     *
-     * @param spielerId Die ID des Spielers
-     * @param zug       Die Zugnummer
-     * @return true, wenn der Spieler bereits gewaehlt hat
-     */
     public boolean spielerHatGewaehlt(String spielerId, int zug) {
         if (!gewaehlteKarten.containsKey(zug)) {
             return false;
@@ -184,12 +110,6 @@ public class SpielSession {
         return gewaehlteKarten.get(zug).containsKey(spielerId);
     }
 
-    /**
-     * Prueft, ob alle Spieler ihre Karte fuer einen Zug gewaehlt haben.
-     *
-     * @param zug Die Zugnummer
-     * @return true, wenn alle Spieler gewaehlt haben
-     */
     public boolean alleSpielerHabenGewaehlt(int zug) {
         if (!gewaehlteKarten.containsKey(zug)) {
             return false;
@@ -197,12 +117,6 @@ public class SpielSession {
         return gewaehlteKarten.get(zug).size() >= spieler.size();
     }
 
-    /**
-     * Gibt die Anzahl der Spieler zurueck, die fuer einen Zug gewaehlt haben.
-     *
-     * @param zug Die Zugnummer
-     * @return Anzahl der Spieler, die gewaehlt haben
-     */
     public int getAnzahlGewaehlt(int zug) {
         if (!gewaehlteKarten.containsKey(zug)) {
             return 0;
@@ -210,12 +124,6 @@ public class SpielSession {
         return gewaehlteKarten.get(zug).size();
     }
 
-    /**
-     * Gibt die Spieler zurueck, die noch nicht gewaehlt haben.
-     *
-     * @param zug Die Zugnummer
-     * @return Liste der Spieler-IDs, die noch nicht gewaehlt haben
-     */
     public List<String> getSpielerOhneWahl(int zug) {
         List<String> result = new ArrayList<>();
         Map<String, String> wahlen = gewaehlteKarten.getOrDefault(zug, new HashMap<>());
@@ -227,21 +135,10 @@ public class SpielSession {
         return result;
     }
 
-    /**
-     * Gibt die gewaehlten Karten fuer einen bestimmten Zug zurueck.
-     *
-     * @param zug Die Zugnummer
-     * @return Map von Spieler-ID zu Kartenname
-     */
     public Map<String, String> getKartenFuerZug(int zug) {
         return gewaehlteKarten.getOrDefault(zug, new HashMap<>());
     }
 
-    /**
-     * Gibt die gewaehlten Karten fuer den aktuellen Zug zurueck (mit Spielernamen).
-     *
-     * @return Map von Spielername zu Kartenname
-     */
     public Map<String, String> getAktuelleKartenMitNamen() {
         Map<String, String> result = new HashMap<>();
         Map<String, String> karten = gewaehlteKarten.get(aktuellerZug);
@@ -258,25 +155,49 @@ public class SpielSession {
     }
 
     /**
-     * Setzt die Auswahl fuer den aktuellen Zug zurueck.
+     * Gibt alle ausgespielten Karten aller Spieler für den aktuellen Zug zurück.
+     * Wird für die REVEAL-Phase verwendet.
      */
+    public Map<String, String> getAlleGewaehltenKartenMitNamen() {
+        Map<String, String> result = new HashMap<>();
+        int zug = aktuellerZug;
+        Map<String, String> karten = gewaehlteKarten.get(zug);
+        
+        if (karten == null) {
+            if (zug > 1) {
+                karten = gewaehlteKarten.get(zug - 1);
+            }
+            if (karten == null && !gewaehlteKarten.isEmpty()) {
+                int lastKey = gewaehlteKarten.keySet().stream().max(Integer::compareTo).orElse(0);
+                karten = gewaehlteKarten.get(lastKey);
+            }
+        }
+        
+        if (karten != null) {
+            for (Map.Entry<String, String> entry : karten.entrySet()) {
+                Spieler spieler = this.spieler.get(entry.getKey());
+                if (spieler != null) {
+                    result.put(spieler.getBenutzername(), entry.getValue());
+                }
+            }
+        }
+        
+        System.out.println("getAlleGewaehltenKartenMitNamen (zug " + zug + "): " + result);
+        return result;
+    }
+
     public void resetChoicesForCurrentTurn() {
         gewaehlteKarten.put(aktuellerZug, new ConcurrentHashMap<>());
         System.out.println("Auswahl fuer Zug " + aktuellerZug + " zurueckgesetzt");
     }
 
-    /**
-     * Loescht alle Wahlen fuer einen bestimmten Zug.
-     *
-     * @param zug Die Zugnummer
-     */
     public void clearChoicesForTurn(int zug) {
         gewaehlteKarten.remove(zug);
         System.out.println("Wahlen fuer Zug " + zug + " geloescht");
     }
 
     // ============================================================
-    // 3. ENTHUELLUNG
+    // ENTHUELLUNG
     // ============================================================
 
     public void setGewaehlteKartenFuerEnthuellung(Map<String, String> karten) {
@@ -294,7 +215,7 @@ public class SpielSession {
     }
 
     // ============================================================
-    // 4. STEUERUNG DER RUNDEN UND ZUEGE
+    // STEUERUNG DER RUNDEN UND ZUEGE
     // ============================================================
 
     public void naechsterZug() {
@@ -327,7 +248,7 @@ public class SpielSession {
     }
 
     // ============================================================
-    // 5. GETTER UND SETTER
+    // GETTER UND SETTER
     // ============================================================
 
     public String getRaumId() {

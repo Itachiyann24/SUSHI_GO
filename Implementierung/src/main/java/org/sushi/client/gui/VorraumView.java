@@ -11,62 +11,37 @@ import javafx.scene.shape.Circle;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 import javafx.stage.Stage;
+import org.sushi.client.audio.MusicPlayer;
+import org.sushi.client.audio.SoundManager;
 
-/**
- * Die View-Klasse für den Vorraum (Login-Bereich).
- * Zeigt die Anmelde- und Registrierungsmöglichkeiten.
- *
- * @author SEP Gruppe 06
- * @version 1.0
- */
 public class VorraumView {
 
-    /** Das Hauptfenster der Anwendung */
     private final Stage stage;
-
-    /** Eingabefeld für den Benutzernamen */
     private TextField benutzernameFeld;
-
-    /** Eingabefeld für das Passwort */
     private PasswordField passwortFeld;
-
-    /** Button zum Anmelden */
     private Button anmeldenButton;
-
-    /** Button zur Registrierung */
     private Button registrierenButton;
-
-    /** Link für "Passwort vergessen" */
     private Hyperlink passwortVergessenLink;
-
-    /** Label für Statusmeldungen */
     private Label statusLabel;
-
-    /** Anzeige für das Logo */
     private ImageView logoView;
+    private Button audioButton;
+    private BorderPane mainLayout;
 
-    /**
-     * Konstruktor für die VorraumView.
-     *
-     * @param stage Das Hauptfenster der Anwendung
-     */
     public VorraumView(Stage stage) {
         this.stage = stage;
         initUI();
+        // Musik starten
+        MusicPlayer.getInstance().play(MusicPlayer.MusicType.LOBBY);
+        addAudioControl();
     }
 
-    /**
-     * Initialisiert die komplette Benutzeroberfläche.
-     */
     private void initUI() {
-        BorderPane mainLayout = new BorderPane();
+        mainLayout = new BorderPane();
         mainLayout.setStyle("-fx-background-color: #FFF8E7;");
 
-        // Hintergrundmuster
         Pane backgroundPattern = createBackgroundPattern();
         mainLayout.getChildren().add(backgroundPattern);
 
-        // Zentrale Karte
         VBox cardBox = new VBox(20);
         cardBox.setAlignment(Pos.CENTER);
         cardBox.setPadding(new javafx.geometry.Insets(45, 55, 55, 55));
@@ -77,10 +52,8 @@ public class VorraumView {
         );
         cardBox.setMaxWidth(400);
 
-        // Logo
         logoView = loadImage("/images/Icons/sushi.png", 70, 70);
 
-        // Titel
         Label titel;
         if (logoView != null) {
             titel = new Label("Sushi Go!");
@@ -100,25 +73,19 @@ public class VorraumView {
         separator.setStyle("-fx-background-color: #FFE4B5;");
         separator.setMaxWidth(200);
 
-        // Eingabefelder
         HBox benutzernameBox = createInputFieldWithImage("Benutzername", "/images/Icons/user.png");
         benutzernameFeld = (TextField) benutzernameBox.getChildren().get(1);
 
         HBox passwortBox = createPasswordFieldWithImage("Passwort", "/images/Icons/padlock.png");
         passwortFeld = (PasswordField) passwortBox.getChildren().get(1);
 
-        // Buttons
         anmeldenButton = createAnmeldenButton();
         registrierenButton = createRegistrierenButton();
 
-        // Link "Passwort vergessen?"
         passwortVergessenLink = new Hyperlink("Passwort vergessen?");
         passwortVergessenLink.setFont(Font.font("Open Sans", 11));
         passwortVergessenLink.setTextFill(Color.web("#9B9B9B"));
-        passwortVergessenLink.setStyle(
-                "-fx-underline: true;" +
-                        "-fx-cursor: hand;"
-        );
+        passwortVergessenLink.setStyle("-fx-underline: true; -fx-cursor: hand;");
         passwortVergessenLink.setOnMouseEntered(e ->
                 passwortVergessenLink.setTextFill(Color.web("#FF6B6B"))
         );
@@ -126,7 +93,6 @@ public class VorraumView {
                 passwortVergessenLink.setTextFill(Color.web("#9B9B9B"))
         );
 
-        // Button-Box mit Passwort-Link darunter
         VBox buttonBox = new VBox(8);
         buttonBox.setAlignment(Pos.CENTER);
         buttonBox.getChildren().addAll(anmeldenButton, registrierenButton, passwortVergessenLink);
@@ -136,7 +102,6 @@ public class VorraumView {
         statusLabel.setTextFill(Color.web("#E74C3C"));
         statusLabel.setVisible(false);
 
-        // Zusammenbau
         VBox contentBox = new VBox(15);
         contentBox.setAlignment(Pos.CENTER);
 
@@ -155,21 +120,34 @@ public class VorraumView {
         Scene scene = new Scene(mainLayout, 450, 620);
         stage.setTitle("Sushi Go! - Anmeldung");
         stage.setScene(scene);
-
-        // Fenster kann vergrößert/verkleinert werden
         stage.setResizable(true);
         stage.setMinWidth(450);
         stage.setMinHeight(620);
     }
 
     /**
-     * Lädt ein Bild aus den Ressourcen.
-     *
-     * @param path Der Pfad zum Bild
-     * @param width Die gewünschte Breite
-     * @param height Die gewünschte Höhe
-     * @return ImageView oder null bei Fehler
+     * Fügt den Audio-Controller zur View hinzu.
      */
+    private void addAudioControl() {
+        audioButton = new Button("🔊");
+        audioButton.setStyle("-fx-background-color: transparent; -fx-font-size: 20px; -fx-cursor: hand; -fx-padding: 5;");
+        audioButton.setOnAction(e -> {
+            MusicPlayer.getInstance().toggleMute();
+            SoundManager.getInstance().toggleMute();
+            boolean muted = MusicPlayer.getInstance().isMuted();
+            audioButton.setText(muted ? "🔇" : "🔊");
+            if (!muted) {
+                SoundManager.getInstance().play(SoundManager.SoundType.BUTTON_CLICK);
+            }
+        });
+
+        // L'audioButton sera ajouté manuellement dans la vue
+        // Pour l'instant, il est juste créé mais pas encore ajouté au layout
+        // Vous pouvez l'ajouter en haut à droite comme ceci :
+        // StackPane root = (StackPane) stage.getScene().getRoot();
+        // root.getChildren().add(audioButton);
+    }
+
     private ImageView loadImage(String path, int width, int height) {
         try {
             var url = getClass().getResourceAsStream(path);
@@ -189,13 +167,6 @@ public class VorraumView {
         }
     }
 
-    /**
-     * Erstellt ein Textfeld mit einer Bild-Ikone.
-     *
-     * @param prompt Der Platzhalter-Text
-     * @param iconPath Der Pfad zur Ikone
-     * @return Die zusammengebaute HBox
-     */
     private HBox createInputFieldWithImage(String prompt, String iconPath) {
         HBox box = new HBox(10);
         box.setAlignment(Pos.CENTER_LEFT);
@@ -232,13 +203,6 @@ public class VorraumView {
         return box;
     }
 
-    /**
-     * Erstellt ein Passwortfeld mit einer Bild-Ikone.
-     *
-     * @param prompt Der Platzhalter-Text
-     * @param iconPath Der Pfad zur Ikone
-     * @return Die zusammengebaute HBox
-     */
     private HBox createPasswordFieldWithImage(String prompt, String iconPath) {
         HBox box = new HBox(10);
         box.setAlignment(Pos.CENTER_LEFT);
@@ -275,11 +239,6 @@ public class VorraumView {
         return box;
     }
 
-    /**
-     * Erstellt den Anmelden-Button.
-     *
-     * @return Der konfigurierte Button
-     */
     private Button createAnmeldenButton() {
         Button btn = new Button("Anmelden");
         btn.setStyle(
@@ -304,11 +263,6 @@ public class VorraumView {
         return btn;
     }
 
-    /**
-     * Erstellt den Registrieren-Button.
-     *
-     * @return Der konfigurierte Button
-     */
     private Button createRegistrierenButton() {
         Button btn = new Button("Registrieren");
         btn.setStyle(
@@ -328,11 +282,6 @@ public class VorraumView {
         return btn;
     }
 
-    /**
-     * Erstellt das dekorative Hintergrundmuster.
-     *
-     * @return Das Pane mit den Hintergrundkreisen
-     */
     private Pane createBackgroundPattern() {
         Pane pattern = new Pane();
         pattern.setStyle("-fx-background-color: transparent;");
@@ -362,12 +311,6 @@ public class VorraumView {
     public Button getRegistrierenButton() { return registrierenButton; }
     public Hyperlink getPasswortVergessenLink() { return passwortVergessenLink; }
 
-    /**
-     * Setzt die Statusnachricht.
-     *
-     * @param nachricht Die Nachricht
-     * @param istFehler true für Fehler, false für Erfolg
-     */
     public void setStatusNachricht(String nachricht, boolean istFehler) {
         statusLabel.setText(nachricht);
         statusLabel.setStyle(istFehler ?
@@ -376,19 +319,11 @@ public class VorraumView {
         statusLabel.setVisible(true);
     }
 
-    /**
-     * Zeigt das Fenster an.
-     */
     public void show() { stage.show(); }
-
-    /**
-     * Schließt das Fenster.
-     */
-    public void close() { stage.close(); }
-
-    /**
-     * Leert die Eingabefelder.
-     */
+    public void close() {
+        MusicPlayer.getInstance().stop();
+        stage.close();
+    }
     public void clearFields() {
         benutzernameFeld.clear();
         passwortFeld.clear();

@@ -19,6 +19,7 @@ public class Spiel {
     private boolean istBeendet;
     private Spieler gewinner;
     private KartenDeck deck;
+    private SpielSession session;  // NEU: Referenz zur Session
 
     public Spiel(List<Spieler> spieler) {
         this.spielId = UUID.randomUUID().toString();
@@ -35,6 +36,13 @@ public class Spiel {
         }
 
         System.out.println("Neues Spiel erstellt mit " + spieler.size() + " Spielern");
+    }
+
+    /**
+     * Setzt die Session für dieses Spiel.
+     */
+    public void setSession(SpielSession session) {
+        this.session = session;
     }
 
     public void starteSpiel() {
@@ -59,6 +67,12 @@ public class Spiel {
         runde.werteRundeAus();
 
         zeigePunktestand();
+        
+        // Session aktualisieren
+        if (session != null) {
+            updateSessionStatus(session);
+            syncRevealCardsToSession(session);
+        }
     }
 
     private void verteileKarten(int rundenNummer) {
@@ -117,6 +131,11 @@ public class Spiel {
                     s.getHand().karteEntfernen(0);
                     runde.karteAusspielen(s, gewaehlteKarte);
                     System.out.println("  " + s.getBenutzername() + " spielt: " + gewaehlteKarte.getName());
+                    
+                    // NEU: Karte auch in Session speichern
+                    if (session != null) {
+                        session.karteWaehlen(s.getId(), gewaehlteKarte.getName(), zug);
+                    }
                 } else {
                     System.out.println("  " + s.getBenutzername() + " hat keine Karten mehr!");
                 }
@@ -249,9 +268,6 @@ public class Spiel {
     // SYNCHRONISATION MIT SESSION
     // ============================================================
 
-    /**
-     * Synchronisiert den Spielstatus mit der Session.
-     */
     public void updateSessionStatus(SpielSession session) {
         if (session == null) return;
 
@@ -268,7 +284,6 @@ public class Spiel {
 
         Runde aktuelleRunde = runden.get(rundeNr - 1);
         
-        // Runde und Zug aktualisieren
         session.setAktuelleRunde(rundeNr);
         session.setAktuellerZug(aktuelleRunde.getAktuellerZug() + 1);
         session.setMaxZuegeProRunde(aktuelleRunde.getKartenProSpieler());
@@ -278,6 +293,37 @@ public class Spiel {
             System.out.println("Runde " + rundeNr + " beendet! Status: REVEAL");
         } else {
             session.setSpielStatus("WAITING");
+        }
+    }
+
+    /**
+     * Synchronisiert die ausgespielten Karten der aktuellen Runde mit der Session.
+     */
+    public void syncRevealCardsToSession(SpielSession session) {
+        if (session == null || rundeNr == 0 || runden.isEmpty()) {
+            return;
+        }
+        
+        Runde aktuelleRunde = runden.get(rundeNr - 1);
+        Map<Spieler, List<Karte>> alleKarten = aktuelleRunde.getAlleAusgespielteKarten();
+        
+        if (alleKarten.isEmpty()) {
+            return;
+        }
+        
+        Map<String, String> kartenMap = new HashMap<>();
+        for (Map.Entry<Spieler, List<Karte>> entry : alleKarten.entrySet()) {
+            Spieler spieler = entry.getKey();
+            List<Karte> karten = entry.getValue();
+            if (!karten.isEmpty()) {
+                Karte letzteKarte = karten.get(karten.size() - 1);
+                kartenMap.put(spieler.getBenutzername(), letzteKarte.getName());
+            }
+        }
+        
+        if (!kartenMap.isEmpty()) {
+            session.setGewaehlteKartenFuerEnthuellung(kartenMap);
+            System.out.println("Sync Reveal Cards: " + kartenMap);
         }
     }
 

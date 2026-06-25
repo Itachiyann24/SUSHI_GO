@@ -2,7 +2,6 @@
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
-
     <modelVersion>4.0.0</modelVersion>
 
     <groupId>org.sushi</groupId>
@@ -10,66 +9,68 @@
     <version>1.0-SNAPSHOT</version>
 
     <properties>
-        <!-- Java-Version für die Kompilierung -->
         <maven.compiler.source>21</maven.compiler.source>
         <maven.compiler.target>21</maven.compiler.target>
-        <!-- Zeichenkodierung für das Projekt -->
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
 
     <dependencies>
-        <!-- ============================================= -->
-        <!-- JAVAFX - Grafische Benutzeroberfläche        -->
-        <!-- ============================================= -->
-
-        <!-- JavaFX Controls (Button, Label, etc.) -->
+        <!-- JavaFX Controls -->
         <dependency>
             <groupId>org.openjfx</groupId>
             <artifactId>javafx-controls</artifactId>
             <version>21.0.6</version>
         </dependency>
 
-        <!-- JavaFX FXML (für XML-basierte UI-Beschreibung) -->
+        <!-- JavaFX FXML -->
         <dependency>
             <groupId>org.openjfx</groupId>
             <artifactId>javafx-fxml</artifactId>
             <version>21.0.6</version>
         </dependency>
 
-        <!-- ============================================= -->
-        <!-- DATENBANK                                      -->
-        <!-- ============================================= -->
+        <!-- JavaFX Media - POUR LA LECTURE AUDIO -->
+        <dependency>
+            <groupId>org.openjfx</groupId>
+            <artifactId>javafx-media</artifactId>
+            <version>21.0.6</version>
+        </dependency>
 
-        <!-- H2-Datenbank (In-Memory und File-basiert) -->
+        <!-- JavaFX Base -->
+        <dependency>
+            <groupId>org.openjfx</groupId>
+            <artifactId>javafx-base</artifactId>
+            <version>21.0.6</version>
+        </dependency>
+
+        <!-- JavaFX Graphics -->
+        <dependency>
+            <groupId>org.openjfx</groupId>
+            <artifactId>javafx-graphics</artifactId>
+            <version>21.0.6</version>
+        </dependency>
+
+        <!-- H2 Database -->
         <dependency>
             <groupId>com.h2database</groupId>
             <artifactId>h2</artifactId>
             <version>2.2.224</version>
         </dependency>
 
-        <!-- ============================================= -->
-        <!-- JSON-BIBLIOTHEKEN                              -->
-        <!-- ============================================= -->
-
-        <!-- Jackson Databind (JSON-Serialisierung) -->
+        <!-- JSON (Jackson + Gson) -->
         <dependency>
             <groupId>com.fasterxml.jackson.core</groupId>
             <artifactId>jackson-databind</artifactId>
             <version>2.17.2</version>
         </dependency>
 
-        <!-- Gson (alternative JSON-Bibliothek) -->
         <dependency>
             <groupId>com.google.code.gson</groupId>
             <artifactId>gson</artifactId>
             <version>2.10.1</version>
         </dependency>
 
-        <!-- ============================================= -->
-        <!-- TESTS                                         -->
-        <!-- ============================================= -->
-
-        <!-- JUnit 4 - Testframework für Unit-Tests -->
+        <!-- Tests -->
         <dependency>
             <groupId>junit</groupId>
             <artifactId>junit</artifactId>
@@ -77,50 +78,16 @@
             <scope>test</scope>
         </dependency>
 
-        <!-- Mockito Core - Erstellung von Mock-Objekten für Tests -->
-        <!-- Wird benötigt, um Abhängigkeiten in Tests zu simulieren -->
         <dependency>
             <groupId>org.mockito</groupId>
             <artifactId>mockito-core</artifactId>
             <version>4.11.0</version>
             <scope>test</scope>
         </dependency>
-
-        <!-- Mockito Inline - Ermöglicht das Mocken von finalen Klassen -->
-        <dependency>
-            <groupId>org.mockito</groupId>
-            <artifactId>mockito-inline</artifactId>
-            <version>4.11.0</version>
-            <scope>test</scope>
-        </dependency>
-
-        <!-- Mockito JUnit 4 Integration -->
-        <dependency>
-            <groupId>org.mockito</groupId>
-            <artifactId>mockito-junit-jupiter</artifactId>
-            <version>4.11.0</version>
-            <scope>test</scope>
-        </dependency>
-
-        <!-- ============================================= -->
-        <!-- OPTIONALE TEST-BIBLIOTHEKEN                   -->
-        <!-- ============================================= -->
-
-        <!-- AssertJ - Flüssigere Assertions für Tests -->
-        <dependency>
-            <groupId>org.assertj</groupId>
-            <artifactId>assertj-core</artifactId>
-            <version>3.24.2</version>
-            <scope>test</scope>
-        </dependency>
     </dependencies>
 
     <build>
         <plugins>
-            <!-- ============================================= -->
-            <!-- MAVEN-COMPILER-PLUGIN                        -->
-            <!-- ============================================= -->
-            <!-- Kompiliert den Java-Quellcode -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
@@ -131,38 +98,29 @@
                 </configuration>
             </plugin>
 
-            <!-- ============================================= -->
-            <!-- MAVEN-SUREFIRE-PLUGIN                        -->
-            <!-- ============================================= -->
-            <!-- Führt die Unit-Tests aus -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>3.0.0-M7</version>
                 <configuration>
-                    <!-- Alle Testdateien, die auf "Test" enden, werden ausgeführt -->
                     <includes>
                         <include>**/*Test.java</include>
                     </includes>
-                    <!-- Bei Testfehlern wird der Build nicht abgebrochen -->
-                    <testFailureIgnore>false</testFailureIgnore>
                 </configuration>
             </plugin>
 
-            <!-- ============================================= -->
-            <!-- JAVAFX-MAVEN-PLUGIN                          -->
-            <!-- ============================================= -->
-            <!-- Startet die JavaFX-Anwendung -->
             <plugin>
                 <groupId>org.openjfx</groupId>
                 <artifactId>javafx-maven-plugin</artifactId>
                 <version>0.0.8</version>
                 <configuration>
-                    <!-- Hauptklasse der Anwendung -->
                     <mainClass>org.sushi.client.ClientMain</mainClass>
+                    <options>
+                        <option>--add-modules</option>
+                        <option>javafx.controls,javafx.fxml,javafx.media</option>
+                    </options>
                 </configuration>
             </plugin>
         </plugins>
     </build>
-
 </project>

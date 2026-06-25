@@ -27,7 +27,7 @@ public class SpielService {
     }
 
     // ============================================================
-    // SESSION-VERWALTUNG
+    // 1. SESSION-VERWALTUNG
     // ============================================================
 
     public SpielSession createSession(Spielraum raum) {
@@ -63,7 +63,7 @@ public class SpielService {
     }
 
     // ============================================================
-    // SPIEL-VERWALTUNG
+    // 2. SPIEL-VERWALTUNG
     // ============================================================
 
     public Spiel erstelleSpiel(Spielraum raum, List<Spieler> spieler) {
@@ -73,6 +73,12 @@ public class SpielService {
 
         Spiel spiel = new Spiel(spieler);
         aktiveSpiele.put(raum.getRaumId(), spiel);
+
+        // Session mit Spiel verbinden
+        SpielSession session = getSession(raum.getRaumId());
+        if (session != null) {
+            spiel.setSession(session);
+        }
 
         System.out.println("Neues Spiel erstellt fuer Raum: " + raum.getName());
         System.out.println("Spieler: " + spieler.size());
@@ -92,6 +98,8 @@ public class SpielService {
         SpielSession session = getSession(raumId);
         if (session != null) {
             spiel.updateSessionStatus(session);
+            // Karten fuer Enthuellung synchronisieren
+            spiel.syncRevealCardsToSession(session);
         }
 
         System.out.println("Spiel gestartet fuer Raum: " + raumId);
@@ -116,7 +124,7 @@ public class SpielService {
     }
 
     // ============================================================
-    // KARTENAUSWAHL
+    // 3. KARTENAUSWAHL (SIMULTAN)
     // ============================================================
 
     public boolean waehleKarte(String raumName, String spielerName,
@@ -163,7 +171,7 @@ public class SpielService {
             session.setSpielStatus("REVEAL");
             Map<String, String> karten = session.getAktuelleKartenMitNamen();
             session.setGewaehlteKartenFuerEnthuellung(karten);
-            return true;
+            System.out.println("Karten fuer Enthuellung gespeichert: " + karten);
         }
 
         return true;
@@ -213,7 +221,7 @@ public class SpielService {
     }
 
     // ============================================================
-    // HILFSMETHODEN
+    // 4. HILFSMETHODEN
     // ============================================================
 
     private String getSpielerIdByName(SpielSession session, String spielerName) {
@@ -234,7 +242,7 @@ public class SpielService {
     }
 
     // ============================================================
-    // BOT-INTEGRATION
+    // 5. BOT-INTEGRATION
     // ============================================================
 
     public boolean fuehreZugAus(String raumName) {
@@ -283,6 +291,7 @@ public class SpielService {
             session.setSpielStatus("REVEAL");
             Map<String, String> karten = session.getAktuelleKartenMitNamen();
             session.setGewaehlteKartenFuerEnthuellung(karten);
+            System.out.println("Karten fuer Enthuellung (Bot): " + karten);
         }
 
         return alleGewaehlt;
@@ -300,10 +309,6 @@ public class SpielService {
         return spieler.getNachName() != null && spieler.getNachName().equals("Komplex");
     }
 
-    /**
-     * Gibt den aktuellen Spielstatus fuer einen Client zurueck.
-     * Füllt alleKarten wenn Status REVEAL ist.
-     */
     public SpielStatusDTO getSpielStatus(String raumName, String spielerName) {
         SpielSession session = getSessionByName(raumName);
         if (session == null) {
@@ -325,22 +330,28 @@ public class SpielService {
         int runde = session.getAktuelleRunde();
         int zug = session.getAktuellerZug();
 
-        // Karten für Enthüllung (wenn REVEAL)
         Map<String, String> alleKarten = new HashMap<>();
         if ("REVEAL".equals(status)) {
-            // Versuche zuerst aus der Session zu holen
+            // 1. Versuche aus gespeicherter Enthuellung
             alleKarten = session.getGewaehlteKartenFuerEnthuellung();
             
-            // Falls leer, versuche aus getAktuelleKartenMitNamen
-            if (alleKarten.isEmpty()) {
+            // 2. Falls leer, versuche aktuelle Karten
+            if (alleKarten == null || alleKarten.isEmpty()) {
                 alleKarten = session.getAktuelleKartenMitNamen();
-                // In der Session speichern für nächste Anfragen
                 if (!alleKarten.isEmpty()) {
                     session.setGewaehlteKartenFuerEnthuellung(alleKarten);
                 }
             }
             
-            System.out.println("REVEAL Karten: " + alleKarten);
+            // 3. Falls immer noch leer, versuche alle gewaehlten Karten
+            if (alleKarten == null || alleKarten.isEmpty()) {
+                alleKarten = session.getAlleGewaehltenKartenMitNamen();
+                if (!alleKarten.isEmpty()) {
+                    session.setGewaehlteKartenFuerEnthuellung(alleKarten);
+                }
+            }
+            
+            System.out.println("REVEAL Karten (final): " + alleKarten);
         }
 
         // Handkarten des Spielers
@@ -356,7 +367,7 @@ public class SpielService {
             runde,
             zug,
             punkte,
-            alleKarten,
+            alleKarten != null ? alleKarten : Map.of(),
             null,
             handKarten
         );
@@ -413,7 +424,7 @@ public class SpielService {
     }
 
     // ============================================================
-    // KARTENWEITERGABE
+    // 6. KARTENWEITERGABE
     // ============================================================
 
     public boolean gebeKartenWeiter(String raumName) {
@@ -471,7 +482,7 @@ public class SpielService {
     }
 
     // ============================================================
-    // SYNCHRONISATION
+    // 7. SYNCHRONISATION
     // ============================================================
 
     public void synchronisiereStatus(String raumName) {
@@ -485,11 +496,13 @@ public class SpielService {
         }
 
         spiel.updateSessionStatus(session);
+        // Karten fuer Enthuellung synchronisieren
+        spiel.syncRevealCardsToSession(session);
         debugSessionState(raumName);
     }
 
     // ============================================================
-    // DEBUG
+    // 8. DEBUG
     // ============================================================
 
     public void debugSessionState(String raumName) {
@@ -504,8 +517,9 @@ public class SpielService {
         System.out.println("Zug: " + session.getAktuellerZug());
         System.out.println("Status: " + session.getSpielStatus());
         System.out.println("Spieler: " + session.getSpielerAnzahl());
-        System.out.println("Gewaehlte Karten (Session): " + session.getAnzahlGewaehlt(session.getAktuellerZug()) + "/" + session.getSpielerAnzahl());
-        System.out.println("Karten fuer Enthuellung: " + session.getGewaehlteKartenFuerEnthuellung());
+        System.out.println("Gewaehlte Karten: " + session.getAnzahlGewaehlt(session.getAktuellerZug()) + "/" + session.getSpielerAnzahl());
+        Map<String, String> reveal = session.getGewaehlteKartenFuerEnthuellung();
+        System.out.println("Karten fuer Enthuellung: " + (reveal != null ? reveal : "null"));
         System.out.println("====================");
     }
 }
