@@ -15,14 +15,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Controller fuer die Spielansicht (Client).
- * Verwaltet die Spiel-Logik auf Client-Seite.
- * Verbindet die UI mit dem Server ueber HTTP.
- *
- * @author SEP Gruppe 06
- * @version 3.0
- */
 public class SpielController {
 
     private ClientVerbindung verbindung;
@@ -53,10 +45,6 @@ public class SpielController {
         this.view = view;
     }
 
-    /**
-     * Startet das Polling fuer Spiel-Updates vom Server.
-     * Fragt alle 1.5 Sekunden den aktuellen Spielstatus ab.
-     */
     private void starteSpielPolling() {
         pollingThread = new Thread(() -> {
             while (running) {
@@ -66,11 +54,11 @@ public class SpielController {
                     if (response != null && !response.isEmpty()) {
                         verarbeiteServerAntwort(response);
                     }
-                    Thread.sleep(1500);
+                    Thread.sleep(800);
                 } catch (InterruptedException e) {
                     break;
                 } catch (Exception e) {
-                    // Fehler ignorieren
+                    System.err.println("Polling Fehler: " + e.getMessage());
                 }
             }
         });
@@ -78,45 +66,48 @@ public class SpielController {
         pollingThread.start();
     }
 
-    /**
-     * Verarbeitet die Server-Antwort fuer Spiel-Updates.
-     */
     private void verarbeiteServerAntwort(String response) {
         try {
             System.out.println("Spiel-Update Empfangen: " + response);
             SpielStatusDTO status = Json.fromJson(response, SpielStatusDTO.class);
             if (status == null) {
-                System.out.println("Kein gueltiger Spielstatus empfangen");
+                System.out.println("Kein gültiger Spielstatus empfangen");
                 return;
             }
 
             System.out.println("Spiel-Update Status: " + status.status());
 
-            if (status.eigenePunkte() > 0) {
-                updatePunkte(status.eigenePunkte());
-            }
+            // Gegner aktualisieren - TOUJOURS sur le thread FX !
+            updateGegner(status);
 
-            if (status.aktuelleRunde() > 0 && status.aktuelleRunde() != aktuelleRunde) {
-                aktuelleRunde = status.aktuelleRunde();
-                updateRunde(aktuelleRunde);
-            }
+            // Mettre à jour l'UI sur le thread FX
+            Platform.runLater(() -> {
+                if (status.eigenePunkte() > 0) {
+                    updatePunkte(status.eigenePunkte());
+                }
 
-            if (status.aktuellerZug() > 0 && status.aktuellerZug() != aktuellerZug) {
-                aktuellerZug = status.aktuellerZug();
-            }
+                if (status.aktuelleRunde() > 0 && status.aktuelleRunde() != aktuelleRunde) {
+                    aktuelleRunde = status.aktuelleRunde();
+                    updateRunde(aktuelleRunde);
+                }
 
-            if ("REVEAL".equals(status.status()) && status.alleKarten() != null) {
-                onAllCardsSelected(status.alleKarten());
-            }
+                if (status.aktuellerZug() > 0 && status.aktuellerZug() != aktuellerZug) {
+                    aktuellerZug = status.aktuellerZug();
+                }
 
-            if ("NEW_ROUND".equals(status.status()) && status.handKarten() != null) {
-                List<Karte> neueHand = convertStringToKarten(status.handKarten());
-                onNewRound(neueHand, status.aktuelleRunde());
-            }
+                if ("REVEAL".equals(status.status()) && status.alleKarten() != null) {
+                    onAllCardsSelected(status.alleKarten());
+                }
 
-            if ("GAME_END".equals(status.status()) && status.gewinner() != null) {
-                onGameEnd(status.gewinner());
-            }
+                if ("NEW_ROUND".equals(status.status()) && status.handKarten() != null) {
+                    List<Karte> neueHand = convertStringToKarten(status.handKarten());
+                    onNewRound(neueHand, status.aktuelleRunde());
+                }
+
+                if ("GAME_END".equals(status.status()) && status.gewinner() != null) {
+                    onGameEnd(status.gewinner());
+                }
+            });
 
         } catch (Exception e) {
             System.err.println("Fehler beim Parsen: " + e.getMessage());
@@ -125,8 +116,33 @@ public class SpielController {
     }
 
     /**
-     * Konvertiert eine Liste von Kartennamen in Karte-Objekte.
+     * Aktualisiert die Anzeige der Gegner.
+     * TOUJOURS sur le thread FX !
      */
+    private void updateGegner(SpielStatusDTO status) {
+        if (view == null) return;
+
+        Platform.runLater(() -> {
+            List<SpielerDTO> gegner = new ArrayList<>();
+
+            // Adversaires simulés
+            String currentPlayer = aktuellerSpieler != null ? aktuellerSpieler.benutzername() : "";
+
+            if (!"Bot_3".equals(currentPlayer)) {
+                gegner.add(new SpielerDTO("Bot_3", null));
+            }
+            if (!"michel".equals(currentPlayer)) {
+                gegner.add(new SpielerDTO("michel", null));
+            }
+            if (!"jenner".equals(currentPlayer)) {
+                gegner.add(new SpielerDTO("jenner", null));
+            }
+
+            int kartenProSpieler = 9;
+            view.setGegner(gegner, kartenProSpieler);
+        });
+    }
+
     private List<Karte> convertStringToKarten(List<String> kartenNamen) {
         List<Karte> karten = new ArrayList<>();
         for (String name : kartenNamen) {
@@ -136,9 +152,6 @@ public class SpielController {
         return karten;
     }
 
-    /**
-     * Bestimmt den Kartentyp aus dem Namen.
-     */
     private String getKartenTyp(String kartenName) {
         String name = kartenName.toLowerCase();
         if (name.contains("maki")) return "maki";
@@ -152,9 +165,6 @@ public class SpielController {
         return "karte";
     }
 
-    /**
-     * Bestimmt den Punktwert einer Karte.
-     */
     private int getKartenWert(Karte karte) {
         String name = karte.getName().toLowerCase();
         if (name.contains("lachs")) return 2;
@@ -163,10 +173,6 @@ public class SpielController {
         return 0;
     }
 
-    /**
-     * Wird aufgerufen, wenn der Spieler eine Karte auswaehlt.
-     * Die Karte wird ohne Bestaetigungsdialog gesendet.
-     */
     public void onCardSelected(int kartenIndex, String kartenName) {
         if (wartetAufServer) {
             view.addChatMessage("System", "Bitte warten, andere Spieler sind noch am Überlegen...", "");
@@ -174,24 +180,13 @@ public class SpielController {
         }
 
         System.out.println("Karte gewählt: " + kartenName + " (Index: " + kartenIndex + ")");
-        
         gewaehlteKarte = kartenName;
         gewaehlterIndex = kartenIndex;
-        
-        view.markCardAsSelected(kartenIndex);
+
+        Platform.runLater(() -> view.markCardAsSelected(kartenIndex));
         sendCardChoice();
     }
 
-    /**
-     * Bestaetigt die Auswahl und sendet die Karte an den Server.
-     */
-    public void confirmCardChoice() {
-        // Wird nicht mehr verwendet - direktes Senden
-    }
-
-    /**
-     * Sendet die gewaehlte Karte an den Server.
-     */
     private void sendCardChoice() {
         if (gewaehlteKarte == null) {
             System.out.println("Keine Karte zum Senden!");
@@ -201,7 +196,7 @@ public class SpielController {
         System.out.println("Sende Kartenwahl an Server: " + gewaehlteKarte);
 
         wartetAufServer = true;
-        view.disableCards(true);
+        Platform.runLater(() -> view.disableCards(true));
 
         KartenWahlDTO dto = new KartenWahlDTO(
                 raumName,
@@ -241,115 +236,82 @@ public class SpielController {
         }).start();
     }
 
-    /**
-     * Wird aufgerufen, wenn alle Spieler ihre Karte gewaehlt haben.
-     */
     public void onAllCardsSelected(Map<String, String> alleKarten) {
-        Platform.runLater(() -> {
-            System.out.println("REVEAL: Alle Karten wurden gewählt!");
-            wartetAufServer = false;
-            view.disableCards(false);
-            gewaehlteKarte = null;
-            gewaehlterIndex = -1;
+        System.out.println("REVEAL: Alle Karten wurden gewählt!");
+        wartetAufServer = false;
+        view.disableCards(false);
+        gewaehlteKarte = null;
+        gewaehlterIndex = -1;
 
-            view.clearAuslage();
-            for (Map.Entry<String, String> entry : alleKarten.entrySet()) {
-                String spielerName = entry.getKey();
-                String kartenName = entry.getValue();
-                String typ = getKartenTyp(kartenName);
-                view.addCardToAuslage(spielerName, kartenName, typ);
-            }
+        view.clearAuslage();
+        for (Map.Entry<String, String> entry : alleKarten.entrySet()) {
+            String spielerName = entry.getKey();
+            String kartenName = entry.getValue();
+            String typ = getKartenTyp(kartenName);
+            view.addCardToAuslage(spielerName, kartenName, typ);
+        }
 
-            aktuellerZug++;
-            view.updateTimer(30);
-            view.addChatMessage("System", "Runde " + aktuelleRunde + ", Zug " + aktuellerZug + " beginnt!", "");
-        });
+        aktuellerZug++;
+        view.updateTimer(30);
+        view.addChatMessage("System", "Runde " + aktuelleRunde + ", Zug " + aktuellerZug + " beginnt!", "");
     }
 
-    /**
-     * Wird aufgerufen, wenn eine neue Runde beginnt.
-     */
     public void onNewRound(List<Karte> neueHand, int runde) {
-        Platform.runLater(() -> {
-            System.out.println("Neue Runde: " + runde);
-            this.aktuelleHand = neueHand;
-            this.aktuelleRunde = runde;
-            this.aktuellerZug = 1;
-            this.wartetAufServer = false;
-            this.gewaehlteKarte = null;
-            this.gewaehlterIndex = -1;
+        System.out.println("Neue Runde: " + runde);
+        this.aktuelleHand = neueHand;
+        this.aktuelleRunde = runde;
+        this.aktuellerZug = 1;
+        this.wartetAufServer = false;
+        this.gewaehlteKarte = null;
+        this.gewaehlterIndex = -1;
 
-            view.clearHand();
-            view.clearAuslage();
-            view.updateRunde(runde);
-            view.updateTimer(30);
+        view.clearHand();
+        view.clearAuslage();
+        view.updateRunde(runde);
+        view.updateTimer(30);
 
-            for (int i = 0; i < neueHand.size(); i++) {
-                Karte karte = neueHand.get(i);
-                final int index = i;
-                String name = karte.getName();
-                String typ = getKartenTyp(name);
-                int wert = getKartenWert(karte);
+        for (int i = 0; i < neueHand.size(); i++) {
+            Karte karte = neueHand.get(i);
+            final int index = i;
+            String name = karte.getName();
+            String typ = getKartenTyp(name);
+            int wert = getKartenWert(karte);
 
-                view.addCardToHand(name, typ, wert, () -> onCardSelected(index, name));
-            }
+            view.addCardToHand(name, typ, wert, () -> onCardSelected(index, name));
+        }
 
-            view.addChatMessage("System", "Runde " + runde + " beginnt! Wählen Sie eine Karte.", "");
-        });
+        view.addChatMessage("System", "Runde " + runde + " beginnt! Wählen Sie eine Karte.", "");
     }
 
-    /**
-     * Wird aufgerufen, wenn das Spiel beendet ist.
-     */
     public void onGameEnd(String gewinner) {
-        Platform.runLater(() -> {
-            view.addChatMessage("System", "Spiel beendet! Gewinner: " + gewinner, "");
-            view.disableCards(true);
-            view.showInfo("Spiel beendet! Gewinner: " + gewinner);
-        });
+        view.addChatMessage("System", "Spiel beendet! Gewinner: " + gewinner, "");
+        view.disableCards(true);
+        view.showInfo("Spiel beendet! Gewinner: " + gewinner);
     }
 
-    /**
-     * Aktualisiert die Punkteanzeige.
-     */
     public void updatePunkte(int punkte) {
-        Platform.runLater(() -> view.updatePunkte(punkte));
+        view.updatePunkte(punkte);
     }
 
-    /**
-     * Aktualisiert die Rundenanzeige.
-     */
     public void updateRunde(int runde) {
-        Platform.runLater(() -> view.updateRunde(runde));
+        view.updateRunde(runde);
     }
 
-    /**
-     * Aktualisiert den Timer.
-     */
     public void updateTimer(int sekunden) {
-        Platform.runLater(() -> view.updateTimer(sekunden));
+        view.updateTimer(sekunden);
     }
 
-    /**
-     * Sendet eine Chat-Nachricht.
-     */
     public void onSendMessage(String text) {
         if (text == null || text.trim().isEmpty()) return;
         view.addChatMessage(aktuellerSpieler.benutzername(), text, "Jetzt");
     }
 
-    /**
-     * Verlaesst das Spiel und schliesst die SpielView.
-     */
     public void onLeaveGame() {
         System.out.println("Spiel wird verlassen: " + raumName);
         stopPolling();
         view.close();
     }
 
-    /**
-     * Stoppt das Polling.
-     */
     public void stopPolling() {
         running = false;
         if (pollingThread != null) {
@@ -357,9 +319,6 @@ public class SpielController {
         }
     }
 
-    /**
-     * Annuliert die Kartenauswahl.
-     */
     public void cancelCardSelection() {
         gewaehlteKarte = null;
         gewaehlterIndex = -1;
