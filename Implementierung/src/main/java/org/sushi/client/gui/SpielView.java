@@ -4,6 +4,7 @@ import javafx.animation.*;
 import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.effect.DropShadow;
@@ -12,6 +13,11 @@ import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
+import javafx.scene.shape.Circle;
+import javafx.scene.text.Font;
+import javafx.scene.text.FontWeight;
+import javafx.scene.text.Text;
+import javafx.scene.text.TextAlignment;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 import org.sushi.client.audio.MusicPlayer;
@@ -26,31 +32,69 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Die Haupt-View-Klasse für das Spiel Sushi Go!.
+ *
+ * Diese Klasse ist verantwortlich für die gesamte grafische Darstellung
+ * des Spiels, einschließlich:
+ * - Anzeige der Handkarten des Spielers
+ * - Anzeige der Gegner mit ihren Avataren
+ * - Anzeige der ausgespielten Karten (Auslage)
+ * - Timer-Anzeige
+ * - Chat-Funktion
+ * - Punkte- und Rundenanzeige
+ *
+ * @author SEP Gruppe 06
+ * @version 3.0
+ */
 public class SpielView {
 
+    // ============================================================
+    // FELDER
+    // ============================================================
+
+    /** Die Hauptbühne der Anwendung */
     private final Stage stage;
+
+    /** Der Controller für die Spiel-Logik */
     private final SpielController controller;
 
+    // Header-Elemente
     private Label rundeLabel;
     private Label punkteLabel;
     private Label timerLabel;
     private HBox timerBox;
     private ProgressIndicator timerProgress;
 
+    // Spiel-Elemente
     private HBox handKartenBox;
     private HBox gegnerBox;
-    private HBox auslageBox;
+    private FlowPane auslageBox;
     private Label kartenAnzahlLabel;
     private Label handTitleLabel;
 
+    // Chat-Elemente
     private VBox chatMessagesBox;
     private ScrollPane chatScrollPane;
     private TextField chatInputField;
 
+    // Timer
     private Timeline timerTimeline;
     private int timerSeconds = 30;
     private static final int MAX_TIMER = 30;
 
+    // Farben für verschiedene Spieler
+    private static final Map<String, Color> playerColors = new HashMap<>();
+    static {
+        playerColors.put("jenner", Color.web("#FF6B6B"));   // Rot
+        playerColors.put("michel", Color.web("#4ECDC4"));   // Türkis
+        playerColors.put("Bot_3", Color.web("#9B59B6"));    // Violett
+        playerColors.put("yann", Color.web("#F39C12"));     // Orange
+        playerColors.put("spieler1", Color.web("#2ECC71")); // Grün
+        playerColors.put("default", Color.web("#D2691E"));  // Braun
+    }
+
+    // Caches für Bilder
     private static final Map<String, Image> imageCache = new HashMap<>();
     private static final Map<String, Image> iconCache = new HashMap<>();
     private static final Map<String, String> cardTooltips = new HashMap<>();
@@ -66,6 +110,19 @@ public class SpielView {
         cardTooltips.put("teigtasche", "Teigtasche: 1,3,6,10,15 Punkte progressiv");
     }
 
+    // ============================================================
+    // KONSTRUKTOR
+    // ============================================================
+
+    /**
+     * Konstruktor für die SpielView.
+     *
+     * @param stage Die Hauptbühne der Anwendung
+     * @param verbindung Die HTTP-Verbindung zum Server
+     * @param session Die Client-Session
+     * @param spieler Der aktuell eingeloggte Spieler
+     * @param raumName Der Name des Spielraums
+     */
     public SpielView(Stage stage, ClientVerbindung verbindung,
                      ClientSession session, SpielerDTO spieler, String raumName) {
         this.stage = stage;
@@ -84,6 +141,13 @@ public class SpielView {
         });
     }
 
+    // ============================================================
+    // UI-INITIALISIERUNG
+    // ============================================================
+
+    /**
+     * Initialisiert die gesamte Benutzeroberfläche.
+     */
     private void initUI() {
         BorderPane mainLayout = new BorderPane();
         mainLayout.setStyle("-fx-background-color: linear-gradient(to bottom, #FFF8E7, #FFEFE6);");
@@ -106,7 +170,7 @@ public class SpielView {
     }
 
     /**
-     * Fügt den Audio-Controller zur View hinzu.
+     * Fügt die Audio-Steuerung zur Oberfläche hinzu.
      */
     private void addAudioControl() {
         Button audioButton = new Button("🔊");
@@ -120,13 +184,17 @@ public class SpielView {
                 SoundManager.getInstance().play(SoundManager.SoundType.BUTTON_CLICK);
             }
         });
-        // Audio-Button in der rechten oberen Ecke platzieren
     }
 
     // ============================================================
     // HEADER
     // ============================================================
 
+    /**
+     * Erstellt den Kopfbereich der Spielansicht.
+     *
+     * @return Die zusammengebaute HBox für den Header
+     */
     private HBox createHeader() {
         HBox header = new HBox(15);
         header.setAlignment(Pos.CENTER_LEFT);
@@ -181,6 +249,14 @@ public class SpielView {
         return header;
     }
 
+    /**
+     * Erstellt einen Icon-Button für den Header.
+     *
+     * @param path Der Pfad zum Icon-Bild
+     * @param width Die Breite des Icons
+     * @param height Die Höhe des Icons
+     * @return Der konfigurierte Button
+     */
     private Button createIconButton(String path, int width, int height) {
         Button btn = new Button();
         btn.setStyle("-fx-background-color: transparent; -fx-cursor: hand; -fx-padding: 5;");
@@ -196,15 +272,21 @@ public class SpielView {
     }
 
     // ============================================================
-    // CENTER
+    // CENTER - SPIELBEREICH
     // ============================================================
 
+    /**
+     * Erstellt den zentralen Spielbereich mit Gegnern, Auslage und Hand.
+     *
+     * @return Die zusammengebaute VBox für den Mittelbereich
+     */
     private VBox createCenterBox() {
         VBox centerBox = new VBox(15);
         centerBox.setAlignment(Pos.TOP_CENTER);
         centerBox.setPadding(new Insets(15, 20, 20, 20));
         centerBox.setVgrow(centerBox, Priority.ALWAYS);
 
+        // Gegner-Bereich
         gegnerBox = new HBox(15);
         gegnerBox.setAlignment(Pos.CENTER);
         gegnerBox.setStyle("-fx-padding: 8; -fx-background-color: rgba(255,244,235,0.5); -fx-background-radius: 12; -fx-border-color: #FFE4B5; -fx-border-radius: 12;");
@@ -215,6 +297,7 @@ public class SpielView {
         noGegner.setStyle("-fx-text-fill: #999; -fx-font-size: 13px;");
         gegnerBox.getChildren().add(noGegner);
 
+        // Auslage-Bereich
         VBox auslageContainer = new VBox(8);
         auslageContainer.setAlignment(Pos.CENTER);
         auslageContainer.setStyle("-fx-padding: 12; -fx-background-color: rgba(255,244,235,0.5); -fx-background-radius: 12; -fx-border-color: #FFE4B5; -fx-border-radius: 12;");
@@ -222,13 +305,20 @@ public class SpielView {
         Label auslageTitle = new Label("🃏 Ausgespielte Karten");
         auslageTitle.setStyle("-fx-text-fill: #D2691E; -fx-font-size: 14px; -fx-font-weight: bold;");
 
-        auslageBox = new HBox(10);
+        auslageBox = new FlowPane(10, 10);
         auslageBox.setAlignment(Pos.CENTER);
-        auslageBox.setMinHeight(80);
-        auslageBox.setStyle("-fx-padding: 8; -fx-background-color: rgba(255,255,255,0.5); -fx-background-radius: 8;");
+        auslageBox.setMinHeight(100);
+        auslageBox.setStyle("-fx-padding: 10; -fx-background-color: rgba(255,255,255,0.4); -fx-background-radius: 10;");
 
-        auslageContainer.getChildren().addAll(auslageTitle, auslageBox);
+        ScrollPane auslageScroll = new ScrollPane(auslageBox);
+        auslageScroll.setFitToWidth(true);
+        auslageScroll.setPrefHeight(150);
+        auslageScroll.setMaxHeight(200);
+        auslageScroll.setStyle("-fx-background: transparent; -fx-background-color: transparent; -fx-border: none;");
 
+        auslageContainer.getChildren().addAll(auslageTitle, auslageScroll);
+
+        // Hand-Bereich
         VBox handContainer = new VBox(8);
         handContainer.setAlignment(Pos.CENTER);
         handContainer.setStyle("-fx-padding: 12; -fx-background-color: rgba(255,244,235,0.5); -fx-background-radius: 12; -fx-border-color: #FFE4B5; -fx-border-radius: 12;");
@@ -257,9 +347,155 @@ public class SpielView {
     }
 
     // ============================================================
+    // AUSLAGE
+    // ============================================================
+
+    /**
+     * Fügt eine Karte zur Auslage hinzu.
+     *
+     * @param spielerName Der Name des Spielers, der die Karte gespielt hat
+     * @param cardName Der Name der Karte
+     * @param typ Der Kartentyp
+     */
+    public void addCardToAuslage(String spielerName, String cardName, String typ) {
+        SoundManager.getInstance().play(SoundManager.SoundType.CARD_REVEAL);
+
+        Color playerColor = playerColors.getOrDefault(spielerName, playerColors.get("default"));
+        VBox card = createAuslageCard(cardName, typ, spielerName, playerColor);
+
+        // Animation beim Hinzufügen
+        card.setScaleX(0.5);
+        card.setScaleY(0.5);
+        card.setOpacity(0);
+
+        ScaleTransition scale = new ScaleTransition(Duration.millis(400), card);
+        scale.setFromX(0.5);
+        scale.setFromY(0.5);
+        scale.setToX(1);
+        scale.setToY(1);
+
+        FadeTransition fade = new FadeTransition(Duration.millis(400), card);
+        fade.setFromValue(0);
+        fade.setToValue(1);
+
+        ParallelTransition enterAnim = new ParallelTransition(scale, fade);
+        enterAnim.play();
+
+        auslageBox.getChildren().add(card);
+    }
+
+    /**
+     * Erstellt eine Karte für die Auslage.
+     *
+     * @param cardName Der Name der Karte
+     * @param typ Der Kartentyp
+     * @param spielerName Der Name des Spielers
+     * @param playerColor Die Farbe des Spielers
+     * @return Die erstellte Karten-VBox
+     */
+    private VBox createAuslageCard(String cardName, String typ, String spielerName, Color playerColor) {
+        VBox card = new VBox(4);
+        card.setAlignment(Pos.CENTER);
+        card.setPadding(new Insets(8, 10, 6, 10));
+        card.setPrefWidth(90);
+        card.setPrefHeight(120);
+        card.setStyle(String.format(
+                "-fx-background-color: white; -fx-background-radius: 10; " +
+                        "-fx-border-color: %s; -fx-border-width: 3; -fx-border-radius: 10; " +
+                        "-fx-effect: dropshadow(gaussian, rgba(0,0,0,0.15), 8, 0, 0, 2);",
+                toHex(playerColor)
+        ));
+
+        Tooltip tooltip = new Tooltip(cardTooltips.getOrDefault(typ.toLowerCase(), "Karte: " + cardName));
+        tooltip.setStyle("-fx-font-size: 11px; -fx-background-color: #333; -fx-text-fill: white; -fx-background-radius: 5;");
+        Tooltip.install(card, tooltip);
+
+        Image cardImage = loadCardImage(typ);
+        if (cardImage != null) {
+            ImageView imageView = new ImageView(cardImage);
+            imageView.setFitWidth(55);
+            imageView.setFitHeight(55);
+            imageView.setPreserveRatio(true);
+            card.getChildren().add(imageView);
+        }
+
+        Label nameLabel = new Label(cardName);
+        nameLabel.setStyle("-fx-font-size: 9px; -fx-font-weight: bold; -fx-text-fill: #333; -fx-text-alignment: center;");
+        nameLabel.setWrapText(true);
+        nameLabel.setMaxWidth(80);
+        card.getChildren().add(nameLabel);
+
+        Label playerLabel = new Label("👤 " + spielerName);
+        playerLabel.setStyle(String.format(
+                "-fx-font-size: 9px; -fx-text-fill: %s; -fx-font-weight: bold;",
+                toHex(playerColor)
+        ));
+        playerLabel.setMaxWidth(80);
+        playerLabel.setWrapText(true);
+        card.getChildren().add(playerLabel);
+
+        return card;
+    }
+
+    /**
+     * Konvertiert eine JavaFX-Farbe in einen Hex-String.
+     *
+     * @param color Die JavaFX-Farbe
+     * @return Der Hex-String (z.B. #FF6B6B)
+     */
+    private String toHex(Color color) {
+        return String.format("#%02X%02X%02X",
+                (int) (color.getRed() * 255),
+                (int) (color.getGreen() * 255),
+                (int) (color.getBlue() * 255)
+        );
+    }
+
+    /**
+     * Leert die Auslage.
+     */
+    public void clearAuslage() {
+        auslageBox.getChildren().clear();
+    }
+
+    /**
+     * Zeigt alle aufgedeckten Karten mit Animation an.
+     *
+     * @param alleKarten Map mit Spielernamen und ihren Karten
+     */
+    public void showRevealedCards(Map<String, String> alleKarten) {
+        Platform.runLater(() -> {
+            clearAuslage();
+            SoundManager.getInstance().play(SoundManager.SoundType.CARD_REVEAL);
+
+            int delay = 0;
+            for (Map.Entry<String, String> entry : alleKarten.entrySet()) {
+                String spielerName = entry.getKey();
+                String kartenName = entry.getValue();
+                String typ = getKartenTypFromName(kartenName);
+
+                Timeline timeline = new Timeline(
+                        new KeyFrame(Duration.millis(delay), e -> {
+                            addCardToAuslage(spielerName, kartenName, typ);
+                        })
+                );
+                timeline.play();
+                delay += 250;
+            }
+
+            addChatMessage("System", "🃏 Alle Karten wurden aufgedeckt!", "Jetzt");
+        });
+    }
+
+    // ============================================================
     // CHAT
     // ============================================================
 
+    /**
+     * Erstellt das Chat-Panel auf der rechten Seite.
+     *
+     * @return Die zusammengebaute VBox für den Chat
+     */
     private VBox createChatPanel() {
         VBox chatPanel = new VBox(8);
         chatPanel.setPadding(new Insets(10));
@@ -300,6 +536,14 @@ public class SpielView {
     // ICONS & BILDER
     // ============================================================
 
+    /**
+     * Lädt ein Icon-Bild aus den Ressourcen.
+     *
+     * @param path Der Pfad zum Bild
+     * @param width Die gewünschte Breite
+     * @param height Die gewünschte Höhe
+     * @return Das ImageView-Objekt oder null bei Fehler
+     */
     private ImageView loadIcon(String path, int width, int height) {
         try {
             if (iconCache.containsKey(path)) {
@@ -323,11 +567,16 @@ public class SpielView {
             imageView.setPreserveRatio(true);
             return imageView;
         } catch (Exception e) {
-            System.err.println("Fehler beim Laden von " + path + ": " + e.getMessage());
             return null;
         }
     }
 
+    /**
+     * Lädt ein Kartenbild aus den Ressourcen.
+     *
+     * @param typ Der Kartentyp
+     * @return Das Image-Objekt oder null bei Fehler
+     */
     private Image loadCardImage(String typ) {
         String path = "/images/Karten/" + typ.toLowerCase() + ".png";
 
@@ -355,6 +604,15 @@ public class SpielView {
     // KARTEN
     // ============================================================
 
+    /**
+     * Erstellt eine Kartenansicht für die Hand oder die Auslage.
+     *
+     * @param name Der Name der Karte
+     * @param typ Der Kartentyp
+     * @param wert Der Punktwert der Karte
+     * @param isHandCard Ob die Karte in der Hand angezeigt wird
+     * @return Die erstellte Karten-VBox
+     */
     private VBox createCardView(String name, String typ, int wert, boolean isHandCard) {
         VBox card = new VBox(4);
         card.setAlignment(Pos.CENTER);
@@ -439,6 +697,12 @@ public class SpielView {
         return card;
     }
 
+    /**
+     * Bestimmt die Randfarbe basierend auf dem Kartentyp.
+     *
+     * @param typ Der Kartentyp
+     * @return Der Hex-String der Farbe
+     */
     private String getCardBorderColor(String typ) {
         switch (typ.toLowerCase()) {
             case "maki": return "#2ECC71";
@@ -457,6 +721,9 @@ public class SpielView {
     // TIMER
     // ============================================================
 
+    /**
+     * Startet den Timer für den aktuellen Zug.
+     */
     private void startTimer() {
         timerSeconds = MAX_TIMER;
         updateTimer(timerSeconds);
@@ -485,6 +752,9 @@ public class SpielView {
         timerTimeline.play();
     }
 
+    /**
+     * Setzt den Timer zurück.
+     */
     public void resetTimer() {
         if (timerTimeline != null) {
             timerTimeline.stop();
@@ -493,91 +763,196 @@ public class SpielView {
     }
 
     // ============================================================
-    // AVATAR
+    // AVATAR & GEGNER - AMÉLIORÉ AVEC FALLBACK
     // ============================================================
 
+    /**
+     * Lädt einen Avatar aus den Ressourcen.
+     * Versucht mehrere Pfade, falls der erste nicht funktioniert.
+     *
+     * @param avatarPath Der Pfad zum Avatar-Bild
+     * @return Das ImageView-Objekt oder null bei Fehler
+     */
     private ImageView loadAvatar(String avatarPath) {
         if (avatarPath == null || avatarPath.isEmpty()) {
             return null;
         }
 
-        try {
-            if (iconCache.containsKey(avatarPath)) {
-                Image image = iconCache.get(avatarPath);
-                ImageView imageView = new ImageView(image);
-                imageView.setFitWidth(40);
-                imageView.setFitHeight(40);
-                imageView.setPreserveRatio(true);
-                return imageView;
-            }
-
-            var url = getClass().getResourceAsStream(avatarPath);
-            if (url == null) return null;
-
-            Image image = new Image(url);
-            iconCache.put(avatarPath, image);
-
+        // Prüfen, ob das Bild bereits im Cache ist
+        if (iconCache.containsKey(avatarPath)) {
+            Image image = iconCache.get(avatarPath);
             ImageView imageView = new ImageView(image);
-            imageView.setFitWidth(40);
-            imageView.setFitHeight(40);
+            imageView.setFitWidth(45);
+            imageView.setFitHeight(45);
             imageView.setPreserveRatio(true);
             return imageView;
-        } catch (Exception e) {
-            System.err.println("Fehler beim Laden des Avatars: " + e.getMessage());
-            return null;
         }
+
+        // Verschiedene Pfade ausprobieren
+        String[] pathsToTry = {
+                avatarPath,  // Originalpfad
+                "/images/Avatars/" + avatarPath.substring(avatarPath.lastIndexOf("/") + 1),  // Nur Dateiname
+                "/images/Avatars/" + avatarPath.replace("images/Avatars/", "").replace("/", ""),  // Ohne Pfad
+                "/images/Avatars/a1.png",   // Fallback 1
+                "/images/Avatars/bot.png"   // Fallback 2 (für Bots)
+        };
+
+        for (String path : pathsToTry) {
+            try {
+                var url = getClass().getResourceAsStream(path);
+                if (url != null) {
+                    Image image = new Image(url);
+                    iconCache.put(avatarPath, image);
+
+                    ImageView imageView = new ImageView(image);
+                    imageView.setFitWidth(45);
+                    imageView.setFitHeight(45);
+                    imageView.setPreserveRatio(true);
+                    System.out.println("Avatar geladen: " + path);
+                    return imageView;
+                }
+            } catch (Exception e) {
+                // Mit dem nächsten Pfad fortfahren
+            }
+        }
+
+        System.err.println("Avatar nicht gefunden für: " + avatarPath);
+        return null;
     }
 
-    public void setGegner(List<SpielerDTO> gegnerList, int kartenProSpieler) {
-        gegnerBox.getChildren().clear();
+    /**
+     * Erstellt einen Avatar-Node mit Fallback auf Initialen.
+     *
+     * @param avatarPath Der Pfad zum Avatar-Bild
+     * @param spielerName Der Name des Spielers (für Fallback)
+     * @return Der Avatar-Node (ImageView oder StackPane mit Initialen)
+     */
+    private Node createAvatarNode(String avatarPath, String spielerName) {
+        // 1. Versuche, den Avatar zu laden
+        ImageView avatarView = loadAvatar(avatarPath);
+        if (avatarView != null) {
+            avatarView.setFitWidth(45);
+            avatarView.setFitHeight(45);
+            avatarView.setPreserveRatio(true);
 
-        if (gegnerList == null || gegnerList.isEmpty()) {
-            Label noGegner = new Label("👥 Keine Gegner");
-            noGegner.setStyle("-fx-text-fill: #999; -fx-font-size: 13px;");
-            gegnerBox.getChildren().add(noGegner);
-            return;
+            // Runde Form für den Avatar
+            Circle clip = new Circle(22.5, 22.5, 22.5);
+            avatarView.setClip(clip);
+            return avatarView;
         }
 
-        for (SpielerDTO spieler : gegnerList) {
-            VBox gegnerCard = new VBox(5);
-            gegnerCard.setAlignment(Pos.CENTER);
-            gegnerCard.setStyle("-fx-background-color: white; -fx-background-radius: 12; -fx-padding: 8 12; -fx-border-color: #D2691E; -fx-border-radius: 12; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.08), 4, 0.1, 0, 2);");
-            gegnerCard.setMinWidth(80);
-            gegnerCard.setMaxWidth(100);
+        // 2. Fallback: Kreis mit Initialen
+        Circle circle = new Circle(22.5);
+        circle.setFill(Color.web("#FFE4B5"));
+        circle.setStroke(Color.web("#D2691E"));
+        circle.setStrokeWidth(2);
 
-            ImageView avatar = loadAvatar(spieler.avatarPath());
-            if (avatar != null) {
-                avatar.setFitWidth(45);
-                avatar.setFitHeight(45);
-                avatar.setPreserveRatio(true);
-                gegnerCard.getChildren().add(avatar);
-            } else {
-                Label defaultAvatar = new Label("👤");
-                defaultAvatar.setStyle("-fx-font-size: 30px;");
-                gegnerCard.getChildren().add(defaultAvatar);
+        String initials = getInitials(spielerName);
+        Text text = new Text(initials);
+        text.setFont(Font.font("Poppins", FontWeight.BOLD, 16));
+        text.setFill(Color.web("#D2691E"));
+        text.setTextAlignment(TextAlignment.CENTER);
+
+        StackPane stack = new StackPane();
+        stack.getChildren().addAll(circle, text);
+        stack.setPrefSize(45, 45);
+        stack.setMaxSize(45, 45);
+
+        // Tooltip mit dem Spielernamen
+        Tooltip tooltip = new Tooltip(spielerName);
+        Tooltip.install(stack, tooltip);
+
+        return stack;
+    }
+
+    /**
+     * Extrahiert die Initialen aus einem Namen.
+     *
+     * @param name Der vollständige Name
+     * @return Die Initialen (maximal 2 Buchstaben)
+     */
+    private String getInitials(String name) {
+        if (name == null || name.isEmpty()) return "?";
+        String[] parts = name.split(" ");
+        if (parts.length >= 2) {
+            return (parts[0].charAt(0) + "" + parts[1].charAt(0)).toUpperCase();
+        }
+        return name.substring(0, Math.min(2, name.length())).toUpperCase();
+    }
+
+    /**
+     * Setzt die Liste der Gegner mit ihren Avataren.
+     *
+     * @param gegnerList Die Liste der Gegner als SpielerDTO
+     * @param kartenProSpieler Die Anzahl der Karten pro Spieler
+     */
+    public void setGegner(List<SpielerDTO> gegnerList, int kartenProSpieler) {
+        Platform.runLater(() -> {
+            gegnerBox.getChildren().clear();
+
+            if (gegnerList == null || gegnerList.isEmpty()) {
+                Label noGegner = new Label("👥 Keine Gegner");
+                noGegner.setStyle("-fx-text-fill: #999; -fx-font-size: 13px;");
+                gegnerBox.getChildren().add(noGegner);
+                return;
             }
 
-            Label nameLabel = new Label(spieler.benutzername());
-            nameLabel.setStyle("-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #4A4A4A; -fx-text-alignment: center;");
-            nameLabel.setWrapText(true);
-            gegnerCard.getChildren().add(nameLabel);
+            for (SpielerDTO spieler : gegnerList) {
+                VBox gegnerCard = new VBox(5);
+                gegnerCard.setAlignment(Pos.CENTER);
+                gegnerCard.setStyle(
+                        "-fx-background-color: white; " +
+                                "-fx-background-radius: 12; " +
+                                "-fx-padding: 8 12; " +
+                                "-fx-border-color: #D2691E; " +
+                                "-fx-border-radius: 12; " +
+                                "-fx-effect: dropshadow(gaussian, rgba(0,0,0,0.08), 4, 0.1, 0, 2);"
+                );
+                gegnerCard.setMinWidth(80);
+                gegnerCard.setMaxWidth(100);
 
-            Label cardCount = new Label("🎴 " + kartenProSpieler);
-            cardCount.setStyle("-fx-font-size: 11px; -fx-text-fill: #999;");
-            gegnerCard.getChildren().add(cardCount);
+                // === AVATAR MIT FALLBACK ===
+                Node avatarNode = createAvatarNode(spieler.avatarPath(), spieler.benutzername());
+                gegnerCard.getChildren().add(avatarNode);
 
-            Label statusLabel = new Label("🟢 wartet");
-            statusLabel.setStyle("-fx-font-size: 9px; -fx-text-fill: #2ECC71;");
-            gegnerCard.getChildren().add(statusLabel);
+                // Debug-Ausgabe
+                System.out.println("Gegner: " + spieler.benutzername() +
+                        " | Avatar: " + spieler.avatarPath());
 
-            gegnerBox.getChildren().add(gegnerCard);
-        }
+                // Spielername
+                Label nameLabel = new Label(spieler.benutzername());
+                nameLabel.setStyle("-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #4A4A4A; -fx-text-alignment: center;");
+                nameLabel.setWrapText(true);
+                nameLabel.setMaxWidth(80);
+                gegnerCard.getChildren().add(nameLabel);
+
+                // Kartenanzahl
+                Label cardCount = new Label("🎴 " + kartenProSpieler);
+                cardCount.setStyle("-fx-font-size: 11px; -fx-text-fill: #999;");
+                gegnerCard.getChildren().add(cardCount);
+
+                // Status
+                Label statusLabel = new Label("🟢 wartet");
+                statusLabel.setStyle("-fx-font-size: 9px; -fx-text-fill: #2ECC71;");
+                gegnerCard.getChildren().add(statusLabel);
+
+                gegnerBox.getChildren().add(gegnerCard);
+            }
+        });
     }
 
     // ============================================================
     // ÖFFENTLICHE METHODEN
     // ============================================================
 
+    /**
+     * Fügt eine Karte zur Hand des Spielers hinzu.
+     *
+     * @param name Der Name der Karte
+     * @param typ Der Kartentyp
+     * @param wert Der Punktwert
+     * @param onAction Die Aktion beim Klicken
+     */
     public void addCardToHand(String name, String typ, int wert, Runnable onAction) {
         VBox card = createCardView(name, typ, wert, true);
         card.setOnMouseClicked(e -> {
@@ -599,30 +974,17 @@ public class SpielView {
         scale.play();
     }
 
-    public void addCardToAuslage(String spielerName, String cardName, String typ) {
-        SoundManager.getInstance().play(SoundManager.SoundType.CARD_REVEAL);
-
-        VBox card = createCardView(cardName, typ, 0, false);
-        Label spielerLabel = new Label(spielerName);
-        spielerLabel.setStyle("-fx-font-size: 8px; -fx-text-fill: #666; -fx-font-weight: bold; -fx-text-alignment: center;");
-        spielerLabel.setMaxWidth(70);
-        spielerLabel.setWrapText(true);
-        card.getChildren().add(0, spielerLabel);
-
-        card.setTranslateY(-50);
-        TranslateTransition translate = new TranslateTransition(Duration.millis(400), card);
-        translate.setFromY(-50);
-        translate.setToY(0);
-        translate.play();
-
-        auslageBox.getChildren().add(card);
-    }
-
+    /**
+     * Aktualisiert die Anzeige der Kartenanzahl.
+     */
     public void updateKartenAnzahl() {
         int count = handKartenBox.getChildren().size();
         kartenAnzahlLabel.setText("(" + count + " Karten)");
     }
 
+    /**
+     * Fügt Testkarten zur Hand hinzu (für Debugging).
+     */
     public void addTestCards() {
         addCardToHand("Maki (1)", "maki", 0, () -> System.out.println("Maki gewählt"));
         addCardToHand("Maki (2)", "maki", 0, () -> System.out.println("Maki gewählt"));
@@ -637,15 +999,19 @@ public class SpielView {
         addCardToHand("Teigtasche", "teigtasche", 0, () -> System.out.println("Teigtasche gewählt"));
     }
 
+    /**
+     * Leert die Hand des Spielers.
+     */
     public void clearHand() {
         handKartenBox.getChildren().clear();
         updateKartenAnzahl();
     }
 
-    public void clearAuslage() {
-        auslageBox.getChildren().clear();
-    }
-
+    /**
+     * Markiert eine Karte als ausgewählt.
+     *
+     * @param index Der Index der Karte in der Hand
+     */
     public void markCardAsSelected(int index) {
         clearCardSelection();
 
@@ -668,6 +1034,11 @@ public class SpielView {
         }
     }
 
+    /**
+     * Entfernt eine Karte aus der Hand.
+     *
+     * @param index Der Index der zu entfernenden Karte
+     */
     public void removeCardFromHand(int index) {
         if (index >= 0 && index < handKartenBox.getChildren().size()) {
             javafx.scene.Node card = handKartenBox.getChildren().get(index);
@@ -682,6 +1053,11 @@ public class SpielView {
         }
     }
 
+    /**
+     * Aktiviert oder deaktiviert die Karten in der Hand.
+     *
+     * @param disabled true zum Deaktivieren, false zum Aktivieren
+     */
     public void disableCards(boolean disabled) {
         handKartenBox.setDisable(disabled);
         for (javafx.scene.Node card : handKartenBox.getChildren()) {
@@ -689,6 +1065,12 @@ public class SpielView {
         }
     }
 
+    /**
+     * Zeigt einen Bestätigungsdialog für die Kartenauswahl.
+     *
+     * @param kartenName Der Name der ausgewählten Karte
+     * @param onConfirm Die Aktion bei Bestätigung
+     */
     public void showConfirmationDialog(String kartenName, Runnable onConfirm) {
         Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
         alert.setTitle("Karte bestätigen");
@@ -706,6 +1088,11 @@ public class SpielView {
         });
     }
 
+    /**
+     * Zeigt eine Fehlermeldung an.
+     *
+     * @param message Die Fehlermeldung
+     */
     public void showError(String message) {
         Alert alert = new Alert(Alert.AlertType.ERROR);
         alert.setTitle("Fehler");
@@ -714,6 +1101,11 @@ public class SpielView {
         alert.showAndWait();
     }
 
+    /**
+     * Zeigt eine Informationsmeldung an.
+     *
+     * @param message Die Informationsmeldung
+     */
     public void showInfo(String message) {
         Alert alert = new Alert(Alert.AlertType.INFORMATION);
         alert.setTitle("Information");
@@ -722,14 +1114,29 @@ public class SpielView {
         alert.showAndWait();
     }
 
+    /**
+     * Aktualisiert die Punkteanzeige.
+     *
+     * @param punkte Die neuen Punkte
+     */
     public void updatePunkte(int punkte) {
         punkteLabel.setText("🏆 " + punkte);
     }
 
+    /**
+     * Aktualisiert die Rundenanzeige.
+     *
+     * @param runde Die neue Rundennummer
+     */
     public void updateRunde(int runde) {
         rundeLabel.setText("Runde " + runde);
     }
 
+    /**
+     * Aktualisiert die Timer-Anzeige.
+     *
+     * @param sekunden Die verbleibenden Sekunden
+     */
     public void updateTimer(int sekunden) {
         timerLabel.setText(sekunden + "s");
         double progress = (double) sekunden / MAX_TIMER;
@@ -744,6 +1151,13 @@ public class SpielView {
         }
     }
 
+    /**
+     * Fügt eine Chat-Nachricht hinzu.
+     *
+     * @param sender Der Absender
+     * @param text Der Nachrichtentext
+     * @param timestamp Der Zeitstempel
+     */
     public void addChatMessage(String sender, String text, String timestamp) {
         Label msg = new Label("[" + timestamp + "] " + sender + ": " + text);
         msg.setStyle("-fx-text-fill: #4A4A4A; -fx-wrap-text: true; -fx-padding: 2; -fx-font-size: 12px;");
@@ -754,23 +1168,44 @@ public class SpielView {
         chatScrollPane.setVvalue(1.0);
     }
 
+    /**
+     * Zeigt die Spielansicht an.
+     */
     public void show() {
         stage.show();
     }
 
+    /**
+     * Schließt die Spielansicht.
+     */
     public void close() {
         MusicPlayer.getInstance().stop();
         stage.close();
     }
 
+    /**
+     * Gibt die Hauptbühne zurück.
+     *
+     * @return Das Stage-Objekt
+     */
     public Stage getStage() {
         return stage;
     }
 
+    /**
+     * Setzt die Anzahl der Karten in der Hand.
+     *
+     * @param anzahl Die neue Anzahl
+     */
     public void setKartenAnzahl(int anzahl) {
         kartenAnzahlLabel.setText("(" + anzahl + " Karten)");
     }
 
+    /**
+     * Aktualisiert den Titel der Hand.
+     *
+     * @param text Der neue Titel
+     */
     public void updateHandTitle(String text) {
         handTitleLabel.setText(text);
     }
@@ -779,6 +1214,11 @@ public class SpielView {
     // KARTENWEITERGABE - ANIMATIONEN
     // ============================================================
 
+    /**
+     * Aktualisiert die Hand mit neuen Karten.
+     *
+     * @param karten Die neue Liste der Karten
+     */
     public void updateHand(List<Karte> karten) {
         Platform.runLater(() -> {
             clearHand();
@@ -799,31 +1239,9 @@ public class SpielView {
         });
     }
 
-    public void showRevealedCards(Map<String, String> alleKarten) {
-        Platform.runLater(() -> {
-            clearAuslage();
-
-            SoundManager.getInstance().play(SoundManager.SoundType.CARD_REVEAL);
-
-            int delay = 0;
-            for (Map.Entry<String, String> entry : alleKarten.entrySet()) {
-                String spielerName = entry.getKey();
-                String kartenName = entry.getValue();
-                String typ = getKartenTypFromName(kartenName);
-
-                Timeline timeline = new Timeline(
-                    new KeyFrame(Duration.millis(delay), e -> {
-                        addCardToAuslage(spielerName, kartenName, typ);
-                    })
-                );
-                timeline.play();
-                delay += 300;
-            }
-
-            addChatMessage("System", "Alle Karten wurden aufgedeckt!", "Jetzt");
-        });
-    }
-
+    /**
+     * Zeigt die Animatio für die Kartenweitergabe an.
+     */
     public void showPassingAnimation() {
         Platform.runLater(() -> {
             SoundManager.getInstance().play(SoundManager.SoundType.CARD_PASS);
@@ -834,15 +1252,18 @@ public class SpielView {
             handKartenBox.setStyle("-fx-background-color: rgba(255,228,181,0.5); -fx-background-radius: 10; -fx-padding: 10;");
 
             Timeline pulse = new Timeline(
-                new KeyFrame(Duration.ZERO, new KeyValue(handKartenBox.opacityProperty(), 0.5)),
-                new KeyFrame(Duration.millis(500), new KeyValue(handKartenBox.opacityProperty(), 1.0)),
-                new KeyFrame(Duration.millis(1000), new KeyValue(handKartenBox.opacityProperty(), 0.5))
+                    new KeyFrame(Duration.ZERO, new KeyValue(handKartenBox.opacityProperty(), 0.5)),
+                    new KeyFrame(Duration.millis(500), new KeyValue(handKartenBox.opacityProperty(), 1.0)),
+                    new KeyFrame(Duration.millis(1000), new KeyValue(handKartenBox.opacityProperty(), 0.5))
             );
             pulse.setCycleCount(3);
             pulse.play();
         });
     }
 
+    /**
+     * Blendet die Animation für die Kartenweitergabe aus.
+     */
     public void hidePassingAnimation() {
         Platform.runLater(() -> {
             disableCards(false);
@@ -850,6 +1271,11 @@ public class SpielView {
         });
     }
 
+    /**
+     * Wird aufgerufen, wenn das Spiel endet.
+     *
+     * @param gewinner Der Name des Gewinners
+     */
     public void onGameEnd(String gewinner) {
         Platform.runLater(() -> {
             SoundManager.getInstance().play(SoundManager.SoundType.GAME_END);
@@ -864,6 +1290,12 @@ public class SpielView {
     // HILFSMETHODEN
     // ============================================================
 
+    /**
+     * Bestimmt den Kartentyp anhand des Namens.
+     *
+     * @param kartenName Der Name der Karte
+     * @return Der Kartentyp als String
+     */
     private String getKartenTypFromName(String kartenName) {
         String name = kartenName.toLowerCase();
         if (name.contains("maki")) return "maki";
@@ -877,6 +1309,12 @@ public class SpielView {
         return "karte";
     }
 
+    /**
+     * Bestimmt den Punktwert einer Karte anhand des Namens.
+     *
+     * @param kartenName Der Name der Karte
+     * @return Der Punktwert
+     */
     private int getKartenWertFromName(String kartenName) {
         String name = kartenName.toLowerCase();
         if (name.contains("lachs")) return 2;
@@ -885,14 +1323,27 @@ public class SpielView {
         return 0;
     }
 
+    /**
+     * Prüft, ob der Spieler noch Karten hat.
+     *
+     * @return true, wenn noch Karten vorhanden sind
+     */
     public boolean hatKarten() {
         return !handKartenBox.getChildren().isEmpty();
     }
 
+    /**
+     * Gibt die Anzahl der Karten in der Hand zurück.
+     *
+     * @return Die Anzahl der Karten
+     */
     public int getKartenAnzahl() {
         return handKartenBox.getChildren().size();
     }
 
+    /**
+     * Löscht die Markierung aller Karten.
+     */
     public void clearCardSelection() {
         for (javafx.scene.Node node : handKartenBox.getChildren()) {
             if (node instanceof VBox) {

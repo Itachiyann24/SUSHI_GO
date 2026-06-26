@@ -2,7 +2,6 @@ package org.sushi.client.audio;
 
 import javafx.scene.media.AudioClip;
 
-import java.net.URL;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -12,7 +11,7 @@ public class MusicPlayer {
     private AudioClip currentClip;
     private String currentMusic = null;
     private double volume = 0.3;
-    private boolean isMuted = false;
+    private boolean isMuted = true; // Désactivé par défaut
     private final Map<String, AudioClip> audioClips = new HashMap<>();
 
     public enum MusicType {
@@ -35,15 +34,7 @@ public class MusicPlayer {
     }
 
     private MusicPlayer() {
-        for (MusicType type : MusicType.values()) {
-            if (type != MusicType.NONE) {
-                preloadMusic(type);
-            }
-        }
-        // Si aucune musique n'est trouvée, créer des sons par défaut
-        if (audioClips.isEmpty()) {
-            createDefaultMusic();
-        }
+        System.out.println("MusicPlayer initialisiert (Musik deaktiviert)");
     }
 
     public static MusicPlayer getInstance() {
@@ -53,75 +44,21 @@ public class MusicPlayer {
         return instance;
     }
 
-    private void createDefaultMusic() {
-        System.out.println("Erstelle Standard-Musik...");
-        // Hier könnten Sie einfache Standard-Sounds generieren
-        // aber praktisch ist es besser, Dateien zu haben
-    }
-
-    private void preloadMusic(MusicType type) {
-        try {
-            String path = type.getPath();
-            if (path == null) return;
-            
-            URL resource = getClass().getClassLoader().getResource(path);
-            if (resource != null) {
-                AudioClip clip = new AudioClip(resource.toString());
-                clip.setVolume(volume);
-                clip.setCycleCount(AudioClip.INDEFINITE);
-                audioClips.put(type.name(), clip);
-                System.out.println("Musik vorgeladen: " + type.name());
-            } else {
-                System.out.println("Musik nicht gefunden: " + path);
-            }
-        } catch (Exception e) {
-            System.out.println("Fehler beim Vorladen: " + e.getMessage());
-        }
-    }
-
     public void play(MusicType type) {
-        if (type == MusicType.NONE) {
-            stop();
-            return;
-        }
-
-        if (currentMusic != null && currentMusic.equals(type.name())) {
-            return;
-        }
-
-        stop();
-
-        AudioClip clip = audioClips.get(type.name());
-        if (clip != null) {
-            currentClip = clip;
-            currentMusic = type.name();
-            clip.setVolume(isMuted ? 0 : volume);
-            clip.play();
-            System.out.println("Musik gestartet: " + type.name());
-        }
+        // Musique désactivée
     }
 
     public void stop() {
-        if (currentClip != null) {
-            currentClip.stop();
-            currentClip = null;
-            currentMusic = null;
-        }
+        // Rien à arrêter
     }
 
     public void setVolume(double volume) {
         this.volume = Math.max(0, Math.min(1, volume));
-        if (currentClip != null) {
-            currentClip.setVolume(isMuted ? 0 : this.volume);
-        }
-        for (AudioClip clip : audioClips.values()) {
-            clip.setVolume(isMuted ? 0 : this.volume);
-        }
     }
 
     public void toggleMute() {
         isMuted = !isMuted;
-        setVolume(volume);
+        System.out.println("Musik " + (isMuted ? "aus" : "an"));
     }
 
     public boolean isMuted() {

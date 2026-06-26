@@ -33,10 +33,10 @@ public class ClientVerbindung {
      */
     // before
 
-    private final String baseUrl = "http://131.246.173.33:8080";
+    //private final String baseUrl = "http://131.246.173.33:8080";
 
     // After
-    //private final String baseUrl = "http://localhost:8080";
+    private final String baseUrl = "http://localhost:8080";
 
     /**
      * Sendet eine HTTP‑POST‑Anfrage an den Server.
