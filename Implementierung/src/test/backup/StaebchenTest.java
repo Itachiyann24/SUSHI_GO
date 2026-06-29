@@ -2,7 +2,7 @@ package org.sushi.shared.model.karten;
 
 import org.junit.Test;
 import org.sushi.shared.model.Spieler;
-import org.sushi.shared.model.Hand;
+
 import static org.junit.Assert.*;
 
 /**

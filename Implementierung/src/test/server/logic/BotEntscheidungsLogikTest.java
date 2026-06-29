@@ -3,7 +3,6 @@ package org.sushi.server.logic;
 import org.junit.Test;
 import org.sushi.shared.enums.BotTyp;
 import org.sushi.shared.enums.KartenTyp;
-import org.sushi.shared.model.Hand;
 import org.sushi.shared.model.Karte;
 import org.sushi.shared.model.karten.Maki;
 import org.sushi.shared.model.karten.Staebchen;

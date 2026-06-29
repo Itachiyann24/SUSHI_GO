@@ -1,351 +1,543 @@
 package org.sushi.shared.model;
 
-import org.sushi.shared.enums.KartenTyp;
-import org.sushi.shared.model.karten.*;
-
 import java.util.*;
 import java.util.stream.Collectors;
 
+/**
+ * Modellklasse fuer ein Spiel Sushi Go!.
+ *
+ * Diese Klasse verwaltet den Zustand eines Spiels, einschliesslich:
+ * - Die Spieler und ihre Haende
+ * - Die aktuelle Runde und den aktuellen Zug
+ * - Den Spielstatus
+ * - Die Kartenverteilung
+ * - Die Punkteberechnung
+ *
+ * @author SEP Gruppe 06
+ * @version 3.0
+ */
 public class Spiel {
 
-    public static final int MAX_RUNDEN = 3;
+    // ============================================================
+    // FELDER
+    // ============================================================
 
-    private int rundeNr;
-    private List<Spieler> spielerListe;
-    private Map<Spieler, List<Karte>> kartenHaende;
-    private int punkteStand;
-    private final String spielId;
-    private final List<Runde> runden;
-    private boolean istBeendet;
-    private Spieler gewinner;
-    private KartenDeck deck;
-    private SpielSession session;  // NEU: Referenz zur Session
+    /** Liste der Spieler in diesem Spiel */
+    private final List<Spieler> spieler;
 
+    /** Aktuelle Runde (1-3) */
+    private int aktuelleRunde;
+
+    /** Aktueller Zug innerhalb der Runde */
+    private int aktuellerZug;
+
+    /** Maximale Anzahl Zuege pro Runde (Anzahl Karten pro Spieler) */
+    private int kartenProSpieler;
+
+    /** Status des Spiels (WAITING, REVEAL, ROUND_END, GAME_END) */
+    private String status;
+
+    /** Map fuer Enthuellung der Karten (spielerName -> kartenName) */
+    private Map<String, String> kartenFuerEnthuellung;
+
+    /** Referenz auf die SpielSession */
+    private SpielSession session;
+
+    /** Timer-Wert fuer die Session */
+    private int timerSekunden;
+
+    // ============================================================
+    // KONSTRUKTOR
+    // ============================================================
+
+    /**
+     * Konstruktor fuer ein neues Spiel.
+     *
+     * @param spieler Die Liste der Spieler
+     */
     public Spiel(List<Spieler> spieler) {
-        this.spielId = UUID.randomUUID().toString();
-        this.spielerListe = new ArrayList<>(spieler);
-        this.runden = new ArrayList<>();
-        this.rundeNr = 0;
-        this.istBeendet = false;
-        this.punkteStand = 0;
-        this.deck = null;
-        this.kartenHaende = new HashMap<>();
-
-        for (Spieler s : this.spielerListe) {
-            s.setPunkte(0);
-        }
-
+        this.spieler = new ArrayList<>(spieler);
+        this.aktuelleRunde = 1;
+        this.aktuellerZug = 1;
+        this.status = "WAITING";
+        this.kartenFuerEnthuellung = new HashMap<>();
+        this.timerSekunden = 30;
+        this.kartenProSpieler = 0;
         System.out.println("Neues Spiel erstellt mit " + spieler.size() + " Spielern");
     }
 
+    // ============================================================
+    // SPIEL-STEUERUNG
+    // ============================================================
+
     /**
-     * Setzt die Session für dieses Spiel.
+     * Startet das Spiel.
+     * Verteilt die Karten an alle Spieler.
      */
-    public void setSession(SpielSession session) {
-        this.session = session;
-    }
-
     public void starteSpiel() {
-        System.out.println("\n=== SPIEL STARTET MIT " + spielerListe.size() + " SPIELERN ===");
+        System.out.println("Starte Spiel...");
 
-        for (int i = 1; i <= MAX_RUNDEN; i++) {
-            runden.add(new Runde(i, spielerListe));
-            System.out.println("Runde " + i + " wurde erstellt");
+        // Karten mischen und verteilen
+        List<String> kartenNamen = KartenDeck.erzeugeKartenNamen();
+        Collections.shuffle(kartenNamen);
+
+        // Anzahl Karten pro Spieler berechnen
+        int gesamtKarten = kartenNamen.size();
+        this.kartenProSpieler = gesamtKarten / spieler.size();
+
+        System.out.println("Karten pro Spieler: " + kartenProSpieler);
+        System.out.println("Gesamtkarten: " + gesamtKarten);
+
+        // Karten verteilen
+        int index = 0;
+        for (Spieler s : spieler) {
+            List<Karte> handKarten = new ArrayList<>();
+            for (int i = 0; i < kartenProSpieler; i++) {
+                if (index < kartenNamen.size()) {
+                    handKarten.add(new DummyKarte(kartenNamen.get(index), getKartenTyp(kartenNamen.get(index))));
+                    index++;
+                }
+            }
+            s.setHand(new Hand(handKarten));
+            s.setPunkte(0);
+            System.out.println("Spieler " + s.getBenutzername() + " erhaelt " + handKarten.size() + " Karten");
         }
 
-        starteRunde(1);
+        this.status = "WAITING";
+        this.aktuelleRunde = 1;
+        this.aktuellerZug = 1;
+        this.kartenFuerEnthuellung = new HashMap<>();
+        this.timerSekunden = 30;
+
+        System.out.println("Spiel gestartet! Runde 1, Zug 1");
     }
 
-    public void starteRunde(int rundenNummer) {
-        this.rundeNr = rundenNummer;
-        System.out.println("\n========== RUNDE " + rundenNummer + " ==========");
+    /**
+     * Naechster Zug.
+     */
+    public void naechsterZug() {
+        aktuellerZug++;
+        this.status = "WAITING";
+        this.kartenFuerEnthuellung = new HashMap<>();
+        this.timerSekunden = 30;
+        System.out.println("Naechster Zug: " + aktuellerZug);
 
-        verteileKarten(rundenNummer);
-        spieleRunde(rundenNummer);
-
-        Runde runde = runden.get(rundenNummer - 1);
-        runde.werteRundeAus();
-
-        zeigePunktestand();
-        
         // Session aktualisieren
         if (session != null) {
             updateSessionStatus(session);
-            syncRevealCardsToSession(session);
-        }
-    }
-
-    private void verteileKarten(int rundenNummer) {
-        int kartenProSpieler = getKartenAnzahlProSpieler();
-        int totalBenötigt = kartenProSpieler * spielerListe.size();
-
-        System.out.println("\n--- Kartenverteilung für Runde " + rundenNummer + " ---");
-        System.out.println("Karten pro Spieler: " + kartenProSpieler);
-        System.out.println("Anzahl Spieler: " + spielerListe.size());
-        System.out.println("Benötigte Karten insgesamt: " + totalBenötigt);
-
-        deck = new KartenDeck();
-        deck.mischen();
-        System.out.println("Deck erstellt und gemischt mit " + deck.getAnzahlKarten() + " Karten");
-
-        for (Spieler s : spielerListe) {
-            List<Karte> handKarten = deck.zieheKarten(kartenProSpieler);
-            Hand hand = new Hand(handKarten);
-            s.setHand(hand);
-
-            System.out.println("  " + s.getBenutzername() + " hat " + handKarten.size() + " Karten erhalten");
-            System.out.print("    Karten: ");
-            for (Karte k : handKarten) {
-                System.out.print(k.getName() + ", ");
-            }
-            System.out.println();
-        }
-
-        System.out.println("Verbleibende Karten im Deck: " + deck.getAnzahlKarten());
-        System.out.println("--- Ende Kartenverteilung ---\n");
-    }
-
-    public int getKartenAnzahlProSpieler() {
-        switch (spielerListe.size()) {
-            case 2: return 10;
-            case 3: return 9;
-            case 4: return 8;
-            case 5: return 7;
-            default: return 8;
-        }
-    }
-
-    private void spieleRunde(int rundenNummer) {
-        Runde runde = runden.get(rundenNummer - 1);
-        int kartenProSpieler = getKartenAnzahlProSpieler();
-
-        System.out.println("\n--- Starte Runde " + rundenNummer + " mit " + kartenProSpieler + " Zügen ---");
-
-        for (int zug = 1; zug <= kartenProSpieler; zug++) {
-            System.out.println("\n--- Zug " + zug + " von " + kartenProSpieler + " ---");
-
-            for (Spieler s : spielerListe) {
-                if (!s.getHand().isEmpty()) {
-                    // TODO: Echte Kartenauswahl durch Spieler/Bot
-                    Karte gewaehlteKarte = s.getHand().getKarten().get(0);
-                    s.getHand().karteEntfernen(0);
-                    runde.karteAusspielen(s, gewaehlteKarte);
-                    System.out.println("  " + s.getBenutzername() + " spielt: " + gewaehlteKarte.getName());
-                    
-                    // NEU: Karte auch in Session speichern
-                    if (session != null) {
-                        session.karteWaehlen(s.getId(), gewaehlteKarte.getName(), zug);
-                    }
-                } else {
-                    System.out.println("  " + s.getBenutzername() + " hat keine Karten mehr!");
-                }
-            }
-
-            if (zug < kartenProSpieler) {
-                gebeKartenWeiter();
-            } else {
-                System.out.println("  Letzter Zug - keine Karten mehr zum Weitergeben");
-            }
-        }
-
-        System.out.println("--- Runde " + rundenNummer + " abgeschlossen ---\n");
-    }
-
-    public void gebeKartenWeiter() {
-        System.out.println("\n--- Karten weitergeben (an den linken Nachbarn) ---");
-
-        List<Hand> haende = new ArrayList<>();
-        for (Spieler s : spielerListe) {
-            haende.add(s.getHand());
-        }
-
-        for (int i = 0; i < spielerListe.size(); i++) {
-            int vonIndex = (i + 1) % spielerListe.size();
-            Spieler aktuell = spielerListe.get(i);
-            Hand neueHand = new Hand(haende.get(vonIndex).getKarten());
-            aktuell.setHand(neueHand);
-
-            System.out.println("  " + aktuell.getBenutzername() +
-                    " erhält Karten von " + spielerListe.get(vonIndex).getBenutzername() +
-                    " (" + neueHand.getAnzahlKarten() + " Karten)");
-        }
-        System.out.println("--- Ende Kartenweitergabe ---\n");
-    }
-
-    public void naechsteRunde() {
-        if (rundeNr < MAX_RUNDEN) {
-            rundeNr++;
-            System.out.println("\n>>> Gehe zu Runde " + rundeNr + " <<<");
-            starteRunde(rundeNr);
-        } else {
-            System.out.println("\n>>> Alle 3 Runden gespielt <<<");
-            beendeSpiel();
-        }
-    }
-
-    public void beendeSpiel() {
-        System.out.println("\n========== SPIELENDE ==========");
-
-        berechnePuddingBonus();
-
-        System.out.println("\n--- ENDPUNKTESTAND ---");
-        for (Spieler s : spielerListe) {
-            System.out.println("  " + s.getBenutzername() + ": " + s.getPunkte() + " Punkte");
-        }
-
-        gewinner = spielerListe.stream()
-                .max(Comparator.comparingInt(Spieler::getPunkte))
-                .orElse(null);
-
-        if (gewinner != null) {
-            gewinner.erhoeheGewonneneSpiele();
-            System.out.println("\n🏆 GEWINNER: " + gewinner.getBenutzername() +
-                    " mit " + gewinner.getPunkte() + " Punkten 🏆");
-        } else {
-            System.out.println("\nKein Gewinner ermittelt!");
-        }
-
-        istBeendet = true;
-        System.out.println("========== SPIEL BEENDET ==========\n");
-    }
-
-    private void berechnePuddingBonus() {
-        System.out.println("\n--- PUDDING-BONUS ---");
-
-        Map<Spieler, Integer> puddingAnzahl = new HashMap<>();
-        for (Spieler s : spielerListe) {
-            int anzahl = 0;
-            for (Runde r : runden) {
-                anzahl += r.getAusgespielteKarten(s).stream()
-                        .filter(k -> k.getTyp() == KartenTyp.PUDDING)
-                        .count();
-            }
-            puddingAnzahl.put(s, anzahl);
-            System.out.println("  " + s.getBenutzername() + ": " + anzahl + " Pudding(s)");
-        }
-
-        int maxPudding = puddingAnzahl.values().stream()
-                .max(Integer::compareTo)
-                .orElse(0);
-        int minPudding = puddingAnzahl.values().stream()
-                .min(Integer::compareTo)
-                .orElse(0);
-
-        if (maxPudding > 0) {
-            for (Map.Entry<Spieler, Integer> entry : puddingAnzahl.entrySet()) {
-                if (entry.getValue() == maxPudding) {
-                    entry.getKey().addPunkte(6);
-                    System.out.println("  +6 Punkte für " + entry.getKey().getBenutzername() +
-                            " (meiste Puddings)");
-                }
-            }
-
-            if (maxPudding != minPudding) {
-                for (Map.Entry<Spieler, Integer> entry : puddingAnzahl.entrySet()) {
-                    if (entry.getValue() == minPudding) {
-                        entry.getKey().addPunkte(-6);
-                        System.out.println("  -6 Punkte für " + entry.getKey().getBenutzername() +
-                                " (wenigste Puddings)");
-                    }
-                }
-            } else {
-                System.out.println("  Alle Spieler haben gleich viele Puddings - kein Malus");
-            }
-        } else {
-            System.out.println("  Keine Puddings gespielt - kein Bonus");
-        }
-    }
-
-    private void zeigePunktestand() {
-        System.out.println("\n--- Punktestand nach Runde " + rundeNr + " ---");
-        for (Spieler s : spielerListe) {
-            System.out.println("  " + s.getBenutzername() + ": " + s.getPunkte() + " Punkte");
-        }
-        System.out.println();
-    }
-
-    // ============================================================
-    // SYNCHRONISATION MIT SESSION
-    // ============================================================
-
-    public void updateSessionStatus(SpielSession session) {
-        if (session == null) return;
-
-        if (istBeendet) {
-            session.setSpielStatus("GAME_END");
-            session.setAktuelleRunde(3);
-            return;
-        }
-
-        if (rundeNr == 0 || runden.isEmpty()) {
-            session.setSpielStatus("WAITING");
-            return;
-        }
-
-        Runde aktuelleRunde = runden.get(rundeNr - 1);
-        
-        session.setAktuelleRunde(rundeNr);
-        session.setAktuellerZug(aktuelleRunde.getAktuellerZug() + 1);
-        session.setMaxZuegeProRunde(aktuelleRunde.getKartenProSpieler());
-
-        if (aktuelleRunde.istBeendet()) {
-            session.setSpielStatus("REVEAL");
-            System.out.println("Runde " + rundeNr + " beendet! Status: REVEAL");
-        } else {
-            session.setSpielStatus("WAITING");
         }
     }
 
     /**
-     * Synchronisiert die ausgespielten Karten der aktuellen Runde mit der Session.
+     * Naechste Runde.
      */
-    public void syncRevealCardsToSession(SpielSession session) {
-        if (session == null || rundeNr == 0 || runden.isEmpty()) {
-            return;
+    public void naechsteRunde() {
+        aktuelleRunde++;
+        aktuellerZug = 1;
+        this.status = "WAITING";
+        this.kartenFuerEnthuellung = new HashMap<>();
+        this.timerSekunden = 30;
+        System.out.println("Naechste Runde: " + aktuelleRunde);
+
+        // Karten neu verteilen
+        verteileKartenNeu();
+
+        // Session aktualisieren
+        if (session != null) {
+            updateSessionStatus(session);
         }
-        
-        Runde aktuelleRunde = runden.get(rundeNr - 1);
-        Map<Spieler, List<Karte>> alleKarten = aktuelleRunde.getAlleAusgespielteKarten();
-        
-        if (alleKarten.isEmpty()) {
-            return;
+    }
+
+    /**
+     * Verteilt die Karten fuer die naechste Runde neu.
+     */
+    private void verteileKartenNeu() {
+        // Sammle alle Karten von allen Spielern
+        List<Karte> alleKarten = new ArrayList<>();
+        for (Spieler s : spieler) {
+            alleKarten.addAll(s.getHand().getKarten());
+            s.setHand(new Hand());
         }
-        
-        Map<String, String> kartenMap = new HashMap<>();
-        for (Map.Entry<Spieler, List<Karte>> entry : alleKarten.entrySet()) {
-            Spieler spieler = entry.getKey();
-            List<Karte> karten = entry.getValue();
-            if (!karten.isEmpty()) {
-                Karte letzteKarte = karten.get(karten.size() - 1);
-                kartenMap.put(spieler.getBenutzername(), letzteKarte.getName());
+
+        // Mischen
+        Collections.shuffle(alleKarten);
+
+        // Neu verteilen
+        int index = 0;
+        for (Spieler s : spieler) {
+            List<Karte> neueHand = new ArrayList<>();
+            for (int i = 0; i < kartenProSpieler && index < alleKarten.size(); i++) {
+                neueHand.add(alleKarten.get(index));
+                index++;
+            }
+            s.setHand(new Hand(neueHand));
+            System.out.println("Spieler " + s.getBenutzername() + " erhaelt " + neueHand.size() + " Karten fuer Runde " + aktuelleRunde);
+        }
+    }
+
+    /**
+     * Beendet die aktuelle Runde und wertet sie aus.
+     */
+    public void beendeRunde() {
+        System.out.println("Beende Runde " + aktuelleRunde);
+        this.status = "ROUND_END";
+
+        // Punkte berechnen
+        // (In einer vollstaendigen Implementierung wuerde hier die Punkteberechnung erfolgen)
+
+        // Pruefen ob Spiel beendet
+        if (aktuelleRunde >= 3) {
+            this.status = "GAME_END";
+            System.out.println("Spiel beendet!");
+        }
+
+        // Session aktualisieren
+        if (session != null) {
+            updateSessionStatus(session);
+        }
+    }
+
+    // ============================================================
+    // KARTENWAHL
+    // ============================================================
+
+    /**
+     * Spieler waehlt eine Karte.
+     *
+     * @param spieler Der Spieler
+     * @param kartenName Der Name der gewaehlten Karte
+     * @return true, wenn die Wahl erfolgreich war
+     */
+    public boolean waehleKarte(Spieler spieler, String kartenName) {
+        if (spieler == null || kartenName == null) {
+            return false;
+        }
+
+        // Pruefen ob der Spieler die Karte hat
+        Hand hand = spieler.getHand();
+        if (!hand.enthaeltKarte(kartenName)) {
+            System.err.println("Spieler " + spieler.getBenutzername() + " hat keine Karte mit Namen: " + kartenName);
+            return false;
+        }
+
+        // Karte aus der Hand entfernen
+        Karte karte = hand.karteEntfernen(kartenName);
+        if (karte == null) {
+            return false;
+        }
+
+        // Karte fuer Enthuellung speichern
+        kartenFuerEnthuellung.put(spieler.getBenutzername(), kartenName);
+
+        System.out.println("Spieler " + spieler.getBenutzername() + " waehlt: " + kartenName);
+
+        // Pruefen ob alle Spieler gewaehlt haben
+        if (alleSpielerHabenGewaehlt()) {
+            this.status = "REVEAL";
+            System.out.println("ALLE Spieler haben gewaehlt!");
+        }
+
+        // Session aktualisieren
+        if (session != null) {
+            updateSessionStatus(session);
+        }
+
+        return true;
+    }
+
+    /**
+     * Prueft, ob alle Spieler ihre Karte gewaehlt haben.
+     *
+     * @return true, wenn alle Spieler gewaehlt haben
+     */
+    private boolean alleSpielerHabenGewaehlt() {
+        for (Spieler s : spieler) {
+            if (!kartenFuerEnthuellung.containsKey(s.getBenutzername())) {
+                return false;
             }
         }
-        
-        if (!kartenMap.isEmpty()) {
-            session.setGewaehlteKartenFuerEnthuellung(kartenMap);
-            System.out.println("Sync Reveal Cards: " + kartenMap);
-        }
+        return true;
+    }
+
+    /**
+     * Gibt die gewaehlten Karten fuer die Enthuellung zurueck.
+     *
+     * @return Map mit Spielernamen und Kartennamen
+     */
+    public Map<String, String> getKartenFuerEnthuellung() {
+        return new HashMap<>(kartenFuerEnthuellung);
+    }
+
+    /**
+     * Loescht die gewaehlten Karten fuer die Enthuellung.
+     */
+    public void clearEnthuellung() {
+        kartenFuerEnthuellung = new HashMap<>();
     }
 
     // ============================================================
-    // GETTER
+    // SESSION-SYNCHRONISATION
     // ============================================================
 
-    public boolean istBeendet() { return istBeendet; }
-    public Spieler getGewinner() { return gewinner; }
-    public List<Spieler> getSpielerListe() { return new ArrayList<>(spielerListe); }
-    public int getRundeNr() { return rundeNr; }
-    public List<Runde> getRunden() { return new ArrayList<>(runden); }
-    public String getSpielId() { return spielId; }
-    public KartenDeck getDeck() { return deck; }
-    public Map<Spieler, List<Karte>> getKartenHaende() {
-        Map<Spieler, List<Karte>> kopie = new HashMap<>();
-        for (Spieler s : spielerListe) {
-            kopie.put(s, new ArrayList<>(s.getHand().getKarten()));
+    /**
+     * Setzt die Session fuer dieses Spiel.
+     *
+     * @param session Die SpielSession
+     */
+    public void setSession(SpielSession session) {
+        this.session = session;
+        if (session != null) {
+            updateSessionStatus(session);
         }
-        return kopie;
     }
-    public List<Karte> getKartenFuerSpieler(Spieler spieler) {
-        return spieler.getHand().getKarten();
+
+    /**
+     * Aktualisiert den Status der Session mit den aktuellen Spieldaten.
+     *
+     * @param session Die SpielSession
+     */
+    public void updateSessionStatus(SpielSession session) {
+        if (session == null) {
+            return;
+        }
+
+        session.setSpielStatus(this.status);
+        session.setAktuelleRunde(this.aktuelleRunde);
+        session.setAktuellerZug(this.aktuellerZug);
+        session.setMaxZuegeProRunde(this.kartenProSpieler);
+
+        // Timer synchronisieren
+        session.setTimerSekunden(this.timerSekunden);
+
+        // Karten fuer Enthuellung synchronisieren
+        syncRevealCardsToSession(session);
+
+        System.out.println("Session Status aktualisiert: " + this.status +
+                " (Runde " + this.aktuelleRunde + ", Zug " + this.aktuellerZug + ")");
+    }
+
+    /**
+     * Synchronisiert die Karten fuer die Enthuellung mit der Session.
+     *
+     * @param session Die SpielSession
+     */
+    public void syncRevealCardsToSession(SpielSession session) {
+        if (session == null) {
+            return;
+        }
+
+        if ("REVEAL".equals(this.status)) {
+            // Karten aus der aktuellen Wahl in die Session uebertragen
+            Map<String, String> karten = getKartenFuerEnthuellung();
+            if (!karten.isEmpty()) {
+                session.setGewaehlteKartenFuerEnthuellung(karten);
+                System.out.println("Sync Reveal Cards: " + karten);
+            }
+        }
+    }
+
+    /**
+     * Aktualisiert den Status der Session ohne den Status zu ueberschreiben.
+     * Wichtig: Behaelt WAITING und NEW_ROUND bei.
+     *
+     * @param session Die SpielSession
+     */
+    public void updateSessionStatusWithoutOverwriting(SpielSession session) {
+        if (session == null) {
+            return;
+        }
+
+        String aktuellerStatus = session.getSpielStatus();
+        System.out.println("updateSessionStatusWithoutOverwriting: Aktueller Status = " + aktuellerStatus);
+
+        // Nur aktualisieren wenn der Status nicht WAITING oder NEW_ROUND ist
+        if (!"WAITING".equals(aktuellerStatus) && !"NEW_ROUND".equals(aktuellerStatus)) {
+            session.setSpielStatus(this.status);
+            System.out.println("updateSessionStatusWithoutOverwriting: Status gesetzt auf " + this.status);
+        } else {
+            System.out.println("updateSessionStatusWithoutOverwriting: Status " + aktuellerStatus + " beibehalten");
+        }
+
+        // Andere Daten immer aktualisieren
+        session.setAktuelleRunde(this.aktuelleRunde);
+        session.setAktuellerZug(this.aktuellerZug);
+        session.setMaxZuegeProRunde(this.kartenProSpieler);
+        session.setTimerSekunden(this.timerSekunden);
+
+        // Timer zuruecksetzen wenn Status WAITING oder NEW_ROUND
+        if ("WAITING".equals(aktuellerStatus) || "NEW_ROUND".equals(aktuellerStatus)) {
+            session.resetTimer();
+        }
+
+        // Karten fuer Enthuellung synchronisieren
+        syncRevealCardsToSession(session);
+
+        System.out.println("updateSessionStatusWithoutOverwriting: Runde=" + this.aktuelleRunde +
+                ", Zug=" + this.aktuellerZug + ", Timer=" + this.timerSekunden + "s");
+    }
+
+    // ============================================================
+    // HILFSMETHODEN
+    // ============================================================
+
+    /**
+     * Bestimmt den Kartentyp aus dem Namen.
+     *
+     * @param kartenName Der Name der Karte
+     * @return Der Kartentyp
+     */
+    private String getKartenTyp(String kartenName) {
+        String name = kartenName.toLowerCase();
+        if (name.contains("maki")) return "maki";
+        if (name.contains("tempura")) return "tempura";
+        if (name.contains("sashimi")) return "sashimi";
+        if (name.contains("nigiri")) return "nigiri";
+        if (name.contains("wasabi")) return "wasabi";
+        if (name.contains("pudding")) return "pudding";
+        if (name.contains("staebchen") || name.contains("stäbchen")) return "staebchen";
+        if (name.contains("teigtasche") || name.contains("dumpling")) return "teigtasche";
+        return "karte";
+    }
+
+    /**
+     * Prueft, ob ein Spieler noch Karten hat.
+     *
+     * @param spieler Der Spieler
+     * @return true, wenn der Spieler noch Karten hat
+     */
+    public boolean hatKarten(Spieler spieler) {
+        return spieler != null && spieler.getHand() != null && !spieler.getHand().isEmpty();
+    }
+
+    /**
+     * Gibt die Anzahl der verbleibenden Karten eines Spielers zurueck.
+     *
+     * @param spieler Der Spieler
+     * @return Anzahl der Karten
+     */
+    public int getKartenAnzahl(Spieler spieler) {
+        if (spieler == null || spieler.getHand() == null) {
+            return 0;
+        }
+        return spieler.getHand().getAnzahlKarten();
+    }
+
+    // ============================================================
+    // GETTER UND SETTER
+    // ============================================================
+
+    /**
+     * Gibt die Liste der Spieler zurueck.
+     *
+     * @return Liste der Spieler
+     */
+    public List<Spieler> getSpieler() {
+        return new ArrayList<>(spieler);
+    }
+
+    /**
+     * Gibt die aktuelle Runde zurueck.
+     *
+     * @return Die aktuelle Runde
+     */
+    public int getAktuelleRunde() {
+        return aktuelleRunde;
+    }
+
+    /**
+     * Setzt die aktuelle Runde.
+     *
+     * @param aktuelleRunde Die neue Runde
+     */
+    public void setAktuelleRunde(int aktuelleRunde) {
+        this.aktuelleRunde = aktuelleRunde;
+    }
+
+    /**
+     * Gibt den aktuellen Zug zurueck.
+     *
+     * @return Der aktuelle Zug
+     */
+    public int getAktuellerZug() {
+        return aktuellerZug;
+    }
+
+    /**
+     * Setzt den aktuellen Zug.
+     *
+     * @param aktuellerZug Der neue Zug
+     */
+    public void setAktuellerZug(int aktuellerZug) {
+        this.aktuellerZug = aktuellerZug;
+    }
+
+    /**
+     * Gibt die Anzahl der Karten pro Spieler zurueck.
+     *
+     * @return Anzahl der Karten pro Spieler
+     */
+    public int getKartenProSpieler() {
+        return kartenProSpieler;
+    }
+
+    /**
+     * Setzt die Anzahl der Karten pro Spieler.
+     *
+     * @param kartenProSpieler Die neue Anzahl
+     */
+    public void setKartenProSpieler(int kartenProSpieler) {
+        this.kartenProSpieler = kartenProSpieler;
+    }
+
+    /**
+     * Gibt den Spielstatus zurueck.
+     *
+     * @return Der Spielstatus
+     */
+    public String getStatus() {
+        return status;
+    }
+
+    /**
+     * Setzt den Spielstatus.
+     *
+     * @param status Der neue Spielstatus
+     */
+    public void setStatus(String status) {
+        this.status = status;
+    }
+
+    /**
+     * Gibt die Timer-Sekunden zurueck.
+     *
+     * @return Die Timer-Sekunden
+     */
+    public int getTimerSekunden() {
+        return timerSekunden;
+    }
+
+    /**
+     * Setzt die Timer-Sekunden.
+     *
+     * @param timerSekunden Die neuen Timer-Sekunden
+     */
+    public void setTimerSekunden(int timerSekunden) {
+        this.timerSekunden = timerSekunden;
+    }
+
+    // ============================================================
+    // TO_STRING
+    // ============================================================
+
+    @Override
+    public String toString() {
+        return "Spiel{" +
+                "spieler=" + spieler.size() +
+                ", aktuelleRunde=" + aktuelleRunde +
+                ", aktuellerZug=" + aktuellerZug +
+                ", status='" + status + '\'' +
+                ", kartenProSpieler=" + kartenProSpieler +
+                ", timerSekunden=" + timerSekunden +
+                '}';
     }
 }

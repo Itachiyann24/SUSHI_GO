@@ -2,7 +2,6 @@ package org.sushi.server.logic;
 
 import org.junit.Before;
 import org.junit.Test;
-import org.sushi.shared.model.Hand;
 import org.sushi.shared.model.Spieler;
 import org.sushi.shared.model.karten.Maki;
 import org.sushi.shared.model.karten.Sashimi;
@@ -10,8 +9,6 @@ import org.sushi.shared.model.karten.Tempura;
 
 import java.util.Arrays;
 import java.util.List;
-
-import static org.junit.Assert.*;
 
 public class KartenweitergabeTest {
 

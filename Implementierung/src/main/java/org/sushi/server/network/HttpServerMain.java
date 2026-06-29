@@ -9,9 +9,7 @@ import org.sushi.server.network.authentification.LoginHandler;
 import org.sushi.server.network.authentification.RegisterHandler;
 import org.sushi.server.network.chat.ChatLastHandler;
 import org.sushi.server.network.chat.ChatSendHandler;
-import org.sushi.server.network.AddBotHandler;
-import org.sushi.server.network.RemoveBotHandler;
-import org.sushi.server.network.RoomHandler;
+import org.sushi.server.network.*;
 import org.sushi.server.repository.ChatRepository;
 import org.sushi.server.repository.SpielerRepository;
 import org.sushi.server.repository.SpielerRaumRepository;
@@ -25,50 +23,114 @@ import java.net.InetSocketAddress;
 import java.sql.Connection;
 import java.sql.DriverManager;
 
+/**
+ * Hauptklasse fuer den HTTP-Server der Sushi Go!-Anwendung.
+ *
+ * Diese Klasse initialisiert alle Repositories, Services, Controller und Handler
+ * und startet den HTTP-Server auf Port 8080.
+ *
+ * Verfuegbare Endpunkte:
+ * - Authentifizierung: /auth/login, /auth/register, /activatAccount
+ * - Chat: /chat/send, /chat/last
+ * - Raeume: /rooms/create, /rooms/delete, /rooms/join, /rooms/list, /rooms/start
+ * - Bots: /rooms/addBot, /rooms/removeBot
+ * - Spiel: /spiel/waehleKarte, /spiel/status, /spiel/continue, /spiel/ende
+ * - Bestenliste: /bestspieler
+ *
+ * @author SEP Gruppe 06
+ * @version 3.0
+ */
 public class HttpServerMain {
 
+    /**
+     * Hauptmethode zum Starten des Servers.
+     *
+     * @param args Kommandozeilenargumente (werden nicht verwendet)
+     * @throws Exception Bei Fehlern beim Starten des Servers oder der Datenbankverbindung
+     */
     public static void main(String[] args) throws Exception {
+        // ============================================================
+        // DATENBANKVERBINDUNG
+        // ============================================================
+
         String url = "jdbc:h2:file:./database/sushi;AUTO_SERVER=TRUE;MODE=PostgreSQL;INIT=RUNSCRIPT FROM 'classpath:schema.sql'";
         String user = "group06";
         String pass = "SEP01";
 
         Connection connection = DriverManager.getConnection(url, user, pass);
+        System.out.println("Datenbankverbindung hergestellt");
 
-        // ========== REPOSITORIES ==========
+        // ============================================================
+        // REPOSITORIES
+        // ============================================================
+
         SpielerRepository spielerRepository = new SpielerRepository(connection);
         ChatRepository chatRepository = new ChatRepository();
         SpielraumRepository spielraumRepository = new SpielraumRepository(connection);
         SpielerRaumRepository spielerRaumRepository = new SpielerRaumRepository(connection);
 
-        // ========== SERVICES ==========
+        // ============================================================
+        // SERVICES
+        // ============================================================
+
         AuthService authService = new AuthService(spielerRepository);
         ChatService chatService = new ChatService(chatRepository);
         LobbyService lobbyService = new LobbyService(spielraumRepository, spielerRepository, spielerRaumRepository);
         SpielService spielService = lobbyService.getSpielService();
 
-        // ========== CONTROLLERS ==========
+        // ============================================================
+        // CONTROLLERS
+        // ============================================================
+
         AuthController authController = new AuthController(authService);
         ChatController chatController = new ChatController(chatService);
         SpielController spielController = new SpielController(spielService);
 
-        // ========== HANDLER ==========
+        // ============================================================
+        // HANDLER
+        // ============================================================
+
+        // Authentifizierung
+        LoginHandler loginHandler = new LoginHandler(authController);
+        RegisterHandler registerHandler = new RegisterHandler(authController);
+        ActivateAccountHandler activateAccountHandler = new ActivateAccountHandler(authController);
+
+        // Chat
+        ChatSendHandler chatSendHandler = new ChatSendHandler(chatController);
+        ChatLastHandler chatLastHandler = new ChatLastHandler(chatController);
+
+        // Raeume und Lobby
         RoomHandler roomHandler = new RoomHandler(lobbyService);
         BestSpielerHandler bestSpielerHandler = new BestSpielerHandler(lobbyService);
         AddBotHandler addBotHandler = new AddBotHandler(lobbyService);
         RemoveBotHandler removeBotHandler = new RemoveBotHandler(lobbyService);
+
+        // Spiel
         KartenWahlHandler kartenWahlHandler = new KartenWahlHandler(spielController);
         SpielStatusHandler spielStatusHandler = new SpielStatusHandler(lobbyService);
+        SpielContinueHandler spielContinueHandler = new SpielContinueHandler(spielController);
+        SpielEndeHandler spielEndeHandler = new SpielEndeHandler(spielController);  // NEU
 
-        // ========== HTTP SERVER ==========
+        // ============================================================
+        // HTTP-SERVER KONFIGURIEREN
+        // ============================================================
+
         HttpServer server = HttpServer.create(new InetSocketAddress("0.0.0.0", 8080), 0);
 
-        server.createContext("/auth/login", new LoginHandler(authController));
-        server.createContext("/auth/register", new RegisterHandler(authController));
-        server.createContext("/activatAccount", new ActivateAccountHandler(authController));
+        // ============================================================
+        // CONTEXTE REGISTRIEREN
+        // ============================================================
 
-        server.createContext("/chat/send", new ChatSendHandler(chatController));
-        server.createContext("/chat/last", new ChatLastHandler(chatController));
+        // ---- Authentifizierung ----
+        server.createContext("/auth/login", loginHandler);
+        server.createContext("/auth/register", registerHandler);
+        server.createContext("/activatAccount", activateAccountHandler);
 
+        // ---- Chat ----
+        server.createContext("/chat/send", chatSendHandler);
+        server.createContext("/chat/last", chatLastHandler);
+
+        // ---- Raeume und Lobby ----
         server.createContext("/rooms/create", roomHandler);
         server.createContext("/rooms/delete", roomHandler);
         server.createContext("/rooms/join", roomHandler);
@@ -77,13 +139,25 @@ public class HttpServerMain {
         server.createContext("/rooms/addBot", addBotHandler);
         server.createContext("/rooms/removeBot", removeBotHandler);
 
+        // ---- Spiel ----
         server.createContext("/spiel/waehleKarte", kartenWahlHandler);
         server.createContext("/spiel/status", spielStatusHandler);
+        server.createContext("/spiel/continue", spielContinueHandler);
+        server.createContext("/spiel/ende", spielEndeHandler);  // NEU
 
+        // ---- Bestenliste ----
         server.createContext("/bestspieler", bestSpielerHandler);
+
+        // ============================================================
+        // SERVER STARTEN
+        // ============================================================
 
         server.setExecutor(null);
         server.start();
+
+        // ============================================================
+        // SERVER-INFORMATIONEN AUSGEBEN
+        // ============================================================
 
         System.out.println("========================================");
         System.out.println("Server started on port 8080");
@@ -103,7 +177,10 @@ public class HttpServerMain {
         System.out.println("  - POST /rooms/removeBot");
         System.out.println("  - POST /spiel/waehleKarte");
         System.out.println("  - GET  /spiel/status");
+        System.out.println("  - POST /spiel/continue");
+        System.out.println("  - POST /spiel/ende   (NEU)");
         System.out.println("  - GET  /bestspieler");
         System.out.println("========================================");
+        System.out.println("Server laeuft. Druecken Sie Strg+C zum Beenden.");
     }
 }

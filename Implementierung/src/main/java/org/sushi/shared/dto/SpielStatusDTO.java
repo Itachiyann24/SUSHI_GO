@@ -5,18 +5,10 @@ import java.util.Map;
 
 /**
  * DTO für den Spielstatus.
- * Wird vom Server an den Client gesendet.
- *
- * @param status Der Status (WAITING, REVEAL, NEW_ROUND, GAME_END)
- * @param aktuelleRunde Die aktuelle Runde (1-3)
- * @param aktuellerZug Der aktuelle Zug
- * @param eigenePunkte Die Punkte des Spielers
- * @param alleKarten Map von Spielername zu gewählter Karte (für Enthüllung)
- * @param gewinner Der Gewinner des Spiels (am Ende)
- * @param handKarten NEU: Liste der Karten in der Hand des Spielers (für NEW_ROUND)
+ * Enthält jetzt auch den Timer-Wert für die Synchronisation.
  *
  * @author SEP Gruppe 06
- * @version 2.0
+ * @version 3.0
  */
 public record SpielStatusDTO(
         String status,
@@ -25,13 +17,40 @@ public record SpielStatusDTO(
         int eigenePunkte,
         Map<String, String> alleKarten,
         String gewinner,
-        List<String> handKarten  // NEU
+        List<String> handKarten,
+        int timerSekunden  // Timer-Wert für alle Spieler
 ) {
-    /**
-     * Konstruktor für Status ohne handKarten (für WAITING, REVEAL, GAME_END).
-     */
-    public SpielStatusDTO(String status, int aktuelleRunde, int aktuellerZug,
-                          int eigenePunkte, Map<String, String> alleKarten, String gewinner) {
-        this(status, aktuelleRunde, aktuellerZug, eigenePunkte, alleKarten, gewinner, null);
+    // Konstruktor für Abwärtskompatibilität
+    public SpielStatusDTO(
+            String status,
+            int aktuelleRunde,
+            int aktuellerZug,
+            int eigenePunkte,
+            Map<String, String> alleKarten,
+            String gewinner,
+            List<String> handKarten
+    ) {
+        this(status, aktuelleRunde, aktuellerZug, eigenePunkte, alleKarten, gewinner, handKarten, 30);
+    }
+
+    // Konstruktor mit Timer
+    public SpielStatusDTO(
+            String status,
+            int aktuelleRunde,
+            int aktuellerZug,
+            int eigenePunkte,
+            Map<String, String> alleKarten,
+            String gewinner,
+            List<String> handKarten,
+            int timerSekunden
+    ) {
+        this.status = status;
+        this.aktuelleRunde = aktuelleRunde;
+        this.aktuellerZug = aktuellerZug;
+        this.eigenePunkte = eigenePunkte;
+        this.alleKarten = alleKarten;
+        this.gewinner = gewinner;
+        this.handKarten = handKarten;
+        this.timerSekunden = timerSekunden;
     }
 }

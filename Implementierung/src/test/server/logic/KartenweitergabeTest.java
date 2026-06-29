@@ -2,7 +2,6 @@ package org.sushi.server.logic;
 
 import org.junit.Before;
 import org.junit.Test;
-import org.sushi.shared.model.Hand;
 import org.sushi.shared.model.Karte;
 import org.sushi.shared.model.Spieler;
 import org.sushi.shared.model.karten.Maki;

@@ -12,16 +12,8 @@ import org.sushi.util.Json;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.net.URLDecoder;
-import java.nio.charset.StandardCharsets;
 import java.util.Map;
 
-/**
- * Handler fuer den Spielstatus.
- * Verarbeitet GET-Anfragen an /spiel/status
- *
- * @author SEP Gruppe 06
- * @version 2.0
- */
 public class SpielStatusHandler implements HttpHandler {
 
     private final LobbyService lobbyService;
@@ -32,14 +24,12 @@ public class SpielStatusHandler implements HttpHandler {
 
     @Override
     public void handle(HttpExchange exchange) throws IOException {
-        // Nur GET erlaubt
         if (!exchange.getRequestMethod().equalsIgnoreCase("GET")) {
             exchange.sendResponseHeaders(405, -1);
             return;
         }
 
         try {
-            // Query-Parameter parsen
             String query = exchange.getRequestURI().getQuery();
             String raumName = extractQueryParam(query, "raumName");
             String spielerName = extractQueryParam(query, "spielerName");
@@ -49,12 +39,9 @@ public class SpielStatusHandler implements HttpHandler {
                 return;
             }
 
-            // SpielService ueber LobbyService holen
             SpielService spielService = lobbyService.getSpielService();
 
-            // Pruefen ob Session aktiv ist
             if (!spielService.isSessionActive(raumName)) {
-                // Kein aktives Spiel - leeren Status zurueckgeben
                 SpielStatusDTO statusDTO = new SpielStatusDTO(
                         "NO_GAME",
                         0,
@@ -62,42 +49,44 @@ public class SpielStatusHandler implements HttpHandler {
                         0,
                         Map.of(),
                         null,
-                        null
+                        null,
+                        0
                 );
                 sendResponse(exchange, Json.toJson(statusDTO), 200);
                 return;
             }
 
-            // Session holen
             SpielSession session = spielService.getSessionByName(raumName);
             if (session == null) {
                 sendResponse(exchange, Json.toJson(new ErrorResponse("Session nicht gefunden")), 404);
                 return;
             }
 
-            // Wenn spielerName vorhanden ist, den Status mit Spielerdaten holen
+            // ⬇️ NEU : Ne pas forcer le statut REVEAL si le jeu est deja en WAITING
             if (spielerName != null && !spielerName.isEmpty()) {
                 SpielStatusDTO statusDTO = spielService.getSpielStatus(raumName, spielerName);
                 sendResponse(exchange, Json.toJson(statusDTO), 200);
                 return;
             }
 
-            // Fallback: Allgemeiner Status ohne Spielerdaten
             String status = session.getSpielStatus();
             int runde = session.getAktuelleRunde();
             int zug = session.getAktuellerZug();
 
             Map<String, String> karten = session.getGewaehlteKartenFuerEnthuellung();
 
-            if ("REVEAL".equals(status) && karten.isEmpty()) {
+            // ⬇️ NEU : Ne pas forcer REVEAL si status est deja WAITING ou NEW_ROUND
+            if (karten.isEmpty() && "REVEAL".equals(status)) {
                 karten = spielService.getGewaehlteKarten(raumName);
-                if (karten.isEmpty()) {
-                    status = "WAITING";
-                }
             }
 
             if (session.istRundeBeendet() && runde >= 3) {
                 status = "GAME_END";
+            }
+
+            int timerSekunden = session.getTimerSekunden();
+            if (timerSekunden < 0) {
+                timerSekunden = 0;
             }
 
             SpielStatusDTO statusDTO = new SpielStatusDTO(
@@ -107,7 +96,8 @@ public class SpielStatusHandler implements HttpHandler {
                     0,
                     karten != null ? karten : Map.of(),
                     null,
-                    null
+                    null,
+                    timerSekunden
             );
 
             sendResponse(exchange, Json.toJson(statusDTO), 200);
@@ -118,13 +108,6 @@ public class SpielStatusHandler implements HttpHandler {
         }
     }
 
-    /**
-     * Extrahiert einen Parameter aus dem Query-String.
-     *
-     * @param query Der Query-String (z.B. "raumName=SushiMasters&spielerName=Michel")
-     * @param param Der Name des Parameters
-     * @return Der Wert des Parameters oder null
-     */
     private String extractQueryParam(String query, String param) {
         if (query == null) {
             return null;
