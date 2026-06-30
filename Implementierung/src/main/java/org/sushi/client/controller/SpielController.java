@@ -23,7 +23,7 @@ import java.util.Map;
  * Verbindet die UI mit dem Server ueber HTTP.
  *
  * @author SEP Gruppe 06
- * @version 3.0
+ * @version 4.0
  */
 public class SpielController {
 
@@ -50,6 +50,9 @@ public class SpielController {
     /** Flag, ob die ersten Karten bereits empfangen wurden */
     private boolean ersteKartenEmpfangen = false;
 
+    /** Flag, um mehrfache continue-Aufrufe zu verhindern */
+    private boolean continueInProgress = false;
+
     // ============================================================
     // OEFFENTLICHE METHODEN
     // ============================================================
@@ -62,6 +65,7 @@ public class SpielController {
         this.raumName = raumName;
         this.serverTimerSekunden = 30;
         this.ersteKartenEmpfangen = false;
+        this.continueInProgress = false;
         starteSpielPolling();
         System.out.println("=== SpielController INIT ===");
         System.out.println("Spieler: " + spieler.benutzername());
@@ -102,6 +106,10 @@ public class SpielController {
         System.out.println("Polling gestartet fuer Raum: " + raumName);
     }
 
+    /**
+     * Verarbeitet die Server-Antwort und aktualisiert die UI.
+     * Die REVEAL-Phase wird hier speziell behandelt.
+     */
     private void verarbeiteServerAntwort(String response) {
         try {
             System.out.println("Spiel-Update Empfangen: " + response);
@@ -111,7 +119,8 @@ public class SpielController {
                 return;
             }
 
-            System.out.println("Spiel-Update Status: " + status.status());
+            String statusStr = status.status();
+            System.out.println("Spiel-Update Status: " + statusStr);
 
             // Timer synchronisieren
             int timerVomServer = status.timerSekunden();
@@ -123,53 +132,119 @@ public class SpielController {
                 }
             }
 
-            // Gegner aktualisieren
-            updateGegner();
+            // ============================================================
+            // 1. REVEAL - Karten aufdecken
+            // ============================================================
+            if ("REVEAL".equals(statusStr)) {
+                System.out.println("REVEAL DETECTED! Karten: " + status.alleKarten());
 
-            // UI-Updates auf dem FX-Thread
-            Platform.runLater(() -> {
-                // Punkte
-                if (status.eigenePunkte() > 0) {
-                    updatePunkte(status.eigenePunkte());
+                Map<String, String> alleKarten = status.alleKarten();
+                if (alleKarten != null && !alleKarten.isEmpty()) {
+                    // Karten in der Auslage anzeigen
+                    Platform.runLater(() -> {
+                        if (view != null) {
+                            view.clearAuslage();
+                            view.pauseTimer();
+
+                            for (Map.Entry<String, String> entry : alleKarten.entrySet()) {
+                                String spielerName = entry.getKey();
+                                String kartenName = entry.getValue();
+                                String typ = getKartenTyp(kartenName);
+                                view.addCardToAuslage(spielerName, kartenName, typ);
+                                System.out.println("  Karte in Auslage: " + spielerName + " -> " + kartenName);
+                            }
+
+                            view.addChatMessage("System", "Alle Karten wurden aufgedeckt! (" + alleKarten.size() + " Karten)", "Jetzt");
+                            view.disableCards(true);
+                        }
+                    });
+
+                    // Continue nach kurzer Verzoegerung senden
+                    if (!continueInProgress) {
+                        continueInProgress = true;
+                        new Thread(() -> {
+                            try {
+                                Thread.sleep(1500);
+                                sendeContinueSpiel();
+                            } catch (InterruptedException e) {
+                                Thread.currentThread().interrupt();
+                            }
+                        }).start();
+                    }
+                } else {
+                    System.out.println("REVEAL aber alleKarten ist leer!");
+                    Platform.runLater(() -> {
+                        if (view != null) {
+                            view.addChatMessage("System", "Keine Karten zum Aufdecken!", "Jetzt");
+                        }
+                    });
                 }
+                return;
+            }
 
-                // Runde
-                if (status.aktuelleRunde() > 0 && status.aktuelleRunde() != aktuelleRunde) {
-                    aktuelleRunde = status.aktuelleRunde();
-                    updateRunde(aktuelleRunde);
-                }
+            // ============================================================
+            // 2. GAME_END - Spiel beendet
+            // ============================================================
+            if ("GAME_END".equals(statusStr)) {
+                Platform.runLater(() -> {
+                    if (view != null) {
+                        view.stopTimer();
+                        String gewinner = status.gewinner();
+                        if (gewinner != null) {
+                            view.addChatMessage("System", "Spiel beendet! Gewinner: " + gewinner, "Jetzt");
+                            view.showInfo("Spiel beendet! Gewinner: " + gewinner);
+                        } else {
+                            view.addChatMessage("System", "Spiel beendet!", "Jetzt");
+                        }
+                        view.disableCards(true);
+                    }
+                });
+                return;
+            }
 
-                // Zug
-                if (status.aktuellerZug() > 0 && status.aktuellerZug() != aktuellerZug) {
-                    aktuellerZug = status.aktuellerZug();
-                }
+            // ============================================================
+            // 3. NEW_ROUND - Neue Runde
+            // ============================================================
+            if ("NEW_ROUND".equals(statusStr)) {
+                System.out.println("NEW_ROUND: Starte neue Runde");
 
-                // ⬇️ REVEAL : Afficher les cartes dans l'Auslage
-                if ("REVEAL".equals(status.status()) && status.alleKarten() != null) {
-                    if (view != null) view.pauseTimer();
-                    onAllCardsSelected(status.alleKarten());
-                }
+                Platform.runLater(() -> {
+                    if (view != null) {
+                        view.clearAuslage();
+                        view.clearHand();
+                        view.clearCardSelection();
+                    }
+                });
 
-                // ⬇️ NEW_ROUND : Nouvelle main
-                if ("NEW_ROUND".equals(status.status()) && status.handKarten() != null) {
+                if (status.handKarten() != null && !status.handKarten().isEmpty()) {
                     List<Karte> neueHand = convertStringToKarten(status.handKarten());
-                    ersteKartenEmpfangen = true;
-                    onNewRound(neueHand, status.aktuelleRunde());
-                    if (view != null) view.resetTimer();
-                }
+                    aktuelleHand = neueHand;
+                    ersteKartenEmpfangen = false;
 
-                // ⬇️ GAME_END
-                if ("GAME_END".equals(status.status()) && status.gewinner() != null) {
-                    if (view != null) view.stopTimer();
-                    onGameEnd(status.gewinner());
+                    Platform.runLater(() -> {
+                        if (view != null) {
+                            view.updateHand(neueHand);
+                            view.updateRunde(status.aktuelleRunde());
+                            view.resetTimer();
+                            view.disableCards(false);
+                            view.addChatMessage("System", "Runde " + status.aktuelleRunde() + " beginnt. Waehle eine Karte.", "Jetzt");
+                            System.out.println("Neue Runde: Karten erhalten: " + neueHand.size());
+                        }
+                    });
                 }
+                ersteKartenEmpfangen = true;
+                return;
+            }
 
-                // ⬇️ WAITING : Gérer les cartes sans réafficher en boucle
-                if ("WAITING".equals(status.status())) {
+            // ============================================================
+            // 4. WAITING - Warten auf Spieler
+            // ============================================================
+            if ("WAITING".equals(statusStr)) {
+                Platform.runLater(() -> {
                     if (view != null) {
                         view.timerRunning = true;
 
-                        // Ne pas réafficher si les cartes sont déjà présentes
+                        // Karten nur anzeigen, wenn noch nicht empfangen
                         if (!ersteKartenEmpfangen) {
                             if (status.handKarten() != null && !status.handKarten().isEmpty()) {
                                 List<Karte> hand = convertStringToKarten(status.handKarten());
@@ -177,22 +252,80 @@ public class SpielController {
                                 ersteKartenEmpfangen = true;
                                 view.updateHand(hand);
                                 view.disableCards(false);
-                                view.addChatMessage("System", "🃏 " + hand.size() + " Karten erhalten", "Jetzt");
-                                System.out.println("✅ Premières cartes affichées: " + hand.size());
+                                view.addChatMessage("System", hand.size() + " Karten erhalten", "Jetzt");
+                                System.out.println("Erste Karten angezeigt: " + hand.size());
                             }
                         } else {
-                            // Les cartes sont déjà affichées, ne pas réinitialiser
-                            System.out.println("ℹ️ Cartes déjà affichées, pas de mise à jour");
+                            System.out.println("Karten bereits angezeigt, keine Aktualisierung");
                         }
 
                         view.disableCards(false);
                     }
+                });
+
+                // Gegner aktualisieren
+                updateGegner();
+
+                // Runde und Zug aktualisieren
+                if (status.aktuelleRunde() > 0 && status.aktuelleRunde() != aktuelleRunde) {
+                    aktuelleRunde = status.aktuelleRunde();
+                    Platform.runLater(() -> {
+                        if (view != null) {
+                            view.updateRunde(aktuelleRunde);
+                        }
+                    });
                 }
-            });
+
+                if (status.aktuellerZug() > 0 && status.aktuellerZug() != aktuellerZug) {
+                    aktuellerZug = status.aktuellerZug();
+                }
+
+                return;
+            }
+
+            // ============================================================
+            // 5. NO_GAME - Kein Spiel
+            // ============================================================
+            if ("NO_GAME".equals(statusStr)) {
+                System.out.println("Kein aktives Spiel in Raum: " + raumName);
+                return;
+            }
 
         } catch (Exception e) {
             System.err.println("Fehler beim Parsen: " + e.getMessage());
             e.printStackTrace();
+        }
+    }
+
+    // ============================================================
+    // CONTINUE SPIEL
+    // ============================================================
+
+    /**
+     * Sendet die continueSpiel-Anfrage an den Server.
+     * Wird nach der REVEAL-Phase aufgerufen.
+     */
+    private void sendeContinueSpiel() {
+        System.out.println("Sende continueSpiel Anfrage an Server...");
+
+        try {
+            String jsonRequest = "{\"raumName\":\"" + raumName +
+                    "\", \"spielerName\":\"" + aktuellerSpieler.benutzername() + "\"}";
+
+            String response = verbindung.post("/spiel/continue", jsonRequest);
+            System.out.println("ContinueSpiel Antwort: " + response);
+
+            continueInProgress = false;
+
+        } catch (Exception e) {
+            System.err.println("Fehler beim Senden von continueSpiel: " + e.getMessage());
+            e.printStackTrace();
+            continueInProgress = false;
+            Platform.runLater(() -> {
+                if (view != null) {
+                    view.addChatMessage("System", "Fehler beim Fortsetzen des Spiels", "Jetzt");
+                }
+            });
         }
     }
 
@@ -298,16 +431,16 @@ public class SpielController {
     // ============================================================
 
     public void onCardSelected(int kartenIndex, String kartenName) {
-        System.out.println("🎯 onCardSelected: " + kartenName + " (Index: " + kartenIndex + ")");
+        System.out.println("onCardSelected: " + kartenName + " (Index: " + kartenIndex + ")");
 
         if (wartetAufServer) {
             if (view != null) {
-                view.addChatMessage("System", "Bitte warten, andere Spieler sind noch am Überlegen...", "");
+                view.addChatMessage("System", "Bitte warten, andere Spieler sind noch am Ueberlegen...", "");
             }
             return;
         }
 
-        System.out.println("✅ Karte gewählt: " + kartenName);
+        System.out.println("Karte gewaehlt: " + kartenName);
         gewaehlteKarte = kartenName;
         gewaehlterIndex = kartenIndex;
 
@@ -323,7 +456,7 @@ public class SpielController {
             return;
         }
 
-        System.out.println("📤 Sende Kartenwahl an Server: " + gewaehlteKarte);
+        System.out.println("Sende Kartenwahl an Server: " + gewaehlteKarte);
 
         wartetAufServer = true;
         if (view != null) {
@@ -350,7 +483,7 @@ public class SpielController {
                 Platform.runLater(() -> {
                     if (view != null) {
                         view.removeCardFromHand(gewaehlterIndex);
-                        view.addChatMessage("System", "Sie haben '" + gewaehlteKarte + "' gewählt.", "");
+                        view.addChatMessage("System", "Sie haben '" + gewaehlteKarte + "' gewaehlt.", "");
                     }
                     wartetAufServer = false;
                     if (view != null) {
@@ -381,20 +514,20 @@ public class SpielController {
     // ============================================================
 
     public void onTimerExpired() {
-        System.out.println("⏰ Timer abgelaufen! Automatische Kartenwahl fuer: " +
+        System.out.println("Timer abgelaufen! Automatische Kartenwahl fuer: " +
                 aktuellerSpieler.benutzername());
 
         if (gewaehlteKarte == null && aktuelleHand != null && !aktuelleHand.isEmpty()) {
             Karte ersteKarte = aktuelleHand.get(0);
             int index = 0;
 
-            System.out.println("🤖 Automatische Wahl: " + ersteKarte.getName());
+            System.out.println("Automatische Wahl: " + ersteKarte.getName());
 
             Platform.runLater(() -> {
                 if (view != null) {
                     view.markCardAsSelected(index);
-                    view.addChatMessage("System", "⏰ Zeit abgelaufen! Karte '" +
-                            ersteKarte.getName() + "' wurde automatisch gewählt.", "Jetzt");
+                    view.addChatMessage("System", "Zeit abgelaufen! Karte '" +
+                            ersteKarte.getName() + "' wurde automatisch gewaehlt.", "Jetzt");
                 }
             });
 
@@ -404,89 +537,22 @@ public class SpielController {
         } else if (gewaehlteKarte != null) {
             sendCardChoice();
         } else {
-            System.out.println("⚠️ Keine Karten mehr in der Hand!");
+            System.out.println("Keine Karten mehr in der Hand!");
             Platform.runLater(() -> {
                 if (view != null) {
-                    view.addChatMessage("System", "⚠️ Keine Karten mehr in der Hand!", "Jetzt");
+                    view.addChatMessage("System", "Keine Karten mehr in der Hand!", "Jetzt");
                 }
             });
         }
     }
 
     // ============================================================
-    // SPIEL-FORTSETZUNG
+    // SPIEL-EVENTS
     // ============================================================
-
-    private void continueSpiel() {
-        System.out.println("📤 Sende continueSpiel Anfrage an Server...");
-
-        new Thread(() -> {
-            try {
-                String jsonRequest = "{\"raumName\":\"" + raumName +
-                        "\", \"spielerName\":\"" + aktuellerSpieler.benutzername() + "\"}";
-
-                String response = verbindung.post("/spiel/continue", jsonRequest);
-                System.out.println("ContinueSpiel Antwort: " + response);
-
-            } catch (Exception e) {
-                System.err.println("Fehler beim Senden von continueSpiel: " + e.getMessage());
-                e.printStackTrace();
-                Platform.runLater(() -> {
-                    if (view != null) {
-                        view.addChatMessage("System", "Server nicht erreichbar. Versuche lokal fortzusetzen...", "Jetzt");
-                    }
-                });
-                fallbackContinueLocal();
-            }
-        }).start();
-    }
-
-    private void fallbackContinueLocal() {
-        System.out.println("Fallback: Lokales Fortsetzen...");
-        aktuellerZug++;
-        if (view != null) {
-            view.resetTimer();
-            view.addChatMessage("System", "Lokales Fortsetzen (Zug " + aktuellerZug + ")", "Jetzt");
-        }
-    }
-
-    // ============================================================
-    // SPIEL-EREIGNISSE
-    // ============================================================
-
-    public void onAllCardsSelected(Map<String, String> alleKarten) {
-        Platform.runLater(() -> {
-            System.out.println("REVEAL: Alle Karten wurden gewählt!");
-            wartetAufServer = false;
-
-            if (view != null) {
-                view.disableCards(false);
-                view.clearAuslage();
-            }
-
-            gewaehlteKarte = null;
-            gewaehlterIndex = -1;
-
-            for (Map.Entry<String, String> entry : alleKarten.entrySet()) {
-                String spielerName = entry.getKey();
-                String kartenName = entry.getValue();
-                String typ = getKartenTyp(kartenName);
-                if (view != null) {
-                    view.addCardToAuslage(spielerName, kartenName, typ);
-                }
-            }
-
-            if (view != null) {
-                view.addChatMessage("System", "Alle Karten wurden aufgedeckt.", "Jetzt");
-            }
-
-            continueSpiel();
-        });
-    }
 
     public void onNewRound(List<Karte> neueHand, int runde) {
         Platform.runLater(() -> {
-            System.out.println("🔄 Neue Runde: " + runde);
+            System.out.println("Neue Runde: " + runde);
             System.out.println("Karten in der Hand: " + (neueHand != null ? neueHand.size() : 0));
 
             this.aktuelleHand = neueHand;
@@ -495,7 +561,6 @@ public class SpielController {
             this.wartetAufServer = false;
             this.gewaehlteKarte = null;
             this.gewaehlterIndex = -1;
-            this.ersteKartenEmpfangen = true;  // Réinitialiser le flag
 
             if (view != null) {
                 view.clearHand();
@@ -512,16 +577,17 @@ public class SpielController {
                     String typ = getKartenTyp(name);
                     int wert = getKartenWert(karte);
 
-                    System.out.println("  ➕ Karte " + i + ": " + name);
+                    System.out.println("  Karte " + i + ": " + name);
                     view.addCardToHand(name, typ, wert, () -> onCardSelected(index, name));
                 }
                 view.setKartenAnzahl(neueHand.size());
             } else {
-                System.out.println("⚠️ neueHand ist leer oder null!");
+                System.out.println("neueHand ist leer oder null!");
             }
 
             if (view != null) {
-                view.addChatMessage("System", "Runde " + runde + " beginnt. Wählen Sie eine Karte.", "");
+                view.addChatMessage("System", "Runde " + runde + " beginnt. Waehlen Sie eine Karte.", "");
+                view.disableCards(false);
             }
         });
     }

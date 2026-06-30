@@ -39,11 +39,12 @@ public class SpielController {
     }
 
     // ============================================================
-    // KARTENWAHL
+    // 1. KARTENWAHL
     // ============================================================
 
     /**
      * Verarbeitet die Kartenwahl eines Spielers.
+     * Wenn alle Spieler gewaehlt haben, wird der Status auf REVEAL gesetzt.
      *
      * @param requestBody JSON-String mit den Wahldaten
      * @return JSON-Antwort mit Erfolgs- oder Fehlermeldung
@@ -81,11 +82,12 @@ public class SpielController {
     }
 
     // ============================================================
-    // SPIELSTATUS
+    // 2. SPIELSTATUS
     // ============================================================
 
     /**
      * Gibt den aktuellen Spielstatus fuer einen Spieler zurueck.
+     * Fuehrt zuerst Bot-Zuege aus und wechselt gegebenenfalls zu REVEAL.
      *
      * @param raumName Der Name des Raums
      * @param spielerName Der Name des Spielers
@@ -102,12 +104,50 @@ public class SpielController {
             }
 
             if (!spielService.isSessionActive(raumName)) {
-                return Json.toJson(new ErrorResponse("Kein aktives Spiel in diesem Raum"));
+                SpielStatusDTO statusDTO = new SpielStatusDTO(
+                        "NO_GAME",
+                        0,
+                        0,
+                        0,
+                        Map.of(),
+                        null,
+                        null,
+                        0
+                );
+                return Json.toJson(statusDTO);
             }
 
-            spielService.fuehreBotZuegeAus(raumName);
+            SpielSession session = spielService.getSessionByName(raumName);
+            if (session == null) {
+                return Json.toJson(new ErrorResponse("Session nicht gefunden"));
+            }
+
+            // ============================================================
+            // NEU: Force les bots à jouer à chaque appel de status
+            // ============================================================
+            if ("WAITING".equals(session.getSpielStatus())) {
+                System.out.println("Status WAITING - Force les bots à jouer");
+                int botZuege = spielService.fuehreBotZuegeAus(raumName);
+                System.out.println("Bots ont joué: " + botZuege + " tours");
+            }
+
+            // NEU: Verifier si tous les joueurs ont choisi
+            int zug = session.getAktuellerZug();
+            if ("WAITING".equals(session.getSpielStatus()) && session.alleSpielerHabenGewaehlt(zug)) {
+                System.out.println("ALLE SPIELER HABEN GEWAEHLT - Wechsel zu REVEAL");
+                session.setSpielStatus("REVEAL");
+                Map<String, String> karten = session.getAktuelleKartenMitNamen();
+                session.setGewaehlteKartenFuerEnthuellung(karten);
+                session.setTimerSekunden(0);
+
+                // NEU: Appeler continueSpiel pour faire avancer le jeu
+                spielService.continueSpiel(raumName);
+            }
+
+            // Status synchronisieren
             spielService.synchronisiereStatus(raumName);
 
+            // Spielstatus abrufen
             SpielStatusDTO dto = spielService.getSpielStatus(raumName, spielerName);
             String jsonResponse = Json.toJson(dto);
             System.out.println("Antwort: " + jsonResponse);
@@ -131,13 +171,11 @@ public class SpielController {
     }
 
     // ============================================================
-    // CONTINUE SPIEL
+    // 3. CONTINUE SPIEL
     // ============================================================
 
     /**
      * Verarbeitet die Anfrage zum Fortsetzen des Spiels nach der REVEAL-Phase.
-     * Diese Methode wird vom Client aufgerufen, nachdem alle Karten aufgedeckt wurden.
-     * Sie gibt die Karten weiter und startet den naechsten Zug oder die naechste Runde.
      *
      * @param requestBody JSON-String mit raumName und spielerName
      * @return JSON-Antwort mit Erfolgs- oder Fehlermeldung
@@ -147,7 +185,6 @@ public class SpielController {
             System.out.println("=== continueSpiel (Controller) ===");
             System.out.println("Request: " + requestBody);
 
-            // Request parsen
             Map<String, String> data = Json.fromJson(requestBody, Map.class);
             if (data == null) {
                 return Json.toJson(new ErrorResponse("Ungueltige Anfrage"));
@@ -164,13 +201,11 @@ public class SpielController {
                 return Json.toJson(new ErrorResponse("Spielername fehlt"));
             }
 
-            // Pruefen ob die Session existiert
             SpielSession session = spielService.getSessionByName(raumName);
             if (session == null) {
                 return Json.toJson(new ErrorResponse("Session nicht gefunden"));
             }
 
-            // Pruefen ob der Spieler in der Session ist
             boolean isInSession = false;
             for (Spieler s : session.getSpieler().values()) {
                 if (s.getBenutzername().equals(spielerName)) {
@@ -183,7 +218,6 @@ public class SpielController {
                 return Json.toJson(new ErrorResponse("Spieler nicht in der Session"));
             }
 
-            // Spiel fortsetzen
             boolean success = spielService.continueSpiel(raumName);
 
             if (success) {
@@ -201,7 +235,7 @@ public class SpielController {
     }
 
     // ============================================================
-    // SPIEL BEENDEN - NEU
+    // 4. SPIEL BEENDEN
     // ============================================================
 
     /**
@@ -225,11 +259,9 @@ public class SpielController {
                 return Json.toJson(new ErrorResponse("Raumname fehlt"));
             }
 
-            // Spiel beenden und Gewinner ermitteln
             String gewinner = spielService.beendeSpiel(raumName);
             Map<String, Integer> punktestaende = spielService.getPunktestaende(raumName);
 
-            // Antwort zusammenbauen
             Map<String, Object> response = new HashMap<>();
             response.put("gewinner", gewinner != null ? gewinner : "Unbekannt");
             response.put("punktestaende", punktestaende != null ? punktestaende : Map.of());
@@ -243,5 +275,21 @@ public class SpielController {
             e.printStackTrace();
             return Json.toJson(new ErrorResponse("Fehler: " + e.getMessage()));
         }
+    }
+
+    // ============================================================
+    // 5. HILFSMETHODEN
+    // ============================================================
+
+    public boolean isSessionActive(String raumName) {
+        return spielService.isSessionActive(raumName);
+    }
+
+    public SpielSession getSession(String raumName) {
+        return spielService.getSessionByName(raumName);
+    }
+
+    public int fuehreBotZuegeAus(String raumName) {
+        return spielService.fuehreBotZuegeAus(raumName);
     }
 }
