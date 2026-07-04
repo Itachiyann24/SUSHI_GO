@@ -23,10 +23,14 @@ import org.sushi.client.audio.MusicPlayer;
 import org.sushi.client.audio.SoundManager;
 import org.sushi.client.controller.SpielController;
 import org.sushi.client.network.ClientVerbindung;
+import org.sushi.client.service.ChatClientService;
 import org.sushi.client.session.ClientSession;
 import org.sushi.shared.dto.SpielerDTO;
 import org.sushi.shared.model.Karte;
 
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.FormatStyle;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -82,10 +86,11 @@ public class SpielView {
     // ============================================================
 
     public SpielView(Stage stage, ClientVerbindung verbindung,
-                     ClientSession session, SpielerDTO spieler, String raumName) {
+                     ClientSession session, SpielerDTO spieler, String raumName,
+                     SpielController controller, ChatClientService chatClientService) {
         this.stage = stage;
-        this.controller = new SpielController();
-        this.controller.init(verbindung, session, spieler, raumName);
+        this.controller = controller;
+        this.controller.init(verbindung, session, spieler, raumName, chatClientService);
         this.controller.setView(this);
         initUI();
 
@@ -418,12 +423,17 @@ public class SpielView {
         chatInputField.setPromptText("Nachricht...");
         chatInputField.setStyle("-fx-background-radius: 12; -fx-padding: 4 8; -fx-background-color: white; -fx-border-color: #FFE4B5; -fx-border-radius: 12; -fx-font-size: 11px;");
         HBox.setHgrow(chatInputField, Priority.ALWAYS);
-        chatInputField.setOnAction(e -> controller.onSendMessage(chatInputField.getText()));
+        chatInputField.setOnAction(e -> {
+            controller.onSendMessage(chatInputField.getText());
+            chatInputField.clear();
+        });
 
         Button sendBtn = createIconButton("/images/Icons/send.png", 16, 16);
         sendBtn.setStyle("-fx-background-color: #4ECDC4; -fx-background-radius: 12; -fx-cursor: hand; -fx-padding: 4 8;");
-        sendBtn.setOnAction(e -> controller.onSendMessage(chatInputField.getText()));
-
+        sendBtn.setOnAction(e -> {
+            controller.onSendMessage(chatInputField.getText());
+            chatInputField.clear();
+        });
         inputBox.getChildren().addAll(chatInputField, sendBtn);
 
         chatPanel.getChildren().addAll(chatTitle, chatScrollPane, inputBox);
@@ -886,7 +896,7 @@ public class SpielView {
     }
 
     public void addChatMessage(String sender, String text, String timestamp) {
-        Label msg = new Label("[" + timestamp + "] " + sender + ": " + text);
+        Label msg = new Label("[" +  LocalDateTime.parse(timestamp).format(DateTimeFormatter.ofPattern("HH:mm:ss")) + "] " + sender + ": " + text);
         msg.setStyle("-fx-text-fill: #4A4A4A; -fx-wrap-text: true; -fx-padding: 1; -fx-font-size: 11px;");
         if (sender.equals("System")) {
             msg.setStyle("-fx-text-fill: #9B9B9B; -fx-font-style: italic; -fx-font-size: 11px;");

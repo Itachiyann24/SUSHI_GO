@@ -1,24 +1,23 @@
 package org.sushi.shared.messages;
 
 import java.time.LocalDateTime;
-import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 
 public class Message {
     private String sender;
     private String text;
     private String timestamp;
-    private String roomId;
+    private String raumName;
 
     // Pflicht für JSON-Deserialisierung
     public Message() {
     }
 
-    public Message(String sender, String text, LocalDateTime timestamp, String roomId) {
+    public Message(String sender, String text, LocalDateTime timestamp, String raumName) {
         this.sender = sender;
         this.text = text;
         this.timestamp = timestamp.toString();
-        this.roomId = roomId;
+        this.raumName = raumName;
     }
 
     public String getSender() { return sender; }
@@ -30,8 +29,8 @@ public class Message {
     public String getTimestamp() { return timestamp; }
     public void setTimestamp(String timestamp) { this.timestamp = timestamp; }
 
-    public String getRoomId() { return roomId; }
-    public void setRoomId(String roomId) { this.roomId = roomId; }
+    public String getRaumName() { return raumName; }
+    public void setRaumName(String raumName) { this.raumName = raumName; }
 
     @Override
     public String toString() {

@@ -9,12 +9,12 @@ import java.util.Map;
 
 public class ChatRepository {
 
-    // roomId -> liste de messages
+    // roomId -> list of message
     private final Map<String, List<Message>> messagesByRoom = new HashMap<>();
 
     public synchronized void addMessage(Message msg) {
         messagesByRoom
-                .computeIfAbsent(msg.getRoomId(), id -> new ArrayList<>())
+                .computeIfAbsent(msg.getRaumName(), name -> new ArrayList<>())
                 .add(msg);
     }
 

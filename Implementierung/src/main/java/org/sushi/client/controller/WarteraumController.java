@@ -6,6 +6,7 @@ import org.sushi.client.gui.LobbyView;
 import org.sushi.client.gui.SpielView;
 import org.sushi.client.gui.WarteraumView;
 import org.sushi.client.network.ClientVerbindung;
+import org.sushi.client.service.ChatClientService;
 import org.sushi.client.session.ClientSession;
 import org.sushi.server.service.LobbyService;
 import org.sushi.shared.dto.SpielRaumDTO;
@@ -211,12 +212,16 @@ public class WarteraumController {
 
         // ⬇️ Ouvrir la SpielView
         System.out.println("Ouvre la SpielView...");
+        ChatClientService chatClientService = new ChatClientService(verbindung, raumName);
+        SpielController controller = new SpielController();
         SpielView spielView = new SpielView(
                 new Stage(),
                 verbindung,
                 session,
                 aktuellerSpieler,
-                raumName
+                raumName,
+                controller,
+                chatClientService
         );
         spielView.show();
         System.out.println("✅ SpielView ouverte !");

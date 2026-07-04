@@ -18,7 +18,7 @@ public class ChatMain extends Application {
         ClientVerbindung verbindung = new ClientVerbindung();
         ClientSession session = new ClientSession("Michel");
         ClientEventBus eventBus = new ClientEventBus();
-        ChatClientService chatClientService = new ChatClientService(verbindung, eventBus, "111");
+        ChatClientService chatClientService = new ChatClientService(verbindung, "111");
 
         SpielRaumView view = new SpielRaumView(session, chatClientService, eventBus, "111");
 

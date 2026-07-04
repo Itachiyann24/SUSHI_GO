@@ -10,6 +10,7 @@ import org.sushi.client.event.ClientEventBus;
 import org.sushi.client.gui.LobbyView;
 import org.sushi.client.gui.WarteraumView;
 import org.sushi.client.network.ClientVerbindung;
+import org.sushi.client.service.ChatClientService;
 import org.sushi.client.session.ClientSession;
 import org.sushi.server.service.LobbyService;
 import org.sushi.shared.dto.BestSpieler;
@@ -456,6 +457,7 @@ public class LobbyController {
                     } catch (Exception e) {
                         System.err.println("Fehler beim Prüfen des Host-Status: " + e.getMessage());
                     }
+
 
                     // Warteraum öffnen
                     WarteraumController warteraumController = null;

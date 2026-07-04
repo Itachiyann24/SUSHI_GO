@@ -1,55 +1,61 @@
 package org.sushi.client.service;
 
-import org.sushi.client.event.ChatMessageReceivedEvent;
-import org.sushi.client.event.ClientEventBus;
+import org.sushi.client.event.ChatListener;
 import org.sushi.client.network.ClientVerbindung;
 import org.sushi.shared.messages.Message;
 import org.sushi.util.Json;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
-import java.time.LocalDateTime;
-import java.time.LocalTime;
 
 public class ChatClientService {
     private final ClientVerbindung verbindung;
-    private final ClientEventBus eventBus;
-    private String lastSender = null;
+    private String lastTimestamp = null;
     private String lastText = null;
-    private String roomId;
+    private String lastSender = null;
+    private final String raumName;
+    private ChatListener listener;
 
-    public ChatClientService(ClientVerbindung verbindung, ClientEventBus eventBus, String roomId) {
+    public void setListener(ChatListener listener) {
+        this.listener = listener;
+    }
+
+
+    public ChatClientService(ClientVerbindung verbindung,  String raumName) {
         this.verbindung = verbindung;
-        this.eventBus = eventBus;
-        this.roomId = roomId;
+        this.raumName = raumName;
     }
 
     public void sendMessage(Message message) {
         verbindung.post("/chat/send", Json.toJson(message));
-        this.lastSender = message.getSender();
     }
 
     public void fetchLastMessage() {
-        String url = "/chat/last?roomId=" + URLEncoder.encode(roomId, StandardCharsets.UTF_8);
+        String url = "/chat/last?raumName=" + URLEncoder.encode(raumName, StandardCharsets.UTF_8);
         String json = verbindung.get(url);
 
         Message msg = Json.fromJson(json, Message.class);
 
-        if (msg == null || msg.getSender() == null || msg.getText() == null) {
-            return;
+        if (msg == null || msg.getSender() == null || msg.getText() == null || msg.getTimestamp() == null) {
+            return ;
         }
-        if (msg.getSender().equals(lastSender) ) {
+
+        if (msg.getSender().equals(lastSender) && msg.getText().equals(lastText)) {
             return;
         }
 
+        if (msg.getTimestamp().equals(lastTimestamp)) {
+            return ;
+        }
+
+        lastTimestamp = msg.getTimestamp();
         lastSender = msg.getSender();
+        lastText = msg.getText();
 
-        eventBus.publish(new ChatMessageReceivedEvent(
-                msg.getSender(),
-                msg.getText(),
-                msg.getTimestamp(),
-                msg.getRoomId()
-        ));
+        if (listener != null) {
+            listener.onChatMessageReceived(msg);
+        }
     }
+
 
 }

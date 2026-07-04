@@ -30,16 +30,16 @@ public class ChatController {
         }
     }
 
-    public String getLastMessage(String roomId) {
-        Message last = chatService.getLastMessage(roomId);
+    public String getLastMessage(String raumName) {
+        Message last = chatService.getLastMessage(raumName);
         if (last == null) {
             return Json.toJson(new ErrorResponse("Keine Nachrichten vorhanden"));
         }
         return Json.toJson(last);
     }
 
-    public String getAllMessages(String roomId) {
-        List<Message> all = chatService.getAllMessages(roomId);
+    public String getAllMessages(String raumName) {
+        List<Message> all = chatService.getAllMessages(raumName);
         return Json.toJson(all);
     }
 }

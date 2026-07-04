@@ -17,12 +17,12 @@ public class ChatService {
         repo.addMessage(msg);
     }
 
-    public List<Message> getAllMessages(String roomId) {
-        return repo.getAllMessages(roomId);
+    public List<Message> getAllMessages(String raumName) {
+        return repo.getAllMessages(raumName);
     }
 
-    public Message getLastMessage(String roomId) {
-        return repo.getLastMessage(roomId);
+    public Message getLastMessage(String raumName) {
+        return repo.getLastMessage(raumName);
     }
 }
 

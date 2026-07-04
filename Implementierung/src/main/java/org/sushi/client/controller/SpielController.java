@@ -1,17 +1,21 @@
 package org.sushi.client.controller;
 
 import javafx.application.Platform;
+import org.sushi.client.event.ChatListener;
 import org.sushi.client.gui.SpielView;
 import org.sushi.client.network.ClientVerbindung;
+import org.sushi.client.service.ChatClientService;
 import org.sushi.client.session.ClientSession;
 import org.sushi.shared.dto.KartenWahlDTO;
 import org.sushi.shared.dto.SpielRaumDTO;
 import org.sushi.shared.dto.SpielStatusDTO;
 import org.sushi.shared.dto.SpielerDTO;
+import org.sushi.shared.messages.Message;
 import org.sushi.shared.model.DummyKarte;
 import org.sushi.shared.model.Karte;
 import org.sushi.util.Json;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -25,7 +29,7 @@ import java.util.Map;
  * @author SEP Gruppe 06
  * @version 4.0
  */
-public class SpielController {
+public class SpielController implements ChatListener {
 
     // ============================================================
     // FELDER
@@ -46,6 +50,7 @@ public class SpielController {
     private volatile boolean running = true;
     private int serverTimerSekunden = 30;
     private boolean timerSynchronized = false;
+    private ChatClientService chatClientService;
 
     /** Flag, ob die ersten Karten bereits empfangen wurden */
     private boolean ersteKartenEmpfangen = false;
@@ -58,14 +63,17 @@ public class SpielController {
     // ============================================================
 
     public void init(ClientVerbindung verbindung, ClientSession session,
-                     SpielerDTO spieler, String raumName) {
+                     SpielerDTO spieler, String raumName, ChatClientService chatClientService) {
         this.verbindung = verbindung;
         this.session = session;
         this.aktuellerSpieler = spieler;
         this.raumName = raumName;
         this.serverTimerSekunden = 30;
         this.ersteKartenEmpfangen = false;
+        this.chatClientService = chatClientService;
         this.continueInProgress = false;
+        chatClientService.setListener(this);
+        startChatPolling();
         starteSpielPolling();
         System.out.println("=== SpielController INIT ===");
         System.out.println("Spieler: " + spieler.benutzername());
@@ -632,8 +640,39 @@ public class SpielController {
     public void onSendMessage(String text) {
         if (text == null || text.trim().isEmpty()) return;
         if (view != null) {
-            view.addChatMessage(aktuellerSpieler.benutzername(), text, "Jetzt");
+            Message msg = new Message(
+                    aktuellerSpieler.benutzername(),
+                    text,
+                    LocalDateTime.now(),
+                    raumName
+            );
+            view.addChatMessage(msg.getSender(), text, msg.getTimestamp());
+            chatClientService.sendMessage(msg);
         }
+    }
+
+    @Override
+    public void onChatMessageReceived(Message msg) {
+        Platform.runLater(() -> {
+            view.addChatMessage(msg.getSender(), msg.getText(), msg.getTimestamp());
+        });
+    }
+
+    private void startChatPolling() {
+        Thread pollingThread = new Thread(() -> {
+            while (!Thread.currentThread().isInterrupted()) {
+                try {
+                    Platform.runLater(() -> chatClientService.fetchLastMessage());
+                    Thread.sleep(500);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+            }
+        });
+        pollingThread.setDaemon(true);
+        pollingThread.start();
     }
 
     public void onLeaveGame() {

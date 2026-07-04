@@ -23,9 +23,9 @@ public class ChatAllHandler implements HttpHandler {
         }
 
         String query = exchange.getRequestURI().getQuery();
-        String roomId = parseRoomId(query);
+        String raumName = parseRaumName(query);
 
-        String response = controller.getAllMessages(roomId);
+        String response = controller.getAllMessages(raumName);
         byte[] bytes = response.getBytes(StandardCharsets.UTF_8);
 
         exchange.getResponseHeaders().add("Content-Type", "application/json; charset=UTF-8");
@@ -34,11 +34,11 @@ public class ChatAllHandler implements HttpHandler {
         exchange.close();
     }
 
-    private String parseRoomId(String query) {
+    private String parseRaumName(String query) {
         if (query == null) return "";
         for (String part : query.split("&")) {
             String[] kv = part.split("=");
-            if (kv.length == 2 && kv[0].equals("roomId")) {
+            if (kv.length == 2 && kv[0].equals("roomName")) {
                 return kv[1];
             }
         }
