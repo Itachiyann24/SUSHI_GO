@@ -16,6 +16,7 @@ import org.sushi.shared.model.Karte;
 import org.sushi.util.Json;
 
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -26,8 +27,11 @@ import java.util.Map;
  * Verwaltet die Spiel-Logik auf Client-Seite.
  * Verbindet die UI mit dem Server ueber HTTP.
  *
+ * Chat zeigt NUR Nachrichten zwischen Spielern an (gemäß Pflichtenheft /LF60/).
+ * Systemnachrichten werden nicht im Chat angezeigt.
+ *
  * @author SEP Gruppe 06
- * @version 4.0
+ * @version 7.3 - Chat nur für Spieler-Kommunikation
  */
 public class SpielController implements ChatListener {
 
@@ -58,6 +62,15 @@ public class SpielController implements ChatListener {
     /** Flag, um mehrfache continue-Aufrufe zu verhindern */
     private boolean continueInProgress = false;
 
+    /**
+     * Flag, um zu verhindern, dass während der REVEAL-Phase Karten gesendet werden.
+     * Wichtig: Der Client darf während REVEAL keine Karten wählen!
+     */
+    private boolean isRevealPhase = false;
+
+    /** Formatierer für Chat-Timestamps */
+    private static final DateTimeFormatter CHAT_TIME_FORMATTER = DateTimeFormatter.ofPattern("HH:mm:ss");
+
     // ============================================================
     // OEFFENTLICHE METHODEN
     // ============================================================
@@ -72,12 +85,14 @@ public class SpielController implements ChatListener {
         this.ersteKartenEmpfangen = false;
         this.chatClientService = chatClientService;
         this.continueInProgress = false;
+        this.isRevealPhase = false;
         chatClientService.setListener(this);
         startChatPolling();
         starteSpielPolling();
         System.out.println("=== SpielController INIT ===");
         System.out.println("Spieler: " + spieler.benutzername());
         System.out.println("Raum: " + raumName);
+        System.out.println("Initialer Zug: " + this.aktuellerZug);
     }
 
     public void setView(SpielView view) {
@@ -92,7 +107,12 @@ public class SpielController implements ChatListener {
         pollingThread = new Thread(() -> {
             while (running) {
                 try {
+                    // Intervall anpassen: Bei REVEAL oder wenn Timer < 5s, schneller poll
                     int interval = (serverTimerSekunden <= 5 && serverTimerSekunden > 0) ? 200 : 800;
+                    // Wenn REVEAL-Phase, schneller poll
+                    if (isRevealPhase) {
+                        interval = 300;
+                    }
 
                     String url = "/spiel/status?raumName=" + raumName +
                             "&spielerName=" + aktuellerSpieler.benutzername();
@@ -116,11 +136,10 @@ public class SpielController implements ChatListener {
 
     /**
      * Verarbeitet die Server-Antwort und aktualisiert die UI.
-     * Die REVEAL-Phase wird hier speziell behandelt.
+     * System-Nachrichten werden NICHT im Chat angezeigt (gemäß Pflichtenheft /LF60/).
      */
     private void verarbeiteServerAntwort(String response) {
         try {
-            System.out.println("Spiel-Update Empfangen: " + response);
             SpielStatusDTO status = Json.fromJson(response, SpielStatusDTO.class);
             if (status == null) {
                 System.out.println("Kein gueltiger Spielstatus empfangen");
@@ -128,9 +147,10 @@ public class SpielController implements ChatListener {
             }
 
             String statusStr = status.status();
-            System.out.println("Spiel-Update Status: " + statusStr);
 
+            // ============================================================
             // Timer synchronisieren
+            // ============================================================
             int timerVomServer = status.timerSekunden();
             if (timerVomServer >= 0 && timerVomServer != serverTimerSekunden) {
                 serverTimerSekunden = timerVomServer;
@@ -141,14 +161,26 @@ public class SpielController implements ChatListener {
             }
 
             // ============================================================
-            // 1. REVEAL - Karten aufdecken
+            // Aktueller Zug vom Server übernehmen
             // ============================================================
-            if ("REVEAL".equals(statusStr)) {
-                System.out.println("REVEAL DETECTED! Karten: " + status.alleKarten());
+            int neuerZug = status.aktuellerZug();
+            if (neuerZug > 0 && neuerZug != aktuellerZug) {
+                System.out.println("🔄 Client: Zug aktualisiert: " + this.aktuellerZug + " -> " + neuerZug);
+                this.aktuellerZug = neuerZug;
+            }
+
+            // ============================================================
+            // 1. REVEAL - Karten aufdecken (KEINE Chat-Nachricht)
+            // ============================================================
+            if ("REVEAL".equals(statusStr) ||
+                    ("WAITING".equals(statusStr) && status.alleKarten() != null && !status.alleKarten().isEmpty())) {
 
                 Map<String, String> alleKarten = status.alleKarten();
+                System.out.println("🎴 REVEAL DETECTED! Zug: " + this.aktuellerZug + ", Karten: " + alleKarten);
+
+                this.isRevealPhase = true;
+
                 if (alleKarten != null && !alleKarten.isEmpty()) {
-                    // Karten in der Auslage anzeigen
                     Platform.runLater(() -> {
                         if (view != null) {
                             view.clearAuslage();
@@ -162,12 +194,11 @@ public class SpielController implements ChatListener {
                                 System.out.println("  Karte in Auslage: " + spielerName + " -> " + kartenName);
                             }
 
-                            view.addChatMessage("System", "Alle Karten wurden aufgedeckt! (" + alleKarten.size() + " Karten)", "Jetzt");
+                            // ❌ KEINE Chat-Nachricht - nur UI-Update
                             view.disableCards(true);
                         }
                     });
 
-                    // Continue nach kurzer Verzoegerung senden
                     if (!continueInProgress) {
                         continueInProgress = true;
                         new Thread(() -> {
@@ -181,17 +212,20 @@ public class SpielController implements ChatListener {
                     }
                 } else {
                     System.out.println("REVEAL aber alleKarten ist leer!");
-                    Platform.runLater(() -> {
-                        if (view != null) {
-                            view.addChatMessage("System", "Keine Karten zum Aufdecken!", "Jetzt");
-                        }
-                    });
                 }
                 return;
             }
 
             // ============================================================
-            // 2. GAME_END - Spiel beendet
+            // REVEAL-Phase beenden (wenn vorbei)
+            // ============================================================
+            if (!"REVEAL".equals(statusStr) && isRevealPhase) {
+                this.isRevealPhase = false;
+                System.out.println("REVEAL-Phase beendet");
+            }
+
+            // ============================================================
+            // 2. GAME_END - Spiel beendet (Nur Gewinner im Chat)
             // ============================================================
             if ("GAME_END".equals(statusStr)) {
                 Platform.runLater(() -> {
@@ -199,10 +233,9 @@ public class SpielController implements ChatListener {
                         view.stopTimer();
                         String gewinner = status.gewinner();
                         if (gewinner != null) {
-                            view.addChatMessage("System", "Spiel beendet! Gewinner: " + gewinner, "Jetzt");
+                            // ✅ Nur Gewinner-Nachricht im Chat
+                            view.addChatMessage("System", "🏆 " + gewinner + " hat gewonnen!", "Jetzt");
                             view.showInfo("Spiel beendet! Gewinner: " + gewinner);
-                        } else {
-                            view.addChatMessage("System", "Spiel beendet!", "Jetzt");
                         }
                         view.disableCards(true);
                     }
@@ -211,48 +244,51 @@ public class SpielController implements ChatListener {
             }
 
             // ============================================================
-            // 3. NEW_ROUND - Neue Runde
+            // 3. NEW_ROUND - Neue Runde (KEINE Chat-Nachricht)
             // ============================================================
             if ("NEW_ROUND".equals(statusStr)) {
-                System.out.println("NEW_ROUND: Starte neue Runde");
+                System.out.println("🔄 NEW_ROUND: Starte neue Runde");
+
+                this.aktuellerZug = 1;
+                this.isRevealPhase = false;
+                this.ersteKartenEmpfangen = false;
+                System.out.println("Zug fuer neue Runde auf 1 zurueckgesetzt");
 
                 Platform.runLater(() -> {
                     if (view != null) {
                         view.clearAuslage();
                         view.clearHand();
                         view.clearCardSelection();
+                        view.resetTimer();
+                        // ❌ KEINE Chat-Nachricht für neue Runde
                     }
                 });
 
                 if (status.handKarten() != null && !status.handKarten().isEmpty()) {
                     List<Karte> neueHand = convertStringToKarten(status.handKarten());
                     aktuelleHand = neueHand;
-                    ersteKartenEmpfangen = false;
 
                     Platform.runLater(() -> {
                         if (view != null) {
                             view.updateHand(neueHand);
                             view.updateRunde(status.aktuelleRunde());
-                            view.resetTimer();
                             view.disableCards(false);
-                            view.addChatMessage("System", "Runde " + status.aktuelleRunde() + " beginnt. Waehle eine Karte.", "Jetzt");
                             System.out.println("Neue Runde: Karten erhalten: " + neueHand.size());
                         }
                     });
                 }
-                ersteKartenEmpfangen = true;
+                this.ersteKartenEmpfangen = true;
                 return;
             }
 
             // ============================================================
-            // 4. WAITING - Warten auf Spieler
+            // 4. WAITING - Warten auf Spieler (KEINE Chat-Nachricht)
             // ============================================================
             if ("WAITING".equals(statusStr)) {
                 Platform.runLater(() -> {
                     if (view != null) {
                         view.timerRunning = true;
 
-                        // Karten nur anzeigen, wenn noch nicht empfangen
                         if (!ersteKartenEmpfangen) {
                             if (status.handKarten() != null && !status.handKarten().isEmpty()) {
                                 List<Karte> hand = convertStringToKarten(status.handKarten());
@@ -260,7 +296,7 @@ public class SpielController implements ChatListener {
                                 ersteKartenEmpfangen = true;
                                 view.updateHand(hand);
                                 view.disableCards(false);
-                                view.addChatMessage("System", hand.size() + " Karten erhalten", "Jetzt");
+                                // ❌ KEINE Chat-Nachricht für Karten erhalten
                                 System.out.println("Erste Karten angezeigt: " + hand.size());
                             }
                         } else {
@@ -271,10 +307,8 @@ public class SpielController implements ChatListener {
                     }
                 });
 
-                // Gegner aktualisieren
                 updateGegner();
 
-                // Runde und Zug aktualisieren
                 if (status.aktuelleRunde() > 0 && status.aktuelleRunde() != aktuelleRunde) {
                     aktuelleRunde = status.aktuelleRunde();
                     Platform.runLater(() -> {
@@ -282,10 +316,6 @@ public class SpielController implements ChatListener {
                             view.updateRunde(aktuelleRunde);
                         }
                     });
-                }
-
-                if (status.aktuellerZug() > 0 && status.aktuellerZug() != aktuellerZug) {
-                    aktuellerZug = status.aktuellerZug();
                 }
 
                 return;
@@ -309,31 +339,26 @@ public class SpielController implements ChatListener {
     // CONTINUE SPIEL
     // ============================================================
 
-    /**
-     * Sendet die continueSpiel-Anfrage an den Server.
-     * Wird nach der REVEAL-Phase aufgerufen.
-     */
     private void sendeContinueSpiel() {
-        System.out.println("Sende continueSpiel Anfrage an Server...");
+        System.out.println("📤 Sende continueSpiel Anfrage an Server...");
 
         try {
             String jsonRequest = "{\"raumName\":\"" + raumName +
                     "\", \"spielerName\":\"" + aktuellerSpieler.benutzername() + "\"}";
 
             String response = verbindung.post("/spiel/continue", jsonRequest);
-            System.out.println("ContinueSpiel Antwort: " + response);
+            System.out.println("📥 ContinueSpiel Antwort: " + response);
 
             continueInProgress = false;
+            this.isRevealPhase = false;
+            System.out.println("REVEAL-Phase beendet, WAITING-Phase gestartet");
 
         } catch (Exception e) {
             System.err.println("Fehler beim Senden von continueSpiel: " + e.getMessage());
             e.printStackTrace();
             continueInProgress = false;
-            Platform.runLater(() -> {
-                if (view != null) {
-                    view.addChatMessage("System", "Fehler beim Fortsetzen des Spiels", "Jetzt");
-                }
-            });
+            this.isRevealPhase = false;
+            // ❌ KEINE Chat-Nachricht für Fehler
         }
     }
 
@@ -371,7 +396,7 @@ public class SpielController implements ChatListener {
                 gegner.addAll(getFallbackGegner());
             }
 
-            int kartenProSpieler = 9;
+            int kartenProSpieler = aktuelleHand != null ? aktuelleHand.size() : 9;
             view.setGegner(gegner, kartenProSpieler);
         });
     }
@@ -439,16 +464,23 @@ public class SpielController implements ChatListener {
     // ============================================================
 
     public void onCardSelected(int kartenIndex, String kartenName) {
-        System.out.println("onCardSelected: " + kartenName + " (Index: " + kartenIndex + ")");
+        System.out.println("🖱️ onCardSelected: " + kartenName + " (Index: " + kartenIndex + ")");
 
-        if (wartetAufServer) {
-            if (view != null) {
-                view.addChatMessage("System", "Bitte warten, andere Spieler sind noch am Ueberlegen...", "");
-            }
+        if (isRevealPhase) {
+            System.out.println("⚠️ REVEAL-Phase - Kartenwahl nicht erlaubt!");
             return;
         }
 
-        System.out.println("Karte gewaehlt: " + kartenName);
+        if (wartetAufServer) {
+            return;
+        }
+
+        if (aktuelleHand == null || kartenIndex >= aktuelleHand.size()) {
+            System.err.println("Ungültiger Kartenindex: " + kartenIndex);
+            return;
+        }
+
+        System.out.println("✅ Karte gewaehlt: " + kartenName + " (Zug: " + this.aktuellerZug + ")");
         gewaehlteKarte = kartenName;
         gewaehlterIndex = kartenIndex;
 
@@ -464,7 +496,8 @@ public class SpielController implements ChatListener {
             return;
         }
 
-        System.out.println("Sende Kartenwahl an Server: " + gewaehlteKarte);
+        System.out.println("📤 Sende Kartenwahl an Server: " + gewaehlteKarte);
+        System.out.println("📊 Aktueller Zug: " + this.aktuellerZug);
 
         wartetAufServer = true;
         if (view != null) {
@@ -477,21 +510,21 @@ public class SpielController implements ChatListener {
                 gewaehlterIndex,
                 gewaehlteKarte,
                 aktuelleRunde,
-                aktuellerZug
+                this.aktuellerZug
         );
 
         String jsonRequest = Json.toJson(dto);
-        System.out.println("JSON Request: " + jsonRequest);
+        System.out.println("📦 JSON Request: " + jsonRequest);
 
         new Thread(() -> {
             try {
                 String response = verbindung.post("/spiel/waehleKarte", jsonRequest);
-                System.out.println("Kartenwahl Antwort: " + response);
+                System.out.println("📥 Kartenwahl Antwort: " + response);
 
                 Platform.runLater(() -> {
-                    if (view != null) {
+                    if (view != null && gewaehlterIndex >= 0) {
                         view.removeCardFromHand(gewaehlterIndex);
-                        view.addChatMessage("System", "Sie haben '" + gewaehlteKarte + "' gewaehlt.", "");
+                        // ❌ KEINE Chat-Nachricht für Kartenwahl
                     }
                     wartetAufServer = false;
                     if (view != null) {
@@ -522,20 +555,24 @@ public class SpielController implements ChatListener {
     // ============================================================
 
     public void onTimerExpired() {
-        System.out.println("Timer abgelaufen! Automatische Kartenwahl fuer: " +
+        System.out.println("⏰ Timer abgelaufen! Automatische Kartenwahl fuer: " +
                 aktuellerSpieler.benutzername());
+
+        if (isRevealPhase) {
+            System.out.println("⚠️ REVEAL-Phase - keine automatische Wahl");
+            return;
+        }
 
         if (gewaehlteKarte == null && aktuelleHand != null && !aktuelleHand.isEmpty()) {
             Karte ersteKarte = aktuelleHand.get(0);
             int index = 0;
 
-            System.out.println("Automatische Wahl: " + ersteKarte.getName());
+            System.out.println("🤖 Automatische Wahl: " + ersteKarte.getName());
 
             Platform.runLater(() -> {
                 if (view != null) {
                     view.markCardAsSelected(index);
-                    view.addChatMessage("System", "Zeit abgelaufen! Karte '" +
-                            ersteKarte.getName() + "' wurde automatisch gewaehlt.", "Jetzt");
+                    // ❌ KEINE Chat-Nachricht für automatische Wahl
                 }
             });
 
@@ -546,11 +583,6 @@ public class SpielController implements ChatListener {
             sendCardChoice();
         } else {
             System.out.println("Keine Karten mehr in der Hand!");
-            Platform.runLater(() -> {
-                if (view != null) {
-                    view.addChatMessage("System", "Keine Karten mehr in der Hand!", "Jetzt");
-                }
-            });
         }
     }
 
@@ -560,7 +592,7 @@ public class SpielController implements ChatListener {
 
     public void onNewRound(List<Karte> neueHand, int runde) {
         Platform.runLater(() -> {
-            System.out.println("Neue Runde: " + runde);
+            System.out.println("🔄 Neue Runde: " + runde);
             System.out.println("Karten in der Hand: " + (neueHand != null ? neueHand.size() : 0));
 
             this.aktuelleHand = neueHand;
@@ -569,6 +601,7 @@ public class SpielController implements ChatListener {
             this.wartetAufServer = false;
             this.gewaehlteKarte = null;
             this.gewaehlterIndex = -1;
+            this.isRevealPhase = false;
 
             if (view != null) {
                 view.clearHand();
@@ -594,7 +627,7 @@ public class SpielController implements ChatListener {
             }
 
             if (view != null) {
-                view.addChatMessage("System", "Runde " + runde + " beginnt. Waehlen Sie eine Karte.", "");
+                // ❌ KEINE Chat-Nachricht für neue Runde
                 view.disableCards(false);
             }
         });
@@ -603,9 +636,10 @@ public class SpielController implements ChatListener {
     public void onGameEnd(String gewinner) {
         Platform.runLater(() -> {
             if (view != null) {
-                view.addChatMessage("System", "Spiel beendet. Gewinner: " + gewinner, "");
+                // ✅ Nur Gewinner im Chat
+                view.addChatMessage("System", "🏆 " + gewinner + " hat gewonnen!", "Jetzt");
                 view.disableCards(true);
-                view.showInfo("Spiel beendet. Gewinner: " + gewinner);
+                view.showInfo("🏆 Spiel beendet. Gewinner: " + gewinner);
             }
         });
     }
@@ -634,49 +668,73 @@ public class SpielController implements ChatListener {
     }
 
     // ============================================================
-    // CHAT & VERLASSEN
+    // CHAT - NUR FÜR SPIELER-KOMMUNIKATION (gemäß Pflichtenheft /LF60/)
     // ============================================================
 
+    /**
+     * Sendet eine Chat-Nachricht an den Server.
+     *
+     * @param text Der Nachrichtentext
+     */
     public void onSendMessage(String text) {
         if (text == null || text.trim().isEmpty()) return;
         if (view != null) {
+            LocalDateTime now = LocalDateTime.now();
+            String formattedTime = now.format(CHAT_TIME_FORMATTER);
+
+            // ✅ CORRECTION : Passer LocalDateTime, pas String
             Message msg = new Message(
                     aktuellerSpieler.benutzername(),
                     text,
-                    LocalDateTime.now(),
+                    now,  // ← LocalDateTime, pas timestampStr
                     raumName
             );
-            view.addChatMessage(msg.getSender(), text, msg.getTimestamp());
+
+            view.addChatMessage(msg.getSender(), text, formattedTime);
             chatClientService.sendMessage(msg);
         }
     }
 
+    /**
+     * Empfängt eine Chat-Nachricht vom Server.
+     *
+     * @param msg Die empfangene Nachricht
+     */
     @Override
     public void onChatMessageReceived(Message msg) {
         Platform.runLater(() -> {
-            view.addChatMessage(msg.getSender(), msg.getText(), msg.getTimestamp());
+            if (view != null) {
+                String timestamp = msg.getTimestamp();
+                if (timestamp == null || timestamp.isEmpty()) {
+                    timestamp = "Jetzt";
+                }
+                view.addChatMessage(msg.getSender(), msg.getText(), timestamp);
+            }
         });
     }
 
     private void startChatPolling() {
-        Thread pollingThread = new Thread(() -> {
-            while (!Thread.currentThread().isInterrupted()) {
+        Thread chatPollingThread = new Thread(() -> {
+            while (running && !Thread.currentThread().isInterrupted()) {
                 try {
-                    Platform.runLater(() -> chatClientService.fetchLastMessage());
                     Thread.sleep(500);
+                    if (chatClientService != null) {
+                        Platform.runLater(() -> chatClientService.fetchLastMessage());
+                    }
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
+                    break;
                 } catch (Exception e) {
                     e.printStackTrace();
                 }
             }
         });
-        pollingThread.setDaemon(true);
-        pollingThread.start();
+        chatPollingThread.setDaemon(true);
+        chatPollingThread.start();
     }
 
     public void onLeaveGame() {
-        System.out.println("Spiel wird verlassen: " + raumName);
+        System.out.println("🚪 Spiel wird verlassen: " + raumName);
         stopPolling();
         if (view != null) {
             view.close();
@@ -691,6 +749,11 @@ public class SpielController implements ChatListener {
         running = false;
         if (pollingThread != null) {
             pollingThread.interrupt();
+            try {
+                pollingThread.join(1000);
+            } catch (InterruptedException e) {
+                // Ignorieren
+            }
         }
         System.out.println("Polling gestoppt fuer Raum: " + raumName);
     }
@@ -724,5 +787,9 @@ public class SpielController implements ChatListener {
 
     public int getServerTimerSekunden() {
         return serverTimerSekunden;
+    }
+
+    public boolean isRevealPhase() {
+        return isRevealPhase;
     }
 }

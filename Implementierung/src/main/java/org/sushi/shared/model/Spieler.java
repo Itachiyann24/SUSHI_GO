@@ -15,19 +15,26 @@ import java.util.UUID;
  * Ein Spieler besitzt persönliche Daten, einen Status, Spielstatistiken
  * und eine Hand mit Karten während des Spiels.
  *
+ * Gemäß Pflichtenheft:
+ * - /SH10/: Spieler - Menschliche Spieler, die das Spiel spielen
+ * - /LD10/: Benutzername - Eindeutiger Identifikator (3-20 Zeichen)
+ * - /LD20/: Passwort - Mindestens 6 Zeichen, gehasht gespeichert
+ * - /LD40/: Gewonnene Spiele - Grundlage für die Bestenliste
+ * - /LD50/: Gespielte Spiele - Gesamtanzahl der abgeschlossenen Spiele
+ *
  * @author SEP Gruppe 06
- * @version 2.0
+ * @version 2.1 - Konform mit Pflichtenheft
  */
 public class Spieler {
 
     // ============================================================
-    // FELDER
+    // FELDER (gemäß Pflichtenheft)
     // ============================================================
 
     /** Eindeutige ID des Spielers (UUID) */
     private final String id;
 
-    /** Benutzername des Spielers (muss eindeutig sein) */
+    /** Benutzername des Spielers - /LD10/: 3-20 Zeichen, eindeutig */
     private String benutzername;
 
     /** Vorname des Spielers */
@@ -36,19 +43,19 @@ public class Spieler {
     /** Nachname des Spielers */
     private String nachName;
 
-    /** Gehashter Passwort-Wert (BCrypt) */
+    /** Gehashter Passwort-Wert - /LD20/: Mindestens 6 Zeichen, gehasht */
     private String passwortHash;
 
-    /** E-Mail-Adresse des Spielers (optional) */
+    /** E-Mail-Adresse des Spielers - /LD30/: Optional, für Kontaktmöglichkeiten */
     private String email;
 
     /** Aktueller Status des Spielers (ACTIVE, INACTIVE, ONLINE, IM_SPIEL) */
     private SpielerStatus status;
 
-    /** Anzahl der gewonnenen Spiele (für Bestenliste) */
+    /** Anzahl der gewonnenen Spiele - /LD40/: Für Bestenliste */
     private int anzahlGewonneneSpiel;
 
-    /** Anzahl der insgesamt gespielten Spiele */
+    /** Anzahl der insgesamt gespielten Spiele - /LD50/: Gesamtanzahl */
     private int anzahlGespielteSpiele;
 
     /** Token für die Kontoaktivierung (wird nach Aktivierung gelöscht) */
@@ -67,6 +74,22 @@ public class Spieler {
     private String avatarPath;
 
     // ============================================================
+    // KONSTANTEN (gemäß Pflichtenheft)
+    // ============================================================
+
+    /** Minimale Benutzernamen-Länge - /LD10/ */
+    public static final int MIN_BENUTZERNAME_LAENGE = 3;
+
+    /** Maximale Benutzernamen-Länge - /LD10/ */
+    public static final int MAX_BENUTZERNAME_LAENGE = 20;
+
+    /** Minimale Passwort-Länge - /LD20/ */
+    public static final int MIN_PASSWORT_LAENGE = 6;
+
+    /** Standard-Avatar-Pfad für Bots - gemäß /LF50/ */
+    public static final String BOT_AVATAR_PATH = "/images/Avatars/bot.png";
+
+    // ============================================================
     // KONSTRUKTOREN
     // ============================================================
 
@@ -75,13 +98,31 @@ public class Spieler {
      * Generiert automatisch eine UUID, setzt den Status auf INACTIVE
      * und erstellt einen Aktivierungstoken mit 24 Stunden Gültigkeit.
      *
-     * @param benutzername Der eindeutige Benutzername
+     * @param benutzername Der eindeutige Benutzername (3-20 Zeichen)
      * @param vorName Der Vorname des Spielers
      * @param nachName Der Nachname des Spielers
-     * @param passwortHash Der gehashte Passwort-Wert
+     * @param passwortHash Der gehashte Passwort-Wert (mindestens 6 Zeichen)
      * @param email Die E-Mail-Adresse (optional)
+     * @throws IllegalArgumentException wenn Benutzername oder Passwort ungültig sind
      */
     public Spieler(String benutzername, String vorName, String nachName, String passwortHash, String email) {
+        // ✅ Validierung gemäß Pflichtenheft /LD10/
+        if (benutzername == null || benutzername.length() < MIN_BENUTZERNAME_LAENGE ||
+                benutzername.length() > MAX_BENUTZERNAME_LAENGE) {
+            throw new IllegalArgumentException(
+                    "Benutzername muss zwischen " + MIN_BENUTZERNAME_LAENGE +
+                            " und " + MAX_BENUTZERNAME_LAENGE + " Zeichen lang sein (gemäß Pflichtenheft /LD10/)"
+            );
+        }
+
+        // ✅ Validierung gemäß Pflichtenheft /LD20/
+        if (passwortHash == null || passwortHash.length() < MIN_PASSWORT_LAENGE) {
+            throw new IllegalArgumentException(
+                    "Passwort muss mindestens " + MIN_PASSWORT_LAENGE +
+                            " Zeichen lang sein (gemäß Pflichtenheft /LD20/)"
+            );
+        }
+
         this.id = UUID.randomUUID().toString();
         this.benutzername = benutzername;
         this.vorName = vorName;
@@ -89,8 +130,8 @@ public class Spieler {
         this.passwortHash = passwortHash;
         this.email = email;
         this.status = SpielerStatus.INACTIVE;
-        this.anzahlGewonneneSpiel = 0;
-        this.anzahlGespielteSpiele = 0;
+        this.anzahlGewonneneSpiel = 0;  // /LD40/
+        this.anzahlGespielteSpiele = 0;  // /LD50/
         this.token = UUID.randomUUID().toString();
         this.activationTokenExpiresAt = LocalDateTime.now().plusHours(24);
         this.punkte = 0;
@@ -101,18 +142,6 @@ public class Spieler {
     /**
      * Konstruktor für die Erstellung eines Spielers mit allen Daten.
      * Wird hauptsächlich vom AllDataBuilder verwendet.
-     *
-     * @param id Die eindeutige ID des Spielers
-     * @param benutzername Der Benutzername
-     * @param vorName Der Vorname
-     * @param nachName Der Nachname
-     * @param passwortHash Der gehashte Passwort-Wert
-     * @param email Die E-Mail-Adresse
-     * @param status Der Spielerstatus
-     * @param anzahlGewonneneSpiel Anzahl gewonnener Spiele
-     * @param anzahlGespielteSpiele Anzahl gespielter Spiele
-     * @param token Der Aktivierungstoken
-     * @param activationTokenExpiresAt Ablaufzeitpunkt des Tokens
      */
     public Spieler(
             String id,
@@ -144,13 +173,14 @@ public class Spieler {
     }
 
     // ============================================================
-    // GETTER
+    // GETTER (gemäß Pflichtenheft)
     // ============================================================
 
     public String getId() {
         return id;
     }
 
+    /** /LD10/: Benutzername - Eindeutiger Identifikator */
     public String getBenutzername() {
         return benutzername;
     }
@@ -163,10 +193,12 @@ public class Spieler {
         return nachName;
     }
 
+    /** /LD20/: Passwort - Gehasht gespeichert */
     public String getPasswortHash() {
         return passwortHash;
     }
 
+    /** /LD30/: E-Mail-Adresse - Optional */
     public String getEmail() {
         return email;
     }
@@ -175,10 +207,12 @@ public class Spieler {
         return status;
     }
 
+    /** /LD40/: Gewonnene Spiele - Grundlage für Bestenliste */
     public int getAnzahlGewonneneSpiel() {
         return anzahlGewonneneSpiel;
     }
 
+    /** /LD50/: Gespielte Spiele - Gesamtanzahl */
     public int getAnzahlGespielteSpiele() {
         return anzahlGespielteSpiele;
     }
@@ -225,17 +259,20 @@ public class Spieler {
 
     /**
      * Erhoeht die Anzahl der gewonnenen Spiele um 1.
+     * Gemäß Pflichtenheft /LD40/: Wird für die Bestenliste verwendet.
      */
     public void erhoeheGewonneneSpiele() {
         this.anzahlGewonneneSpiel++;
+        System.out.println("Spieler " + benutzername + " hat jetzt " + anzahlGewonneneSpiel + " Siege (gemäß /LD40/)");
     }
 
     /**
      * Erhoeht die Anzahl der gespielten Spiele um 1.
-     * Wird nach jedem abgeschlossenen Spiel aufgerufen.
+     * Gemäß Pflichtenheft /LD50/: Wird nach jedem abgeschlossenen Spiel aufgerufen.
      */
     public void erhoeheGespielteSpiele() {
         this.anzahlGespielteSpiele++;
+        System.out.println("Spieler " + benutzername + " hat jetzt " + anzahlGespielteSpiele + " Spiele gespielt (gemäß /LD50/)");
     }
 
     /**
@@ -264,6 +301,54 @@ public class Spieler {
         } else {
             this.hand = new Hand(hand.getKarten());
         }
+    }
+
+    // ============================================================
+    // VALIDIERUNGSMETHODEN (gemäß Pflichtenheft)
+    // ============================================================
+
+    /**
+     * Prüft, ob der Benutzername gültig ist.
+     * Gemäß Pflichtenheft /LD10/: 3-20 Zeichen.
+     *
+     * @param benutzername Der zu prüfende Benutzername
+     * @return true, wenn gültig
+     */
+    public static boolean isValidBenutzername(String benutzername) {
+        return benutzername != null &&
+                benutzername.length() >= MIN_BENUTZERNAME_LAENGE &&
+                benutzername.length() <= MAX_BENUTZERNAME_LAENGE;
+    }
+
+    /**
+     * Prüft, ob das Passwort gültig ist.
+     * Gemäß Pflichtenheft /LD20/: Mindestens 6 Zeichen.
+     *
+     * @param passwort Das zu prüfende Passwort
+     * @return true, wenn gültig
+     */
+    public static boolean isValidPasswort(String passwort) {
+        return passwort != null && passwort.length() >= MIN_PASSWORT_LAENGE;
+    }
+
+    /**
+     * Prüft, ob der Spieler ein Bot ist.
+     * Gemäß Pflichtenheft /LF50/: Bots haben Namen die mit "Bot_" beginnen.
+     *
+     * @return true, wenn der Spieler ein Bot ist
+     */
+    public boolean istBot() {
+        return benutzername != null && benutzername.startsWith("Bot_");
+    }
+
+    /**
+     * Prüft, ob der Spieler ein komplexer Bot ist.
+     * Gemäß Pflichtenheft /LD120/: Bot-Typ "Komplex".
+     *
+     * @return true, wenn der Spieler ein komplexer Bot ist
+     */
+    public boolean istKomplexerBot() {
+        return istBot() && "Komplex".equals(nachName);
     }
 
     // ============================================================
@@ -332,6 +417,20 @@ public class Spieler {
         }
 
         public Spieler build() {
+            // ✅ Validierung beim Bauen
+            if (!isValidBenutzername(benutzername)) {
+                throw new IllegalArgumentException(
+                        "Benutzername muss zwischen " + MIN_BENUTZERNAME_LAENGE +
+                                " und " + MAX_BENUTZERNAME_LAENGE + " Zeichen lang sein (gemäß /LD10/)"
+                );
+            }
+            if (!isValidPasswort(passwort)) {
+                throw new IllegalArgumentException(
+                        "Passwort muss mindestens " + MIN_PASSWORT_LAENGE +
+                                " Zeichen lang sein (gemäß /LD20/)"
+                );
+            }
+
             Spieler spieler = new Spieler(benutzername, vorName, nachName, passwort, email);
             spieler.setAvatarPath(avatarPath);
             return spieler;
@@ -448,9 +547,10 @@ public class Spieler {
                 "id='" + id + '\'' +
                 ", benutzername='" + benutzername + '\'' +
                 ", status=" + status +
-                ", anzahlGewonneneSpiel=" + anzahlGewonneneSpiel +
-                ", anzahlGespielteSpiele=" + anzahlGespielteSpiele +
+                ", anzahlGewonneneSpiel=" + anzahlGewonneneSpiel + " (/LD40/)" +
+                ", anzahlGespielteSpiele=" + anzahlGespielteSpiele + " (/LD50/)" +
                 ", avatarPath='" + avatarPath + '\'' +
+                ", istBot=" + istBot() +
                 '}';
     }
 }

@@ -13,8 +13,13 @@ import java.util.stream.Collectors;
  * - Die Kartenverteilung
  * - Die Punkteberechnung
  *
+ * Gemäß Pflichtenheft:
+ * - /LB60/: Spiel mit 2 bis 5 Spielern
+ * - /LD100/: Kartenmenge pro Spieler ist abhängig von der Anzahl der Spieler
+ * - Offizielle Sushi Go! Regeln: 2→10, 3→9, 4→8, 5→7 Karten pro Spieler
+ *
  * @author SEP Gruppe 06
- * @version 3.0
+ * @version 4.0 - Korrigiert gemäß Pflichtenheft
  */
 public class Spiel {
 
@@ -46,24 +51,33 @@ public class Spiel {
     /** Timer-Wert fuer die Session */
     private int timerSekunden;
 
+    /** Maximale Timer-Dauer in Sekunden (gemäß Pflichtenheft) */
+    private static final int MAX_TIMER_SEKUNDEN = 30;
+
     // ============================================================
     // KONSTRUKTOR
     // ============================================================
 
     /**
      * Konstruktor fuer ein neues Spiel.
+     * Gemäß Pflichtenheft /LB60/: Spiel mit 2 bis 5 Spielern.
      *
-     * @param spieler Die Liste der Spieler
+     * @param spieler Die Liste der Spieler (2-5)
+     * @throws IllegalArgumentException wenn weniger als 2 oder mehr als 5 Spieler
      */
     public Spiel(List<Spieler> spieler) {
+        if (spieler == null || spieler.size() < 2 || spieler.size() > 5) {
+            throw new IllegalArgumentException("Spiel benötigt 2 bis 5 Spieler (gemäß Pflichtenheft /LB60/)");
+        }
+
         this.spieler = new ArrayList<>(spieler);
         this.aktuelleRunde = 1;
         this.aktuellerZug = 1;
         this.status = "WAITING";
         this.kartenFuerEnthuellung = new HashMap<>();
-        this.timerSekunden = 30;
+        this.timerSekunden = MAX_TIMER_SEKUNDEN;
         this.kartenProSpieler = 0;
-        System.out.println("Neues Spiel erstellt mit " + spieler.size() + " Spielern");
+        System.out.println("Neues Spiel erstellt mit " + spieler.size() + " Spielern (gemäß Pflichtenheft /LB60/)");
     }
 
     // ============================================================
@@ -73,43 +87,67 @@ public class Spiel {
     /**
      * Startet das Spiel.
      * Verteilt die Karten an alle Spieler.
+     * Gemäß Pflichtenheft /LD100/: Kartenmenge abhängig von Spieleranzahl.
      */
     public void starteSpiel() {
-        System.out.println("Starte Spiel...");
+        System.out.println("=== starteSpiel ===");
+        System.out.println("Spieleranzahl: " + spieler.size());
 
-        // Karten mischen und verteilen
+        // ✅ Gemäß Pflichtenheft /LD100/: Karten pro Spieler abhängig von Spieleranzahl
+        this.kartenProSpieler = berechneKartenProSpieler(spieler.size());
+        System.out.println("Karten pro Spieler: " + kartenProSpieler + " (gemäß Pflichtenheft /LD100/)");
+
+        // Karten mischen
         List<String> kartenNamen = KartenDeck.erzeugeKartenNamen();
         Collections.shuffle(kartenNamen);
+        System.out.println("Gesamtkarten im Deck: " + kartenNamen.size());
 
-        // Anzahl Karten pro Spieler berechnen
-        int gesamtKarten = kartenNamen.size();
-        this.kartenProSpieler = gesamtKarten / spieler.size();
-
-        System.out.println("Karten pro Spieler: " + kartenProSpieler);
-        System.out.println("Gesamtkarten: " + gesamtKarten);
+        // ✅ Nur die benötigte Anzahl Karten nehmen (gemäß offiziellen Regeln)
+        int benoetigteKarten = kartenProSpieler * spieler.size();
+        if (kartenNamen.size() > benoetigteKarten) {
+            kartenNamen = kartenNamen.subList(0, benoetigteKarten);
+            System.out.println("Deck auf " + benoetigteKarten + " Karten reduziert");
+        }
 
         // Karten verteilen
         int index = 0;
         for (Spieler s : spieler) {
             List<Karte> handKarten = new ArrayList<>();
-            for (int i = 0; i < kartenProSpieler; i++) {
-                if (index < kartenNamen.size()) {
-                    handKarten.add(new DummyKarte(kartenNamen.get(index), getKartenTyp(kartenNamen.get(index))));
-                    index++;
-                }
+            for (int i = 0; i < kartenProSpieler && index < kartenNamen.size(); i++) {
+                String name = kartenNamen.get(index++);
+                handKarten.add(new DummyKarte(name, getKartenTyp(name)));
             }
             s.setHand(new Hand(handKarten));
             s.setPunkte(0);
-            System.out.println("Spieler " + s.getBenutzername() + " erhaelt " + handKarten.size() + " Karten");
+            System.out.println("Spieler " + s.getBenutzername() + " erhält " + handKarten.size() + " Karten");
         }
 
         this.status = "WAITING";
         this.aktuelleRunde = 1;
         this.aktuellerZug = 1;
         this.kartenFuerEnthuellung = new HashMap<>();
-        this.timerSekunden = 30;
+        this.timerSekunden = MAX_TIMER_SEKUNDEN;
 
         System.out.println("Spiel gestartet! Runde 1, Zug 1");
+    }
+
+    /**
+     * Berechnet die Anzahl Karten pro Spieler gemäß den offiziellen Sushi Go! Regeln.
+     * Gemäß Pflichtenheft /LD100/: Abhängig von der Anzahl der Spieler.
+     *
+     * @param spielerAnzahl Die Anzahl der Spieler (2-5)
+     * @return Die Anzahl Karten pro Spieler
+     */
+    private int berechneKartenProSpieler(int spielerAnzahl) {
+        switch (spielerAnzahl) {
+            case 2: return 10;
+            case 3: return 9;
+            case 4: return 8;
+            case 5: return 7;
+            default:
+                System.err.println("Ungültige Spieleranzahl: " + spielerAnzahl + " (gemäß Pflichtenheft /LB60/ sind 2-5 erlaubt)");
+                return 10; // Fallback
+        }
     }
 
     /**
@@ -119,10 +157,9 @@ public class Spiel {
         aktuellerZug++;
         this.status = "WAITING";
         this.kartenFuerEnthuellung = new HashMap<>();
-        this.timerSekunden = 30;
+        this.timerSekunden = MAX_TIMER_SEKUNDEN;
         System.out.println("Naechster Zug: " + aktuellerZug);
 
-        // Session aktualisieren
         if (session != null) {
             updateSessionStatus(session);
         }
@@ -130,19 +167,24 @@ public class Spiel {
 
     /**
      * Naechste Runde.
+     * Gemäß Pflichtenheft: 3 Runden pro Spiel.
      */
     public void naechsteRunde() {
+        if (aktuelleRunde >= 3) {
+            System.out.println("Spiel bereits in Runde 3 - kann nicht weitergehen");
+            return;
+        }
+
         aktuelleRunde++;
         aktuellerZug = 1;
         this.status = "WAITING";
         this.kartenFuerEnthuellung = new HashMap<>();
-        this.timerSekunden = 30;
+        this.timerSekunden = MAX_TIMER_SEKUNDEN;
         System.out.println("Naechste Runde: " + aktuelleRunde);
 
         // Karten neu verteilen
         verteileKartenNeu();
 
-        // Session aktualisieren
         if (session != null) {
             updateSessionStatus(session);
         }
@@ -150,8 +192,15 @@ public class Spiel {
 
     /**
      * Verteilt die Karten fuer die naechste Runde neu.
+     * Gemäß Pflichtenheft /LD100/: Kartenmenge abhängig von Spieleranzahl.
      */
     private void verteileKartenNeu() {
+        System.out.println("=== verteileKartenNeu für Runde " + aktuelleRunde + " ===");
+
+        // ✅ Gemäß Pflichtenheft /LD100/: Karten pro Spieler abhängig von Spieleranzahl
+        this.kartenProSpieler = berechneKartenProSpieler(spieler.size());
+        System.out.println("Karten pro Spieler: " + kartenProSpieler + " (gemäß Pflichtenheft /LD100/)");
+
         // Sammle alle Karten von allen Spielern
         List<Karte> alleKarten = new ArrayList<>();
         for (Spieler s : spieler) {
@@ -159,24 +208,34 @@ public class Spiel {
             s.setHand(new Hand());
         }
 
+        System.out.println("Alle Karten gesammelt: " + alleKarten.size());
+
         // Mischen
         Collections.shuffle(alleKarten);
+
+        // ✅ Nur die benötigte Anzahl Karten nehmen
+        int benoetigteKarten = kartenProSpieler * spieler.size();
+        if (alleKarten.size() > benoetigteKarten) {
+            // Die überschüssigen Karten werden nicht verwendet (gemäß offiziellen Regeln)
+            alleKarten = alleKarten.subList(0, benoetigteKarten);
+            System.out.println("Deck auf " + benoetigteKarten + " Karten reduziert");
+        }
 
         // Neu verteilen
         int index = 0;
         for (Spieler s : spieler) {
             List<Karte> neueHand = new ArrayList<>();
             for (int i = 0; i < kartenProSpieler && index < alleKarten.size(); i++) {
-                neueHand.add(alleKarten.get(index));
-                index++;
+                neueHand.add(alleKarten.get(index++));
             }
             s.setHand(new Hand(neueHand));
-            System.out.println("Spieler " + s.getBenutzername() + " erhaelt " + neueHand.size() + " Karten fuer Runde " + aktuelleRunde);
+            System.out.println("Spieler " + s.getBenutzername() + " erhält " + neueHand.size() + " Karten für Runde " + aktuelleRunde);
         }
     }
 
     /**
      * Beendet die aktuelle Runde und wertet sie aus.
+     * Gemäß Pflichtenheft: 3 Runden pro Spiel.
      */
     public void beendeRunde() {
         System.out.println("Beende Runde " + aktuelleRunde);
@@ -185,13 +244,12 @@ public class Spiel {
         // Punkte berechnen
         // (In einer vollstaendigen Implementierung wuerde hier die Punkteberechnung erfolgen)
 
-        // Pruefen ob Spiel beendet
+        // Pruefen ob Spiel beendet (gemäß Pflichtenheft: 3 Runden)
         if (aktuelleRunde >= 3) {
             this.status = "GAME_END";
-            System.out.println("Spiel beendet!");
+            System.out.println("Spiel beendet nach 3 Runden (gemäß Pflichtenheft)");
         }
 
-        // Session aktualisieren
         if (session != null) {
             updateSessionStatus(session);
         }
@@ -203,6 +261,7 @@ public class Spiel {
 
     /**
      * Spieler waehlt eine Karte.
+     * Gemäß Pflichtenheft /FA60/: Alle Spieler wählen gleichzeitig.
      *
      * @param spieler Der Spieler
      * @param kartenName Der Name der gewaehlten Karte
@@ -234,10 +293,9 @@ public class Spiel {
         // Pruefen ob alle Spieler gewaehlt haben
         if (alleSpielerHabenGewaehlt()) {
             this.status = "REVEAL";
-            System.out.println("ALLE Spieler haben gewaehlt!");
+            System.out.println("ALLE Spieler haben gewaehlt! (gemäß Pflichtenheft /FA60/ - gleichzeitige Auswahl)");
         }
 
-        // Session aktualisieren
         if (session != null) {
             updateSessionStatus(session);
         }
@@ -305,11 +363,8 @@ public class Spiel {
         session.setAktuelleRunde(this.aktuelleRunde);
         session.setAktuellerZug(this.aktuellerZug);
         session.setMaxZuegeProRunde(this.kartenProSpieler);
-
-        // Timer synchronisieren
         session.setTimerSekunden(this.timerSekunden);
 
-        // Karten fuer Enthuellung synchronisieren
         syncRevealCardsToSession(session);
 
         System.out.println("Session Status aktualisiert: " + this.status +
@@ -327,7 +382,6 @@ public class Spiel {
         }
 
         if ("REVEAL".equals(this.status)) {
-            // Karten aus der aktuellen Wahl in die Session uebertragen
             Map<String, String> karten = getKartenFuerEnthuellung();
             if (!karten.isEmpty()) {
                 session.setGewaehlteKartenFuerEnthuellung(karten);
@@ -338,7 +392,6 @@ public class Spiel {
 
     /**
      * Aktualisiert den Status der Session ohne den Status zu ueberschreiben.
-     * Wichtig: Behaelt WAITING und NEW_ROUND bei.
      *
      * @param session Die SpielSession
      */
@@ -350,7 +403,6 @@ public class Spiel {
         String aktuellerStatus = session.getSpielStatus();
         System.out.println("updateSessionStatusWithoutOverwriting: Aktueller Status = " + aktuellerStatus);
 
-        // Nur aktualisieren wenn der Status nicht WAITING oder NEW_ROUND ist
         if (!"WAITING".equals(aktuellerStatus) && !"NEW_ROUND".equals(aktuellerStatus)) {
             session.setSpielStatus(this.status);
             System.out.println("updateSessionStatusWithoutOverwriting: Status gesetzt auf " + this.status);
@@ -358,18 +410,15 @@ public class Spiel {
             System.out.println("updateSessionStatusWithoutOverwriting: Status " + aktuellerStatus + " beibehalten");
         }
 
-        // Andere Daten immer aktualisieren
         session.setAktuelleRunde(this.aktuelleRunde);
         session.setAktuellerZug(this.aktuellerZug);
         session.setMaxZuegeProRunde(this.kartenProSpieler);
         session.setTimerSekunden(this.timerSekunden);
 
-        // Timer zuruecksetzen wenn Status WAITING oder NEW_ROUND
         if ("WAITING".equals(aktuellerStatus) || "NEW_ROUND".equals(aktuellerStatus)) {
             session.resetTimer();
         }
 
-        // Karten fuer Enthuellung synchronisieren
         syncRevealCardsToSession(session);
 
         System.out.println("updateSessionStatusWithoutOverwriting: Runde=" + this.aktuelleRunde +
@@ -473,6 +522,7 @@ public class Spiel {
 
     /**
      * Gibt die Anzahl der Karten pro Spieler zurueck.
+     * Gemäß Pflichtenheft /LD100/: Abhängig von der Anzahl der Spieler.
      *
      * @return Anzahl der Karten pro Spieler
      */
@@ -522,7 +572,7 @@ public class Spiel {
      * @param timerSekunden Die neuen Timer-Sekunden
      */
     public void setTimerSekunden(int timerSekunden) {
-        this.timerSekunden = timerSekunden;
+        this.timerSekunden = Math.max(0, Math.min(timerSekunden, MAX_TIMER_SEKUNDEN));
     }
 
     // ============================================================

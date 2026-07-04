@@ -7,6 +7,7 @@ import org.sushi.server.service.SpielService;
 import org.sushi.shared.dto.ErrorResponse;
 import org.sushi.shared.dto.SpielStatusDTO;
 import org.sushi.shared.model.SpielSession;
+import org.sushi.shared.model.Spieler;
 import org.sushi.util.Json;
 
 import java.io.IOException;
@@ -25,7 +26,7 @@ import java.util.Map;
  * - spielerName: Der Name des Spielers (optional)
  *
  * @author SEP Gruppe 06
- * @version 4.0
+ * @version 7.0
  */
 public class SpielStatusHandler implements HttpHandler {
 
@@ -96,16 +97,16 @@ public class SpielStatusHandler implements HttpHandler {
             }
 
             // ============================================================
-            // NEU: FORCE LES BOTS A JOUER ICI
+            // 1. FORCE LES BOTS A JOUER
             // ============================================================
             if ("WAITING".equals(session.getSpielStatus())) {
-                System.out.println("=== SpielStatusHandler: Status WAITING - Force les bots ===");
-                System.out.println("Spieler in Session: " + session.getSpieler().size());
+                System.out.println("=== SpielStatusHandler: Status WAITING ===");
+                System.out.println("Spieler in Session: " + session.getSpielerAnzahl());
 
                 // Afficher tous les joueurs
-                for (Map.Entry<String, org.sushi.shared.model.Spieler> entry : session.getSpieler().entrySet()) {
+                for (Map.Entry<String, Spieler> entry : session.getSpieler().entrySet()) {
                     String id = entry.getKey();
-                    org.sushi.shared.model.Spieler s = entry.getValue();
+                    Spieler s = entry.getValue();
                     boolean istBot = s.getBenutzername() != null && s.getBenutzername().startsWith("Bot_");
                     System.out.println("  - " + s.getBenutzername() + " (Bot? " + istBot + ", ID: " + id + ")");
                 }
@@ -114,20 +115,56 @@ public class SpielStatusHandler implements HttpHandler {
                 int botZuege = spielService.fuehreBotZuegeAus(raumName);
                 System.out.println("Bots ont joué: " + botZuege + " tours");
 
-                // Verifier si tous les joueurs ont choisi apres les bots
+                // Verifier si tous les joueurs ont choisi
                 int zug = session.getAktuellerZug();
-                if (session.alleSpielerHabenGewaehlt(zug)) {
-                    System.out.println("ALLE SPIELER HABEN GEWAEHLT - Wechsel zu REVEAL");
+                boolean alleGewaehlt = session.alleSpielerHabenGewaehlt(zug);
+                System.out.println("Alle Spieler haben gewaehlt? " + alleGewaehlt);
+                System.out.println("Anzahl gewaehlt: " + session.getAnzahlGewaehlt(zug) + "/" + session.getSpielerAnzahl());
+
+                // ============================================================
+                // 2. Verifier si des cartes sont en attente d'affichage
+                //    UND le timer est à 0 (REVEAL en cours)
+                // ============================================================
+                Map<String, String> kartenFuerEnthuellung = session.getGewaehlteKartenFuerEnthuellung();
+                int timerSekunden = session.getTimerSekunden();
+
+                if (kartenFuerEnthuellung != null && !kartenFuerEnthuellung.isEmpty() && timerSekunden == 0) {
+                    System.out.println(">>> Karten en attente d'affichage und Timer=0: " + kartenFuerEnthuellung);
+                    System.out.println(">>> Force le passage en REVEAL <<<");
                     session.setSpielStatus("REVEAL");
+                    // Timer bleibt auf 0
+                }
+                // ============================================================
+                // 3. Si tous ont choisi et que le timer est > 0, passer en REVEAL
+                // ============================================================
+                else if (alleGewaehlt && timerSekunden > 0) {
+                    System.out.println(">>> TOUS LES JOUEURS ONT CHOISI - FORCE REVEAL <<<");
+
+                    // Récupérer les cartes
                     Map<String, String> karten = session.getAktuelleKartenMitNamen();
+                    System.out.println("Karten: " + karten);
+
+                    // Passer en REVEAL
+                    session.setSpielStatus("REVEAL");
                     session.setGewaehlteKartenFuerEnthuellung(karten);
                     session.setTimerSekunden(0);
-
-                    // Spiel fortsetzen
-                    spielService.continueSpiel(raumName);
-                } else {
-                    System.out.println("Nicht alle Spieler haben gewaehlt. Status bleibt WAITING.");
                 }
+            }
+
+            // ============================================================
+            // 4. Si le statut est REVEAL, s'assurer que les cartes sont envoyees
+            // ============================================================
+            if ("REVEAL".equals(session.getSpielStatus())) {
+                Map<String, String> karten = session.getGewaehlteKartenFuerEnthuellung();
+                if (karten == null || karten.isEmpty()) {
+                    // Fallback: Recuperer les cartes depuis la session
+                    karten = session.getAktuelleKartenMitNamen();
+                    if (karten != null && !karten.isEmpty()) {
+                        session.setGewaehlteKartenFuerEnthuellung(karten);
+                        System.out.println("REVEAL: Karten recuperees en fallback: " + karten);
+                    }
+                }
+                System.out.println("REVEAL: Envoi des cartes: " + karten);
             }
 
             // Wenn ein Spielername uebergeben wurde, spieler-spezifischen Status abrufen
@@ -147,7 +184,7 @@ public class SpielStatusHandler implements HttpHandler {
 
             // Wenn der Status REVEAL ist, aber keine Karten gespeichert sind,
             // die Karten von der Session holen
-            if (karten.isEmpty() && "REVEAL".equals(status)) {
+            if ((karten == null || karten.isEmpty()) && "REVEAL".equals(status)) {
                 karten = spielService.getGewaehlteKarten(raumName);
                 if (karten != null && !karten.isEmpty()) {
                     session.setGewaehlteKartenFuerEnthuellung(karten);
@@ -170,13 +207,13 @@ public class SpielStatusHandler implements HttpHandler {
                 karten = Map.of();
             }
 
-            // SpielStatusDTO erstellen
+            // SpielStatusDTO erstellen - WICHTIG: karten wird immer mitgesendet
             SpielStatusDTO statusDTO = new SpielStatusDTO(
                     status,
                     runde,
                     zug,
                     0,
-                    karten,
+                    karten,  // ← Hier werden die Karten an den Client gesendet
                     null,
                     null,
                     timerSekunden
@@ -184,6 +221,7 @@ public class SpielStatusHandler implements HttpHandler {
 
             // Status als JSON zuruecksenden
             System.out.println("SpielStatusHandler: Sende Status " + status + " mit " + karten.size() + " Karten");
+            System.out.println("SpielStatusHandler: Karten: " + karten);
             sendResponse(exchange, Json.toJson(statusDTO), 200);
 
         } catch (Exception e) {

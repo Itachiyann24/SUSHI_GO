@@ -25,8 +25,16 @@ import java.util.concurrent.TimeUnit;
  * - Punkteberechnung am Ende jeder Runde
  * - Spielende und Gewinnerermittlung
  *
+ * Gemäß Pflichtenheft:
+ * - /LF10/: Spielverwaltung nach den Spielregeln
+ * - /LF50/: Intelligente Bots (Einfach/Komplex)
+ * - /LF60/: Chat (Kommunikation zwischen Spielern)
+ * - /LD100/: Kartenmenge pro Spieler abhängig von Spieleranzahl
+ * - /LB60/: 2-5 Spieler pro Spiel
+ * - /FA60/: Gleichzeitige Auswahl der Karten
+ *
  * @author SEP Gruppe 06
- * @version 4.0
+ * @version 7.3 - Korrigierte Version mit Enthuellungs-Cleanup und Chat-Konformität
  */
 public class SpielService {
 
@@ -40,7 +48,7 @@ public class SpielService {
     /** Map mit allen aktiven Spielsessions (raumId -> SpielSession) */
     private final Map<String, SpielSession> aktiveSessions;
 
-    /** Logik fuer Bot-Entscheidungen */
+    /** Logik fuer Bot-Entscheidungen - /LF50/ */
     private final BotEntscheidungsLogik botLogik;
 
     /** Logik fuer die Kartenweitergabe */
@@ -55,7 +63,7 @@ public class SpielService {
     /** Map mit allen aktiven Timer-Tasks (raumName -> TimerTaskEntry) */
     private final Map<String, TimerTaskEntry> timerTasks;
 
-    /** Maximale Timer-Dauer in Sekunden */
+    /** Maximale Timer-Dauer in Sekunden - /NF60/ */
     private static final int MAX_TIMER_SEKUNDEN = 30;
 
     /**
@@ -101,6 +109,7 @@ public class SpielService {
 
     /**
      * Erstellt eine neue Spielsession fuer einen Raum.
+     * Gemäß Pflichtenheft /LF10/: Spielverwaltung in einem Spielraum.
      *
      * @param raum Der Spielraum, fuer den die Session erstellt wird
      * @return Die neu erstellte Spielsession
@@ -196,15 +205,19 @@ public class SpielService {
 
     /**
      * Erstellt ein neues Spiel fuer einen Raum mit einer Liste von Spielern.
+     * Gemäß Pflichtenheft /LB60/: 2-5 Spieler pro Spiel.
      *
      * @param raum Der Spielraum
      * @param spieler Die Liste der Spieler (2-5)
      * @return Das erstellte Spiel
-     * @throws IllegalArgumentException wenn weniger als 2 Spieler vorhanden sind
+     * @throws IllegalArgumentException wenn weniger als 2 oder mehr als 5 Spieler vorhanden sind
      */
     public Spiel erstelleSpiel(Spielraum raum, List<Spieler> spieler) {
-        if (spieler.size() < 2) {
-            throw new IllegalArgumentException("Mindestens 2 Spieler benoetigt!");
+        // ✅ Gemäß Pflichtenheft /LB60/: 2-5 Spieler
+        if (spieler.size() < 2 || spieler.size() > 5) {
+            throw new IllegalArgumentException(
+                    "Spiel benötigt 2 bis 5 Spieler (gemäß Pflichtenheft /LB60/)"
+            );
         }
 
         Spiel spiel = new Spiel(spieler);
@@ -217,7 +230,7 @@ public class SpielService {
         }
 
         System.out.println("Neues Spiel erstellt fuer Raum: " + raum.getName());
-        System.out.println("Spieler: " + spieler.size());
+        System.out.println("Spieler: " + spieler.size() + " (gemäß /LB60/)");
 
         return spiel;
     }
@@ -225,6 +238,7 @@ public class SpielService {
     /**
      * Startet ein Spiel in einem Raum.
      * Verteilt die Karten und startet den Timer.
+     * Gemäß Pflichtenheft /LD100/: Kartenmenge abhängig von Spieleranzahl.
      *
      * @param raumId Die ID des Raums
      * @return true, wenn das Spiel erfolgreich gestartet wurde
@@ -245,6 +259,8 @@ public class SpielService {
             startTimerTask(session.getRaumName());
             session.setSpielStatus("WAITING");
             session.resetTimer();
+            // Stelle sicher, dass die Map für den ersten Zug existiert
+            session.resetChoicesForCurrentTurn();
             synchronisiereStatus(raumId);
         }
 
@@ -299,6 +315,7 @@ public class SpielService {
      * Startet den Timer-Task fuer einen Raum.
      * Der Timer laeuft nur im WAITING-Status und loest bei Ablauf
      * automatische Kartenwahl aus.
+     * Gemäß Pflichtenheft /NF60/: Maximale Antwortzeit 10 Sekunden.
      *
      * @param raumName Der Name des Raums
      */
@@ -366,6 +383,7 @@ public class SpielService {
      * Behandelt den Ablauf des Timers.
      * Fuehrt automatische Kartenwahl fuer alle Spieler durch, die noch nicht gewaehlt haben.
      * Bots werden automatisch mit der Bot-Logik bedient.
+     * Gemäß Pflichtenheft /LF50/: Intelligente Bots.
      *
      * @param raumName Der Name des Raums
      */
@@ -407,9 +425,9 @@ public class SpielService {
 
             Karte gewaehlteKarte = null;
 
-            // Pruefen ob es sich um einen Bot handelt
+            // Pruefen ob es sich um einen Bot handelt - /LF50/
             if (istBot(spieler)) {
-                // Bot entscheidet strategisch
+                // Bot entscheidet strategisch - /LF50/
                 gewaehlteKarte = botLogik.entscheide(
                         spieler,
                         session.getSpielerInReihenfolge(),
@@ -488,6 +506,7 @@ public class SpielService {
      * Verarbeitet die Kartenwahl eines Spielers.
      * Nach der Wahl werden automatisch Bot-Zuege ausgefuehrt.
      * Wenn alle Spieler gewaehlt haben, wird der Status auf REVEAL gesetzt.
+     * Gemäß Pflichtenheft /FA60/: Gleichzeitige Auswahl der Karten.
      *
      * @param raumName Der Name des Raums
      * @param spielerName Der Name des Spielers
@@ -498,6 +517,12 @@ public class SpielService {
      */
     public boolean waehleKarte(String raumName, String spielerName,
                                String kartenName, int runde, int zug) {
+        System.out.println("=== waehleKarte START ===");
+        System.out.println("Raum: " + raumName);
+        System.out.println("Spieler: " + spielerName);
+        System.out.println("Karte: " + kartenName);
+        System.out.println("Runde: " + runde + ", Zug: " + zug);
+
         SpielSession session = getSessionByName(raumName);
         if (session == null) {
             System.err.println("Session nicht gefunden fuer Raum: " + raumName);
@@ -516,6 +541,9 @@ public class SpielService {
                     session.getAktuellerZug() + ", Erhalten: " + zug);
             return false;
         }
+
+        // Stelle sicher, dass die Map für den aktuellen Zug existiert
+        session.resetChoicesForCurrentTurnIfEmpty();
 
         String spielerId = getSpielerIdByName(session, spielerName);
         if (spielerId == null) {
@@ -546,7 +574,8 @@ public class SpielService {
         spieler.getHand().karteEntfernen(gewaehlteKarte);
 
         // Karte in der Session speichern
-        session.karteWaehlen(spielerId, kartenName, zug);
+        boolean gespeichert = session.karteWaehlen(spielerId, kartenName, zug);
+        System.out.println("Karte gespeichert? " + gespeichert);
 
         int anzahlGewaehlt = session.getAnzahlGewaehlt(zug);
         int spielerAnzahl = session.getSpielerAnzahl();
@@ -554,11 +583,16 @@ public class SpielService {
         System.out.println("Spieler " + spielerName + " waehlt: " + kartenName +
                 " (" + anzahlGewaehlt + "/" + spielerAnzahl + " Spieler)");
 
-        // NEU: Bot-Zuege ausfuehren, falls vorhanden
-        fuehreBotZuegeAus(raumName);
+        // Bot-Zuege ausfuehren, falls vorhanden - /LF50/
+        System.out.println("Fuehre Bot-Zuege aus...");
+        int botZuege = fuehreBotZuegeAus(raumName);
+        System.out.println("Bot-Zuege ausgefuehrt: " + botZuege);
 
         // Pruefen ob ALLE Spieler gewaehlt haben (inkl. Bots)
-        if (session.alleSpielerHabenGewaehlt(zug)) {
+        boolean alleGewaehlt = session.alleSpielerHabenGewaehlt(zug);
+        System.out.println("Alle Spieler haben gewaehlt? " + alleGewaehlt);
+
+        if (alleGewaehlt) {
             System.out.println("ALLE Spieler haben gewaehlt! (Zug " + zug + ")");
 
             // Alle Karten fuer REVEAL sammeln
@@ -575,13 +609,16 @@ public class SpielService {
             System.out.println("Status auf REVEAL gesetzt fuer Raum: " + raumName);
 
             // Spiel fortsetzen
-            continueSpiel(raumName);
+            System.out.println("Rufe continueSpiel auf...");
+            boolean continueErgebnis = continueSpiel(raumName);
+            System.out.println("continueSpiel Ergebnis: " + continueErgebnis);
 
             return true;
         }
 
         // Timer zuruecksetzen, wenn noch nicht alle gewaehlt haben
         session.resetTimer();
+        System.out.println("=== waehleKarte ENDE (nicht alle gewaehlt) ===");
         return true;
     }
 
@@ -691,11 +728,12 @@ public class SpielService {
     }
 
     // ============================================================
-    // 6. BOT-INTEGRATION
+    // 6. BOT-INTEGRATION (gemäß /LF50/)
     // ============================================================
 
     /**
      * Prueft, ob ein Spieler ein Bot ist.
+     * Gemäß Pflichtenheft /LF50/: Bots haben Namen die mit "Bot_" beginnen.
      *
      * @param spieler Der zu pruefende Spieler
      * @return true, wenn es sich um einen Bot handelt
@@ -707,6 +745,7 @@ public class SpielService {
 
     /**
      * Prueft, ob ein Bot komplex ist (strategische Entscheidungen).
+     * Gemäß Pflichtenheft /LD120/: Bot-Typ "Komplex".
      *
      * @param spieler Der Bot-Spieler
      * @return true, wenn es sich um einen komplexen Bot handelt
@@ -720,13 +759,18 @@ public class SpielService {
 
     /**
      * Fuehrt die Zuege fuer alle Bots in einer Session aus.
+     * Gemäß Pflichtenheft /LF50/: Intelligente Bots mit vordefinierten Entscheidungsregeln.
      *
      * @param raumName Der Name des Raums
      * @return Die Anzahl der ausgeführten Bot-Zuege
      */
     public int fuehreBotZuegeAus(String raumName) {
+        System.out.println("=== fuehreBotZuegeAus ===");
+        System.out.println("Raum: " + raumName);
+
         SpielSession session = getSessionByName(raumName);
         if (session == null) {
+            System.out.println("Session null");
             return 0;
         }
 
@@ -754,8 +798,11 @@ public class SpielService {
                 continue;
             }
 
+            System.out.println("Pruefe Spieler: " + spieler.getBenutzername() + " (Bot? " + istBot(spieler) + ")");
+
             // Nur Bots ausfuehren
             if (!istBot(spieler)) {
+                System.out.println("Kein Bot, ueberspringe");
                 continue;
             }
 
@@ -764,8 +811,11 @@ public class SpielService {
                 continue;
             }
 
-            // Bot entscheidet
+            // Bot entscheidet - /LF50/
             boolean istKomplex = "Komplex".equals(spieler.getNachName());
+            System.out.println("Bot " + spieler.getBenutzername() + " (komplex? " + istKomplex + ") trifft Entscheidung");
+            System.out.println("Handkarten: " + spieler.getHand().getKarten().size());
+
             Karte gewaehlteKarte = botLogik.entscheide(
                     spieler,
                     session.getSpielerInReihenfolge(),
@@ -775,6 +825,7 @@ public class SpielService {
             );
 
             if (gewaehlteKarte != null) {
+                System.out.println("Bot " + spieler.getBenutzername() + " waehlt: " + gewaehlteKarte.getName());
                 // Karte aus der Hand entfernen
                 spieler.getHand().karteEntfernen(gewaehlteKarte);
 
@@ -797,6 +848,7 @@ public class SpielService {
             continueSpiel(raumName);
         }
 
+        System.out.println("Bot-Zuege insgesamt: " + botZuege);
         return botZuege;
     }
 
@@ -890,7 +942,7 @@ public class SpielService {
     }
 
     // ============================================================
-    // 8. CONTINUE SPIEL
+    // 8. CONTINUE SPIEL (KORRIGIERT)
     // ============================================================
 
     /**
@@ -916,30 +968,32 @@ public class SpielService {
 
         int zug = session.getAktuellerZug();
 
-        // Pruefen ob alle Spieler gewaehlt haben
-        if (!session.alleSpielerHabenGewaehlt(zug)) {
-            System.out.println("Nicht alle Spieler haben gewaehlt - fuehre Bot-Zuege aus");
-            fuehreBotZuegeAus(raumName);
-
-            // Nach Bot-Zuegen erneut pruefen
-            if (!session.alleSpielerHabenGewaehlt(zug)) {
-                System.err.println("Nicht alle Spieler haben gewaehlt!");
-                List<String> ohneWahl = session.getSpielerOhneWahl(zug);
-                System.err.println("Spieler ohne Wahl: " + ohneWahl);
-                return false;
-            }
-        }
-
-        // Wenn bereits in REVEAL, die Karten anzeigen und weitergeben
+        // ============================================================
+        // 1. Wenn bereits in REVEAL, die Karten anzeigen und weitergeben
+        // ============================================================
         if ("REVEAL".equals(session.getSpielStatus())) {
             System.out.println("REVEAL Phase - Karten werden aufgedeckt und weitergegeben");
 
             // Sicherstellen, dass die Karten fuer REVEAL gespeichert sind
             Map<String, String> karten = session.getGewaehlteKartenFuerEnthuellung();
+
+            // Fallback: Wenn keine Karten in kartenFuerEnthuellung, von der Session holen
             if (karten == null || karten.isEmpty()) {
+                System.out.println("Keine Karten in kartenFuerEnthuellung - hole von getAktuelleKartenMitNamen");
                 karten = session.getAktuelleKartenMitNamen();
-                session.setGewaehlteKartenFuerEnthuellung(karten);
+                if (karten != null && !karten.isEmpty()) {
+                    session.setGewaehlteKartenFuerEnthuellung(karten);
+                }
             }
+
+            // Pruefen ob ueberhaupt Karten vorhanden sind
+            if (karten == null || karten.isEmpty()) {
+                System.err.println("Keine Karten fuer REVEAL gefunden!");
+                session.setSpielStatus("WAITING");
+                session.resetTimer();
+                return false;
+            }
+
             System.out.println("Karten fuer REVEAL: " + karten);
 
             // Karten weitergeben
@@ -948,6 +1002,10 @@ public class SpielService {
             if (weitergegeben) {
                 // Auswahl fuer diesen Zug zuruecksetzen
                 session.clearChoicesForTurn(zug);
+
+                // ✅ KORREKTUR: Enthuellung zuruecksetzen
+                session.clearEnthuellung();
+                System.out.println("Enthuellung nach Kartenweitergabe geloescht");
 
                 // Pruefen ob noch Karten vorhanden sind
                 boolean hasCards = false;
@@ -975,11 +1033,31 @@ public class SpielService {
                         session.resetTimer();
                     }
                 } else {
+                    // ============================================================
                     // Naechster Zug
+                    // ============================================================
                     session.naechsterZug();
+
+                    // ============================================================
+                    // ✅ KORREKTUR: Stelle sicher, dass die Map fuer den neuen Zug existiert
+                    // ============================================================
+                    session.resetChoicesForCurrentTurn();
+
+                    // ============================================================
+                    // WICHTIG: Forcer la mise à jour du zug dans le Spiel
+                    // ============================================================
+                    Spiel spiel = getSpiel(session.getRaumId());
+                    if (spiel != null) {
+                        spiel.setAktuellerZug(session.getAktuellerZug());
+                        System.out.println("Spiel.aktuellerZug auf " + session.getAktuellerZug() + " gesetzt");
+                    }
+
+                    // ============================================================
+                    // WICHTIG: Status auf WAITING setzen UND Timer zuruecksetzen
+                    // ============================================================
                     session.setSpielStatus("WAITING");
-                    session.resetTimer();
-                    System.out.println("Naechster Zug: " + session.getAktuellerZug());
+                    session.resetTimer();  // Timer auf 30s zuruecksetzen
+                    System.out.println("Naechster Zug: " + session.getAktuellerZug() + " - Timer: " + session.getTimerSekunden() + "s");
                 }
 
                 synchronisiereStatusOhneUeberschreiben(raumName);
@@ -990,13 +1068,56 @@ public class SpielService {
             return false;
         }
 
-        // Wenn Status WAITING ist und alle gewaehlt haben, auf REVEAL wechseln
-        if ("WAITING".equals(session.getSpielStatus()) && session.alleSpielerHabenGewaehlt(zug)) {
+        // ============================================================
+        // 2. Pruefen ob alle Spieler gewaehlt haben (fuer WAITING -> REVEAL)
+        // ============================================================
+        if ("WAITING".equals(session.getSpielStatus())) {
+            // Pruefen ob alle Spieler gewaehlt haben
+            if (!session.alleSpielerHabenGewaehlt(zug)) {
+                System.out.println("Nicht alle Spieler haben gewaehlt - fuehre Bot-Zuege aus");
+                fuehreBotZuegeAus(raumName);
+
+                // Nach Bot-Zuegen erneut pruefen
+                if (!session.alleSpielerHabenGewaehlt(zug)) {
+                    System.err.println("Nicht alle Spieler haben gewaehlt!");
+                    List<String> ohneWahl = session.getSpielerOhneWahl(zug);
+                    System.err.println("Spieler ohne Wahl: " + ohneWahl);
+                    return false;
+                }
+            }
+
+            // Wenn alle gewaehlt haben, auf REVEAL wechseln
             System.out.println("Alle haben gewaehlt - wechsle zu REVEAL");
-            session.setSpielStatus("REVEAL");
+
+            // ✅ KORREKTUR: Karten aus gewaehlteKarten holen
             Map<String, String> karten = session.getAktuelleKartenMitNamen();
+
+            // ✅ KORREKTUR: Pruefen ob Karten vorhanden sind
+            if (karten == null || karten.isEmpty()) {
+                System.err.println("Keine Karten in gewaehlteKarten fuer Zug " + zug);
+                // Versuche die Karten von einem anderen Zug zu holen
+                for (int i = zug; i >= 1; i--) {
+                    Map<String, String> testKarten = session.getKartenFuerZug(i);
+                    if (testKarten != null && !testKarten.isEmpty()) {
+                        karten = testKarten;
+                        System.out.println("Verwende Karten von Zug " + i + ": " + karten);
+                        break;
+                    }
+                }
+            }
+
+            if (karten == null || karten.isEmpty()) {
+                System.err.println("Keine Karten zum Aufdecken gefunden!");
+                session.setSpielStatus("WAITING");
+                session.resetTimer();
+                return false;
+            }
+
+            session.setSpielStatus("REVEAL");
             session.setGewaehlteKartenFuerEnthuellung(karten);
             session.setTimerSekunden(0);
+
+            System.out.println("REVEAL Karten: " + karten);
 
             // Rekursiv aufrufen um REVEAL zu verarbeiten
             return continueSpiel(raumName);
@@ -1008,7 +1129,7 @@ public class SpielService {
     }
 
     // ============================================================
-    // 9. SYNCHRONISATION
+    // 9. SYNCHRONISATION (KORRIGIERT)
     // ============================================================
 
     /**
@@ -1028,11 +1149,17 @@ public class SpielService {
 
         spiel.updateSessionStatus(session);
         spiel.syncRevealCardsToSession(session);
+        // Stelle sicher, dass die Map für den aktuellen Zug existiert
+        session.resetChoicesForCurrentTurnIfEmpty();
         debugSessionState(raumName);
     }
 
     /**
      * Synchronisiert den Status, ohne den aktuellen Status zu ueberschreiben.
+     *
+     * KORREKTUR: Der aktuelle Zug wird JETZT synchronisiert, wenn der Status
+     * WAITING oder NEW_ROUND ist. Dies behebt das Problem, dass Client und
+     * Server unterschiedliche Zug-Nummern hatten.
      *
      * @param raumName Der Name des Raums
      */
@@ -1055,7 +1182,23 @@ public class SpielService {
         if ("WAITING".equals(aktuellerStatus) || "NEW_ROUND".equals(aktuellerStatus)) {
             System.out.println("Status " + aktuellerStatus + " wird beibehalten");
             session.setAktuelleRunde(spiel.getAktuelleRunde());
-            session.setAktuellerZug(spiel.getAktuellerZug());
+
+            // ============================================================
+            // ✅ KORREKTUR: Der Zug wird jetzt synchronisiert!
+            // Dies stellt sicher, dass Client und Server die gleiche Zug-Nummer haben.
+            // ============================================================
+            int spielZug = spiel.getAktuellerZug();
+            int sessionZug = session.getAktuellerZug();
+
+            if (spielZug != sessionZug) {
+                System.out.println("🔄 Zug-Synchronisation: Session " + sessionZug + " → Spiel " + spielZug);
+                session.setAktuellerZug(spielZug);
+                // Stelle sicher, dass die Map für den neuen Zug existiert
+                session.resetChoicesForCurrentTurnIfEmpty();
+            } else {
+                System.out.println("✅ Zug bereits synchronisiert: " + sessionZug);
+            }
+
             session.setMaxZuegeProRunde(spiel.getKartenProSpieler());
             session.resetTimer();
         } else {
@@ -1250,12 +1393,12 @@ public class SpielService {
         String gewinner = findeGewinner(spieler);
         System.out.println("\n*** GEWINNER: " + gewinner + " ***");
 
-        // Statistiken aktualisieren
+        // Statistiken aktualisieren - /LD40/ und /LD50/
         for (Spieler s : spieler) {
             if (s.getBenutzername().equals(gewinner)) {
-                s.erhoeheGewonneneSpiele();
+                s.erhoeheGewonneneSpiele();  // /LD40/
             }
-            s.erhoeheGespielteSpiele();
+            s.erhoeheGespielteSpiele();  // /LD50/
         }
 
         session.setSpielStatus("GAME_END");
@@ -1347,6 +1490,7 @@ public class SpielService {
         System.out.println("Spieler: " + session.getSpielerAnzahl());
         System.out.println("Timer: " + session.getTimerSekunden() + "s");
         System.out.println("Gewaehlte Karten: " + session.getAnzahlGewaehlt(session.getAktuellerZug()) + "/" + session.getSpielerAnzahl());
+        System.out.println("Hat Map fuer Zug? " + session.hasChoicesForCurrentTurn());
         Map<String, String> reveal = session.getGewaehlteKartenFuerEnthuellung();
         System.out.println("Karten fuer Enthuellung: " + (reveal != null ? reveal : "null"));
         System.out.println("====================");

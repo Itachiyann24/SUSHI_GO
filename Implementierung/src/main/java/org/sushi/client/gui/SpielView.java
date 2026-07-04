@@ -30,11 +30,15 @@ import org.sushi.shared.model.Karte;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.time.format.FormatStyle;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * View-Klasse für das Spiel.
+ * Chat zeigt NUR Nachrichten zwischen Spielern an (gemäß Pflichtenheft /LF60/).
+ * Systemnachrichten werden nicht im Chat angezeigt.
+ */
 public class SpielView {
 
     // ============================================================
@@ -69,6 +73,8 @@ public class SpielView {
     private static final Map<String, Image> imageCache = new HashMap<>();
     private static final Map<String, Image> iconCache = new HashMap<>();
     private static final Map<String, String> cardTooltips = new HashMap<>();
+
+    private static final DateTimeFormatter CHAT_TIME_FORMATTER = DateTimeFormatter.ofPattern("HH:mm:ss");
 
     static {
         cardTooltips.put("maki", "Maki: 6 Punkte für die meisten Rollen, 3 für die zweitmeisten");
@@ -391,12 +397,12 @@ public class SpielView {
                 String typ = getKartenTypFromName(kartenName);
                 addCardToAuslage(spielerName, kartenName, typ);
             }
-            addChatMessage("System", "🃏 Alle Karten wurden aufgedeckt!", "Jetzt");
+            // ❌ KEINE Chat-Nachricht für aufgedeckte Karten
         });
     }
 
     // ============================================================
-    // CHAT
+    // CHAT - NUR FÜR SPIELER-KOMMUNIKATION
     // ============================================================
 
     private VBox createChatPanel() {
@@ -438,6 +444,51 @@ public class SpielView {
 
         chatPanel.getChildren().addAll(chatTitle, chatScrollPane, inputBox);
         return chatPanel;
+    }
+
+    // ============================================================
+    // CHAT-NACHRICHT HINZUFÜGEN
+    // ============================================================
+
+    /**
+     * Fügt eine Chat-Nachricht zur Anzeige hinzu.
+     * Wird NUR für Spieler-Nachrichten verwendet (gemäß Pflichtenheft /LF60/).
+     *
+     * @param sender Der Absender der Nachricht
+     * @param text Der Nachrichtentext
+     * @param timestamp Der Zeitstempel (kann "Jetzt" oder ein Datumsformat sein)
+     */
+    public void addChatMessage(String sender, String text, String timestamp) {
+        String displayTime;
+
+        if ("Jetzt".equals(timestamp) || timestamp == null || timestamp.isEmpty()) {
+            displayTime = "Jetzt";
+        } else {
+            try {
+                LocalDateTime dateTime = LocalDateTime.parse(timestamp);
+                displayTime = dateTime.format(CHAT_TIME_FORMATTER);
+            } catch (Exception e) {
+                displayTime = timestamp;
+            }
+        }
+
+        String messageText = "[" + displayTime + "] " + sender + ": " + text;
+        Label msg = new Label(messageText);
+        msg.setStyle("-fx-text-fill: #4A4A4A; -fx-wrap-text: true; -fx-padding: 1; -fx-font-size: 11px;");
+
+        if ("System".equals(sender)) {
+            msg.setStyle("-fx-text-fill: #9B9B9B; -fx-font-style: italic; -fx-font-size: 11px;");
+        }
+
+        if (Platform.isFxApplicationThread()) {
+            chatMessagesBox.getChildren().add(msg);
+            chatScrollPane.setVvalue(1.0);
+        } else {
+            Platform.runLater(() -> {
+                chatMessagesBox.getChildren().add(msg);
+                chatScrollPane.setVvalue(1.0);
+            });
+        }
     }
 
     // ============================================================
@@ -790,7 +841,7 @@ public class SpielView {
     }
 
     // ============================================================
-    // ÖFFENTLICHE METHODEN - AVEC CORRECTION
+    // ÖFFENTLICHE METHODEN
     // ============================================================
 
     public void addCardToHand(String name, String typ, int wert, Runnable onAction) {
@@ -831,10 +882,6 @@ public class SpielView {
         }
     }
 
-    /**
-     * Supprime une carte de la main.
-     * IMPORTANT : La carte est supprimée et le compteur est mis à jour.
-     */
     public void removeCardFromHand(int index) {
         System.out.println("🗑️ removeCardFromHand: index=" + index + ", taille avant=" + handKartenBox.getChildren().size());
         if (index >= 0 && index < handKartenBox.getChildren().size()) {
@@ -895,16 +942,6 @@ public class SpielView {
         });
     }
 
-    public void addChatMessage(String sender, String text, String timestamp) {
-        Label msg = new Label("[" +  LocalDateTime.parse(timestamp).format(DateTimeFormatter.ofPattern("HH:mm:ss")) + "] " + sender + ": " + text);
-        msg.setStyle("-fx-text-fill: #4A4A4A; -fx-wrap-text: true; -fx-padding: 1; -fx-font-size: 11px;");
-        if (sender.equals("System")) {
-            msg.setStyle("-fx-text-fill: #9B9B9B; -fx-font-style: italic; -fx-font-size: 11px;");
-        }
-        chatMessagesBox.getChildren().add(msg);
-        chatScrollPane.setVvalue(1.0);
-    }
-
     public void show() {
         stage.show();
     }
@@ -930,16 +967,11 @@ public class SpielView {
     // KARTENWEITERGABE
     // ============================================================
 
-    /**
-     * Met à jour la main avec de nouvelles cartes.
-     * Vérifie si le nombre de cartes a changé pour éviter les réaffichages.
-     */
     public void updateHand(List<Karte> karten) {
         Platform.runLater(() -> {
             int currentCount = handKartenBox.getChildren().size();
             int newCount = karten != null ? karten.size() : 0;
 
-            // Si le nombre de cartes est le même, ne pas réafficher
             if (currentCount == newCount && currentCount > 0) {
                 System.out.println("🔄 updateHand: même nombre de cartes (" + currentCount + "), pas de mise à jour");
                 return;
@@ -972,7 +1004,7 @@ public class SpielView {
         Platform.runLater(() -> {
             SoundManager.getInstance().play(SoundManager.SoundType.CARD_PASS);
             disableCards(true);
-            addChatMessage("System", " Karten werden weitergegeben...", "Jetzt");
+            // ❌ KEINE Chat-Nachricht für Kartenweitergabe
             handKartenBox.setStyle("-fx-background-color: rgba(255,228,181,0.4); -fx-background-radius: 10; -fx-padding: 6; -fx-wrap: true;");
         });
     }
@@ -987,7 +1019,8 @@ public class SpielView {
     public void onGameEnd(String gewinner) {
         Platform.runLater(() -> {
             SoundManager.getInstance().play(SoundManager.SoundType.GAME_END);
-            addChatMessage("System", "🎉 Spiel beendet! Gewinner: " + gewinner + " 🎉", "");
+            // ✅ Nur Gewinner im Chat
+            addChatMessage("System", "🏆 " + gewinner + " hat gewonnen!", "Jetzt");
             disableCards(true);
             showInfo("Spiel beendet! Gewinner: " + gewinner);
             MusicPlayer.getInstance().play(MusicPlayer.MusicType.WIN);

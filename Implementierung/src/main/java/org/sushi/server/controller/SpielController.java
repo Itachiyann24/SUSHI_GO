@@ -123,7 +123,7 @@ public class SpielController {
             }
 
             // ============================================================
-            // NEU: Force les bots à jouer à chaque appel de status
+            // Force les bots à jouer à chaque appel de status
             // ============================================================
             if ("WAITING".equals(session.getSpielStatus())) {
                 System.out.println("Status WAITING - Force les bots à jouer");
@@ -131,17 +131,29 @@ public class SpielController {
                 System.out.println("Bots ont joué: " + botZuege + " tours");
             }
 
-            // NEU: Verifier si tous les joueurs ont choisi
+            // ============================================================
+            // Verifier si tous les joueurs ont choisi
+            // ============================================================
             int zug = session.getAktuellerZug();
+            System.out.println("=== VERIFICATION ALLE GEWAEHLT ===");
+            System.out.println("Zug: " + zug);
+            System.out.println("Status avant: " + session.getSpielStatus());
+            System.out.println("Alle gewaehlt? " + session.alleSpielerHabenGewaehlt(zug));
+            System.out.println("Anzahl gewaehlt: " + session.getAnzahlGewaehlt(zug));
+            System.out.println("Spieleranzahl: " + session.getSpielerAnzahl());
+
             if ("WAITING".equals(session.getSpielStatus()) && session.alleSpielerHabenGewaehlt(zug)) {
-                System.out.println("ALLE SPIELER HABEN GEWAEHLT - Wechsel zu REVEAL");
+                System.out.println(">>> ALLE SPIELER HABEN GEWAEHLT - Wechsel zu REVEAL <<<");
                 session.setSpielStatus("REVEAL");
                 Map<String, String> karten = session.getAktuelleKartenMitNamen();
+                System.out.println("Karten: " + karten);
                 session.setGewaehlteKartenFuerEnthuellung(karten);
                 session.setTimerSekunden(0);
 
-                // NEU: Appeler continueSpiel pour faire avancer le jeu
-                spielService.continueSpiel(raumName);
+                // Appeler continueSpiel pour faire avancer le jeu
+                System.out.println("Rufe continueSpiel auf...");
+                boolean result = spielService.continueSpiel(raumName);
+                System.out.println("continueSpiel retourne: " + result);
             }
 
             // Status synchronisieren
