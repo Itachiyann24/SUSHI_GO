@@ -112,3 +112,7 @@ GRUND: Verteilung unter 5 Personen, aber wir sind nun nur  zu vier.
 |HTTP Client                              |	Eigenimplementierung für Server-Kommunikation (laut /NF150)|
 
 
+## Zu dem Blatt 4
+
+Dieses Blatt ist nur eine Verfeinerung  von was schon vorher auf Blatt 3 codiert wurde.
+Dann lief in Gruppe.
