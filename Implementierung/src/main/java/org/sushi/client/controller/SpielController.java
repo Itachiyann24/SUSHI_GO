@@ -24,7 +24,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * Controller für die Spielansicht (Client).
  *
  * @author SEP Gruppe 06
- * @version 10.0
+ * @version 12.0 - Vollständig korrigiert
  */
 public class SpielController implements ChatListener {
 
@@ -94,7 +94,6 @@ public class SpielController implements ChatListener {
         System.out.println("=== [CLIENT] SpielController INIT ===");
         System.out.println("📌 Spieler: " + spieler.benutzername());
         System.out.println("📌 Raum: " + raumName);
-        System.out.println("📌 Verbindung: " + (verbindung != null ? "OK" : "NULL"));
     }
 
     public void setView(SpielView view) {
@@ -141,11 +140,8 @@ public class SpielController implements ChatListener {
 
     private void verarbeiteServerAntwort(String response) {
         try {
-            System.out.println("📥 [CLIENT] Server Antwort: " + response);
-
             SpielStatusDTO status = Json.fromJson(response, SpielStatusDTO.class);
             if (status == null) {
-                System.err.println("❌ [CLIENT] Status ist null!");
                 return;
             }
 
@@ -215,7 +211,7 @@ public class SpielController implements ChatListener {
             }
 
             // ============================================================
-            // REVEAL
+            // REVEAL - Karten werden aufgedeckt
             // ============================================================
             if ("REVEAL".equals(statusStr) ||
                     ("WAITING".equals(statusStr) && status.alleKarten() != null &&
@@ -278,7 +274,7 @@ public class SpielController implements ChatListener {
             }
 
             // ============================================================
-            // NEW_ROUND
+            // NEW_ROUND - Neue Runde
             // ============================================================
             if ("NEW_ROUND".equals(statusStr)) {
                 System.out.println("🔄 [CLIENT] NEW_ROUND: Runde " + status.aktuelleRunde());
@@ -315,25 +311,31 @@ public class SpielController implements ChatListener {
             }
 
             // ============================================================
-            // WAITING
+            // WAITING - Warten auf Spieler (Hauptzustand)
             // ============================================================
             if ("WAITING".equals(statusStr)) {
                 System.out.println("⏳ [CLIENT] WAITING - warte auf Spieler...");
 
-                Platform.runLater(() -> {
-                    if (view != null) {
-                        view.disableCards(false);
-                        view.hidePassingAnimation();
-                    }
-                });
+                // 🔥 WICHTIG: Hand-Karten vom Server aktualisieren
+                if (status.handKarten() != null) {
+                    List<Karte> hand = convertStringToKarten(status.handKarten());
 
-                if (!ersteKartenEmpfangen) {
-                    if (status.handKarten() != null && !status.handKarten().isEmpty()) {
-                        List<Karte> hand = convertStringToKarten(status.handKarten());
+                    // Prüfen ob sich die Hand geändert hat
+                    boolean handChanged = true;
+                    if (aktuelleHand != null && aktuelleHand.size() == hand.size()) {
+                        handChanged = false;
+                        for (int i = 0; i < hand.size(); i++) {
+                            if (!aktuelleHand.get(i).getName().equals(hand.get(i).getName())) {
+                                handChanged = true;
+                                break;
+                            }
+                        }
+                    }
+
+                    if (handChanged) {
                         aktuelleHand = hand;
                         ersteKartenEmpfangen = true;
-
-                        System.out.println("✅ [CLIENT] Erste Karten empfangen: " + hand.size());
+                        System.out.println("✅ [CLIENT] Hand aktualisiert: " + hand.size() + " Karten");
                         System.out.println("   📊 Karten: " + hand);
 
                         Platform.runLater(() -> {
@@ -343,29 +345,11 @@ public class SpielController implements ChatListener {
                                 view.hidePassingAnimation();
                             }
                         });
-                    } else {
-                        System.out.println("⚠️ [CLIENT] Keine Handkarten im WAITING-Status!");
-                        System.out.println("   📊 status.handKarten() = " + status.handKarten());
                     }
                 }
 
+                // Gegner aktualisieren
                 updateGegner();
-
-                if (status.alleKarten() != null && !status.alleKarten().isEmpty()) {
-                    System.out.println("⚠️ [CLIENT] WAITING mit Karten - möglicher REVEAL verpasst");
-                    Platform.runLater(() -> {
-                        if (view != null) {
-                            view.clearAuslage();
-                            for (Map.Entry<String, String> entry : status.alleKarten().entrySet()) {
-                                String spielerName = entry.getKey();
-                                String kartenName = entry.getValue();
-                                String typ = getKartenTyp(kartenName);
-                                view.addCardToAuslage(spielerName, kartenName, typ);
-                            }
-                            view.disableCards(true);
-                        }
-                    });
-                }
 
                 return;
             }
@@ -409,8 +393,9 @@ public class SpielController implements ChatListener {
     public void onCardSelected(int kartenIndex, String kartenName) {
         System.out.println("🖱️ [CLIENT] onCardSelected: " + kartenName + " (Index: " + kartenIndex + ")");
 
+        // Prüfungen
         if (isRevealPhase) {
-            System.out.println("⚠️ [CLIENT] REVEAL-Phase - Kartenwahl nicht erlaubt!");
+            System.out.println("⚠️ REVEAL-Phase - Kartenwahl nicht erlaubt!");
             if (view != null) {
                 view.showInfo("Bitte warten Sie, während die Karten aufgedeckt werden.");
             }
@@ -418,29 +403,27 @@ public class SpielController implements ChatListener {
         }
 
         if (spielBeendet) {
-            System.out.println("⚠️ [CLIENT] Spiel bereits beendet!");
+            System.out.println("⚠️ Spiel bereits beendet!");
             return;
         }
 
         if (wartetAufServer.get()) {
-            System.out.println("⚠️ [CLIENT] Warte bereits auf Server!");
-            if (view != null) {
-                view.showInfo("Ihre Auswahl wird verarbeitet...");
-            }
+            System.out.println("⚠️ Warte bereits auf Server!");
             return;
         }
 
         if (aktuelleHand == null || kartenIndex >= aktuelleHand.size() || kartenIndex < 0) {
-            System.err.println("❌ [CLIENT] Ungültiger Kartenindex: " + kartenIndex);
+            System.err.println("❌ Ungültiger Kartenindex: " + kartenIndex);
             return;
         }
 
         Karte selectedKarte = aktuelleHand.get(kartenIndex);
         if (selectedKarte == null || !selectedKarte.getName().equals(kartenName)) {
-            System.err.println("❌ [CLIENT] Karte nicht in der Hand: " + kartenName);
+            System.err.println("❌ Karte nicht in der Hand: " + kartenName);
             return;
         }
 
+        // Karte auswählen
         gewaehlteKarte = kartenName;
         gewaehlterIndex = kartenIndex;
 
@@ -455,7 +438,7 @@ public class SpielController implements ChatListener {
 
     private void sendCardChoice() {
         if (gewaehlteKarte == null) {
-            System.out.println("⚠️ [CLIENT] Keine Karte zum Senden!");
+            System.out.println("⚠️ Keine Karte zum Senden!");
             return;
         }
 
@@ -487,8 +470,13 @@ public class SpielController implements ChatListener {
                 System.out.println("📥 [CLIENT] Antwort: " + response);
 
                 Platform.runLater(() -> {
+                    // 🔥 WICHTIG: Karte nur aus der UI entfernen, wenn der Server erfolgreich war
                     if (view != null && gewaehlterIndex >= 0) {
                         view.removeCardFromHand(gewaehlterIndex);
+                        // Die Hand-Liste aktualisieren
+                        if (aktuelleHand != null && gewaehlterIndex < aktuelleHand.size()) {
+                            aktuelleHand.remove(gewaehlterIndex);
+                        }
                         view.disableCards(false);
                     }
                     wartetAufServer.set(false);
@@ -537,7 +525,7 @@ public class SpielController implements ChatListener {
                     }
                 }
             } catch (Exception e) {
-                System.err.println("❌ [CLIENT] Fehler beim Laden der Gegner: " + e.getMessage());
+                System.err.println("❌ Fehler beim Laden der Gegner: " + e.getMessage());
             }
 
             int kartenProSpieler = aktuelleHand != null ? aktuelleHand.size() : 9;
@@ -558,12 +546,12 @@ public class SpielController implements ChatListener {
         }
 
         if (spielBeendet) {
-            System.out.println("⚠️ Spiel bereits beendet - keine automatische Wahl");
+            System.out.println("⚠️ Spiel bereits beendet");
             return;
         }
 
         if (wartetAufServer.get()) {
-            System.out.println("⚠️ Warte bereits auf Server - keine automatische Wahl");
+            System.out.println("⚠️ Warte bereits auf Server");
             return;
         }
 
@@ -572,7 +560,7 @@ public class SpielController implements ChatListener {
             System.out.println("🤖 [CLIENT] Automatische Wahl: " + ersteKarte.getName());
             onCardSelected(0, ersteKarte.getName());
         } else {
-            System.out.println("⚠️ [CLIENT] Keine Karten für automatische Wahl");
+            System.out.println("⚠️ Keine Karten für automatische Wahl");
         }
     }
 

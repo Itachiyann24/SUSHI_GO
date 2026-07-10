@@ -13,23 +13,36 @@ import java.util.concurrent.TimeUnit;
  * Zentrale Service-Klasse für die Verwaltung von Spielen.
  *
  * @author SEP Gruppe 06
- * @version 13.0 - Vollständig korrigiert
+ * @version 14.0 - Vollständig korrigiert mit stabiler Kartenauswahl
  */
 public class SpielService {
 
+    // ============================================================
+    // KONSTANTEN
+    // ============================================================
+
     private static final int MAX_TIMER_SEKUNDEN = 30;
     private static final int MAX_RUNDEN = 3;
+
+    // ============================================================
+    // FELDER
+    // ============================================================
 
     private final Map<String, SpielSession> aktiveSessions;
     private final Map<String, Spiel> aktiveSpiele;
     private final ScheduledExecutorService timerExecutor;
     private final Map<String, ScheduledExecutorService> timerTasks;
 
+    // ============================================================
+    // KONSTRUKTOR
+    // ============================================================
+
     public SpielService() {
         this.aktiveSessions = new ConcurrentHashMap<>();
         this.aktiveSpiele = new ConcurrentHashMap<>();
         this.timerExecutor = Executors.newScheduledThreadPool(10);
         this.timerTasks = new ConcurrentHashMap<>();
+
         System.out.println("✅ [SpielService] SpielService initialisiert");
     }
 
@@ -41,6 +54,7 @@ public class SpielService {
         if (raum == null) {
             throw new IllegalArgumentException("Raum darf nicht null sein!");
         }
+
         SpielSession session = new SpielSession(raum.getRaumId(), raum.getName());
         aktiveSessions.put(raum.getName(), session);
         System.out.println("✅ Session erstellt fuer Raum: " + raum.getName());
@@ -73,6 +87,22 @@ public class SpielService {
         return new ArrayList<>(aktiveSpiele.values());
     }
 
+    public boolean forceStopGame(String raumName) {
+        SpielSession session = aktiveSessions.get(raumName);
+        if (session == null) {
+            return false;
+        }
+
+        session.setAktiv(false);
+        session.setSpielStatus("GAME_END");
+        stopTimer(raumName);
+        aktiveSessions.remove(raumName);
+        aktiveSpiele.remove(raumName);
+
+        System.out.println("✅ Spiel erzwungen beendet fuer Raum: " + raumName);
+        return true;
+    }
+
     // ============================================================
     // SPIEL-VERWALTUNG
     // ============================================================
@@ -81,6 +111,7 @@ public class SpielService {
         if (raum == null) {
             throw new IllegalArgumentException("Raum darf nicht null sein!");
         }
+
         if (spielerListe == null || spielerListe.size() < 2 || spielerListe.size() > 5) {
             throw new IllegalArgumentException("Spiel benötigt 2 bis 5 Spieler (gemäß /LB60/)");
         }
@@ -169,7 +200,7 @@ public class SpielService {
     }
 
     // ============================================================
-    // KARTENAUSWAHL
+    // KARTENAUSWAHL - KORRIGIERT
     // ============================================================
 
     public boolean waehleKarte(String raumName, String spielerName,
@@ -180,12 +211,14 @@ public class SpielService {
         System.out.println("🃏 Karte: " + kartenName);
         System.out.println("🔄 Runde: " + runde + ", Zug: " + zug);
 
+        // 1. Session finden
         SpielSession session = getSessionByName(raumName);
         if (session == null) {
             System.err.println("❌ Session nicht gefunden: " + raumName);
             return false;
         }
 
+        // 2. Spieler-ID finden
         String spielerId = null;
         for (Map.Entry<String, Spieler> entry : session.getSpieler().entrySet()) {
             if (entry.getValue().getBenutzername().equals(spielerName)) {
@@ -199,18 +232,20 @@ public class SpielService {
             return false;
         }
 
+        // 3. Prüfen ob Spieler bereits gewählt hat
         if (session.spielerHatGewaehlt(spielerId, zug)) {
             System.out.println("⚠️ Spieler hat bereits gewaehlt: " + spielerName);
             return true;
         }
 
+        // 4. Spieler-Objekt aus Session holen
         Spieler spieler = session.getSpieler().get(spielerId);
         if (spieler == null) {
             System.err.println("❌ Spieler-Objekt null: " + spielerName);
             return false;
         }
 
-        // Karte in der Hand finden
+        // 5. Karte in der Hand finden
         Karte gewaehlteKarte = null;
         for (Karte k : spieler.getHand().getKarten()) {
             if (k.getName().equals(kartenName)) {
@@ -225,14 +260,15 @@ public class SpielService {
             return false;
         }
 
-        // Karte aus Hand entfernen
-        spieler.getHand().karteEntfernen(gewaehlteKarte);
-        System.out.println("✅ Karte aus Hand entfernt: " + kartenName);
+        // 6. Karte aus Hand entfernen
+        boolean removed = spieler.getHand().karteEntfernen(gewaehlteKarte);
+        System.out.println("✅ Karte aus Hand entfernt: " + kartenName + " (entfernt=" + removed + ")");
+        System.out.println("   Verbleibende Hand: " + spieler.getHand().getKarten());
 
-        // Wahl speichern
+        // 7. Wahl in Session speichern
         session.karteWaehlen(spielerId, kartenName, zug);
 
-        // Prüfen ob alle gewählt haben
+        // 8. Prüfen ob alle gewählt haben
         int anzahlGewaehlt = session.getAnzahlGewaehlt(zug);
         int spielerAnzahl = session.getSpielerAnzahl();
 
@@ -250,6 +286,7 @@ public class SpielService {
                 continueSpiel(raumName);
             }, 1500, TimeUnit.MILLISECONDS);
         } else {
+            // Bot-Züge ausführen
             fuehreBotZuegeAus(raumName);
         }
 
@@ -365,6 +402,7 @@ public class SpielService {
             System.err.println("❌ Session nicht gefunden");
             return;
         }
+
         System.out.println("📊 Runde " + session.getAktuelleRunde() + " wird gewertet");
         // TODO: Punkteberechnung implementieren
     }
