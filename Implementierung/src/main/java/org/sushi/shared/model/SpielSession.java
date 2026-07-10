@@ -7,7 +7,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * Verwaltet eine Spielsession fuer einen Raum.
  *
  * @author SEP Gruppe 06
- * @version 11.0
+ * @version 12.0 - Mit Gewinner und Punkteständen
  */
 public class SpielSession {
 
@@ -31,6 +31,10 @@ public class SpielSession {
     private int timerSekunden;
     private boolean aktiv;
 
+    // 🔥 NEU: Für Spielende
+    private String gewinner;
+    private Map<String, Integer> punktestaende;
+
     private static final int MAX_TIMER_SEKUNDEN = 30;
 
     // ============================================================
@@ -51,6 +55,8 @@ public class SpielSession {
         this.spielStatus = "WAITING";
         this.timerSekunden = MAX_TIMER_SEKUNDEN;
         this.aktiv = true;
+        this.gewinner = null;
+        this.punktestaende = new HashMap<>();
 
         this.gewaehlteKarten.put(1, new ConcurrentHashMap<>());
 
@@ -65,10 +71,14 @@ public class SpielSession {
         if (spieler == null) return;
         if (!this.spieler.containsKey(spieler.getId())) {
             this.spieler.put(spieler.getId(), spieler);
-            this.spielerReihenfolge.add(spieler.getId());
+            if (!this.spielerReihenfolge.contains(spieler.getId())) {
+                this.spielerReihenfolge.add(spieler.getId());
+            }
             System.out.println("👤 Spieler hinzugefuegt: " + spieler.getBenutzername());
         } else {
-            System.out.println("⚠️ Spieler bereits in Session: " + spieler.getBenutzername());
+            // Spieler aktualisieren (z.B. nach Neuverteilung)
+            this.spieler.put(spieler.getId(), spieler);
+            System.out.println("👤 Spieler aktualisiert: " + spieler.getBenutzername());
         }
     }
 
@@ -298,6 +308,38 @@ public class SpielSession {
     }
 
     // ============================================================
+    // 🔥 NEU: GEWINNER UND PUNKTESTÄNDE
+    // ============================================================
+
+    public String getGewinner() {
+        return gewinner;
+    }
+
+    public void setGewinner(String gewinner) {
+        this.gewinner = gewinner;
+        System.out.println("🏆 Gewinner gesetzt: " + gewinner);
+    }
+
+    public Map<String, Integer> getPunktestaende() {
+        return punktestaende != null ? new HashMap<>(punktestaende) : new HashMap<>();
+    }
+
+    public void setPunktestaende(Map<String, Integer> punktestaende) {
+        this.punktestaende = punktestaende != null ? new HashMap<>(punktestaende) : new HashMap<>();
+        System.out.println("📊 Punktestände gesetzt: " + this.punktestaende);
+    }
+
+    /**
+     * Fügt einen Punktestand für einen Spieler hinzu oder aktualisiert ihn.
+     */
+    public void addPunktestand(String spielerName, int punkte) {
+        if (punktestaende == null) {
+            punktestaende = new HashMap<>();
+        }
+        punktestaende.put(spielerName, punkte);
+    }
+
+    // ============================================================
     // TO-STRING
     // ============================================================
 
@@ -310,6 +352,7 @@ public class SpielSession {
                 ", zug=" + aktuellerZug +
                 ", status='" + spielStatus + '\'' +
                 ", timer=" + timerSekunden + 's' +
+                ", gewinner='" + gewinner + '\'' +
                 '}';
     }
 }

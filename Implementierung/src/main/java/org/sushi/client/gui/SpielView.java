@@ -35,7 +35,7 @@ import java.util.*;
  * View-Klasse für das Spiel.
  *
  * @author SEP Gruppe 06
- * @version 12.0 - Vollständig korrigiert mit stabiler Karteninteraktion
+ * @version 13.0 - Mit Spielende-Anzeige
  */
 public class SpielView {
 
@@ -226,7 +226,7 @@ public class SpielView {
     }
 
     // ============================================================
-    // CENTER-BEREICH
+    // CENTER
     // ============================================================
 
     private VBox createCenterBox() {
@@ -235,7 +235,6 @@ public class SpielView {
         centerBox.setPadding(new Insets(10, 15, 15, 15));
         centerBox.setVgrow(centerBox, Priority.ALWAYS);
 
-        // Gegner
         gegnerBox = new HBox(10);
         gegnerBox.setAlignment(Pos.CENTER);
         gegnerBox.setStyle("-fx-padding: 5; -fx-background-color: rgba(255,244,235,0.5); -fx-background-radius: 10; -fx-border-color: #FFE4B5; -fx-border-radius: 10;");
@@ -246,7 +245,6 @@ public class SpielView {
         noGegner.setStyle("-fx-text-fill: #999; -fx-font-size: 12px;");
         gegnerBox.getChildren().add(noGegner);
 
-        // Auslage
         VBox auslageContainer = new VBox(5);
         auslageContainer.setAlignment(Pos.CENTER);
         auslageContainer.setStyle("-fx-padding: 8; -fx-background-color: rgba(255,244,235,0.5); -fx-background-radius: 10; -fx-border-color: #FFE4B5; -fx-border-radius: 10;");
@@ -267,7 +265,6 @@ public class SpielView {
 
         auslageContainer.getChildren().addAll(auslageTitle, auslageScroll);
 
-        // Handkarten
         VBox handContainer = new VBox(5);
         handContainer.setAlignment(Pos.CENTER);
         handContainer.setStyle("-fx-padding: 8; -fx-background-color: rgba(255,244,235,0.5); -fx-background-radius: 10; -fx-border-color: #FFE4B5; -fx-border-radius: 10;");
@@ -359,9 +356,6 @@ public class SpielView {
     // KARTENINTERAKTION
     // ============================================================
 
-    /**
-     * Aktualisiert die gesamte Hand mit neuen Karten.
-     */
     public void updateHand(List<Karte> karten) {
         Platform.runLater(() -> {
             System.out.println("🔥🔥🔥 [VIEW] updateHand AUFGERUFEN !!!");
@@ -399,7 +393,6 @@ public class SpielView {
                 card.setMouseTransparent(false);
                 card.setDisable(false);
 
-                // Klick-Listener
                 card.setOnMouseClicked(e -> {
                     System.out.println("🖱️ [VIEW] MOUSE CLICK auf: " + name);
                     if (onCardClick != null) {
@@ -407,7 +400,6 @@ public class SpielView {
                     }
                 });
 
-                // Hover-Effekte
                 card.setOnMouseEntered(e -> {
                     card.setStyle(card.getStyle() + " -fx-scale-x: 1.05; -fx-scale-y: 1.05;");
                     card.setEffect(new DropShadow(10, Color.rgb(255, 107, 107, 0.3)));
@@ -428,9 +420,6 @@ public class SpielView {
         });
     }
 
-    /**
-     * Fügt eine einzelne Karte zur Hand hinzu.
-     */
     public void addCardToHand(String name, String typ, int wert, Runnable onAction) {
         VBox card = createCardView(name, typ, wert, true);
         card.setCursor(javafx.scene.Cursor.HAND);
@@ -458,9 +447,6 @@ public class SpielView {
         resizeCards();
     }
 
-    /**
-     * Entfernt eine Karte aus der Hand.
-     */
     public void removeCardFromHand(int index) {
         System.out.println("🗑️ [VIEW] removeCardFromHand: index=" + index +
                 ", size=" + handKartenBox.getChildren().size());
@@ -476,17 +462,11 @@ public class SpielView {
         }
     }
 
-    /**
-     * Löscht alle Karten aus der Hand.
-     */
     public void clearHand() {
         handKartenBox.getChildren().clear();
         updateKartenAnzahl();
     }
 
-    /**
-     * Aktiviert oder deaktiviert alle Karten.
-     */
     public void disableCards(boolean disabled) {
         Platform.runLater(() -> {
             System.out.println("🔒 [VIEW] disableCards(" + disabled + ") aufgerufen");
@@ -500,9 +480,6 @@ public class SpielView {
         });
     }
 
-    /**
-     * Markiert eine Karte als ausgewählt.
-     */
     public void markCardAsSelected(int index) {
         clearCardSelection();
 
@@ -516,9 +493,6 @@ public class SpielView {
         }
     }
 
-    /**
-     * Löscht die Auswahlmarkierung aller Karten.
-     */
     public void clearCardSelection() {
         for (Node node : handKartenBox.getChildren()) {
             if (node instanceof VBox) {
@@ -532,9 +506,6 @@ public class SpielView {
         }
     }
 
-    /**
-     * Aktualisiert die Anzahl der Karten.
-     */
     public void updateKartenAnzahl() {
         int count = handKartenBox.getChildren().size();
         kartenAnzahlLabel.setText("(" + count + " Karten)");
@@ -580,7 +551,6 @@ public class SpielView {
             card.setPrefHeight(70);
         }
 
-        // Kartenbild
         Image cardImage = loadCardImage(typ);
         if (cardImage != null) {
             ImageView imageView = new ImageView(cardImage);
@@ -590,7 +560,6 @@ public class SpielView {
             card.getChildren().add(imageView);
         }
 
-        // Kartenname
         Label nameLabel = new Label(name.length() > 15 ? name.substring(0, 13) + "..." : name);
         nameLabel.setStyle("-fx-font-size: " + (isHandCard ? "7px" : "6px") +
                 "; -fx-font-weight: bold; -fx-text-fill: #4A4A4A; -fx-text-alignment: center;");
@@ -598,7 +567,6 @@ public class SpielView {
         nameLabel.setMaxWidth(isHandCard ? 55 : 45);
         card.getChildren().add(nameLabel);
 
-        // Punktewert
         if (wert > 0) {
             Label wertLabel = new Label("⭐" + wert);
             wertLabel.setStyle("-fx-font-size: " + (isHandCard ? "8px" : "6px") +
@@ -606,7 +574,6 @@ public class SpielView {
             card.getChildren().add(wertLabel);
         }
 
-        // Rahmen
         if (isHandCard) {
             card.setStyle(card.getStyle() + " -fx-border-color: " + borderColor + "; -fx-border-width: 2; -fx-border-radius: 8;");
         }
@@ -878,13 +845,44 @@ public class SpielView {
         });
     }
 
+    // ============================================================
+    // 🎉 SPIELENDE - NEU
+    // ============================================================
+
     public void onGameEnd(String gewinner) {
         Platform.runLater(() -> {
             SoundManager.getInstance().play(SoundManager.SoundType.GAME_END);
-            addChatMessage("System", "🏆 " + gewinner + " hat gewonnen!", "Jetzt");
+
+            // 🎉 Große Anzeige im Chat
+            addChatMessage("🏆 SPIEL BEENDET", "🏆 " + gewinner + " hat gewonnen! 🎉", "Jetzt");
+
+            // Alle Karten deaktivieren
             disableCards(true);
-            showInfo("Spiel beendet! Gewinner: " + gewinner);
+
+            // Timer stoppen
+            stopTimer();
+
+            // Musik ändern
             MusicPlayer.getInstance().play(MusicPlayer.MusicType.WIN);
+
+            // 📊 Dialog mit detailliertem Ergebnis
+            Alert alert = new Alert(Alert.AlertType.INFORMATION);
+            alert.setTitle("🎉 Spiel beendet!");
+            alert.setHeaderText("🏆 " + gewinner + " hat gewonnen!");
+            alert.setContentText(
+                    "Das Spiel ist nach 3 Runden beendet!\n\n" +
+                            "🏆 Gewinner: " + gewinner + "\n\n" +
+                            "Glückwunsch an den Gewinner! 🎉"
+            );
+
+            // 🎨 Dialog stylen
+            DialogPane dialogPane = alert.getDialogPane();
+            dialogPane.setStyle("-fx-background-color: #FFF8E7;");
+            dialogPane.lookupButton(ButtonType.OK).setStyle(
+                    "-fx-background-color: #FF6B6B; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 20;"
+            );
+
+            alert.showAndWait();
         });
     }
 

@@ -13,7 +13,7 @@ import java.util.concurrent.TimeUnit;
  * Zentrale Service-Klasse für die Verwaltung von Spielen.
  *
  * @author SEP Gruppe 06
- * @version 20.0 - Mit garantierter Karten-Neuverteilung für Runde 2 und 3
+ * @version 22.0 - Correction de la fin de partie
  */
 public class SpielService {
 
@@ -305,7 +305,7 @@ public class SpielService {
     }
 
     // ============================================================
-    // CONTINUE SPIEL - MIT GARANTIERTER NEUVERTEILUNG
+    // CONTINUE SPIEL - CORRIGÉ
     // ============================================================
 
     public boolean continueSpiel(String raumName) {
@@ -390,41 +390,57 @@ public class SpielService {
                 // ============================================================
                 if (session.getAktuelleRunde() >= MAX_RUNDEN) {
                     System.out.println("🏆 Spiel nach " + MAX_RUNDEN + " Runden beendet!");
-                    beendeSpiel(raumName);
+
+                    // 🔥 SPIEL BEENDEN - GEWINNER ERMITTELN
+                    String gewinner = ermittleGewinner(raumName);
+
+                    // 🔥 STATUS SETZEN
+                    session.setSpielStatus("GAME_END");
+                    session.setTimerSekunden(0);
+                    session.setGewinner(gewinner);
+
+                    // 🔥 PUNKTESTÄNDE SPEICHERN
+                    Map<String, Integer> punktestaende = getPunktestaende(raumName);
+                    session.setPunktestaende(punktestaende);
+
+                    System.out.println("🏆 GEWINNER: " + gewinner);
+                    System.out.println("📊 PUNKTESTÄNDE: " + punktestaende);
+
+                    // 🔥 SESSION NICHT SOFORT BEENDEN - Client soll GAME_END sehen
+                    // Session wird nach 60 Sekunden automatisch bereinigt
+                    timerExecutor.schedule(() -> {
+                        beendeSession(raumName);
+                        System.out.println("🗑️ Session cleaned up fuer Raum: " + raumName);
+                    }, 60, TimeUnit.SECONDS);
+
                     return true;
                 }
 
                 // ============================================================
-                // NEUE RUNDE STARTEN - KARTEN NEU VERTEILEN
+                // NEUE RUNDE STARTEN
                 // ============================================================
                 System.out.println("🔄 Starte Runde " + (session.getAktuelleRunde() + 1));
 
-                // Runde erhöhen
                 session.naechsteRunde();
                 session.setSpielStatus("WAITING");
                 session.resetTimer();
 
-                // 🔥🔥🔥 KARTEN NEU VERTEILEN FÜR NEUE RUNDE 🔥🔥🔥
                 boolean verteilt = verteileKartenNeu(raumName);
                 if (!verteilt) {
-                    System.err.println("❌ Fehler bei der Karten-Neuverteilung! Versuche Forced Redistribution...");
-                    // Forced Redistribution
                     verteilt = forcedVerteileKartenNeu(raumName);
                     if (!verteilt) {
-                        System.err.println("❌ Forced Redistribution fehlgeschlagen!");
+                        System.err.println("❌ Fehler bei der Karten-Neuverteilung!");
                         return false;
                     }
                 }
 
                 System.out.println("✅ Neue Runde " + session.getAktuelleRunde() + " gestartet!");
 
-                // 🔥 WICHTIG: Session-Status nach Neuverteilung prüfen
                 for (Spieler s : session.getSpielerInReihenfolge()) {
                     System.out.println("   👤 " + s.getBenutzername() + " Hand: " + s.getHand().getKarten());
                 }
 
             } else {
-                // Nächster Zug in der gleichen Runde
                 session.naechsterZug();
                 session.setSpielStatus("WAITING");
                 session.resetTimer();
@@ -439,9 +455,10 @@ public class SpielService {
         }
     }
 
-    /**
-     * Verteilt Karten für eine neue Runde.
-     */
+    // ============================================================
+    // KARTEN-NEUVERTEILUNG
+    // ============================================================
+
     private boolean verteileKartenNeu(String raumName) {
         SpielSession session = getSessionByName(raumName);
         if (session == null) {
@@ -460,7 +477,6 @@ public class SpielService {
 
         System.out.println("📊 Neuverteilung: " + spielerAnzahl + " Spieler, " + kartenProSpieler + " Karten pro Spieler");
 
-        // 1. Alle Karten von allen Spielern sammeln
         List<Karte> alleKarten = new ArrayList<>();
         for (Spieler s : spieler) {
             List<Karte> handKarten = s.getHand().getKarten();
@@ -472,16 +488,13 @@ public class SpielService {
 
         if (alleKarten.isEmpty()) {
             System.err.println("❌ Keine Karten zum Verteilen! Erstelle neues Deck...");
-            // Neues Deck erstellen
             List<Karte> neuesDeck = KartenDeck.erstelleDeck(spielerAnzahl);
             alleKarten.addAll(neuesDeck);
             System.out.println("📊 Neues Deck erstellt: " + alleKarten.size() + " Karten");
         }
 
-        // 2. Karten mischen
         Collections.shuffle(alleKarten);
 
-        // 3. Karten neu verteilen
         int index = 0;
         for (Spieler s : spieler) {
             List<Karte> neueHand = new ArrayList<>();
@@ -493,13 +506,11 @@ public class SpielService {
             System.out.println("   Karten: " + neueHand);
         }
 
-        // 4. Session aktualisieren
         session.setMaxZuegeProRunde(kartenProSpieler);
         session.resetChoicesForCurrentTurn();
         session.clearEnthuellung();
         session.clearLetzteAngezeigteKarten();
 
-        // 5. Session-Spieler aktualisieren
         for (Spieler s : spieler) {
             session.addSpieler(s);
         }
@@ -508,9 +519,6 @@ public class SpielService {
         return true;
     }
 
-    /**
-     * Forced Redistribution - Erzwingt die Neuverteilung mit einem neuen Deck.
-     */
     private boolean forcedVerteileKartenNeu(String raumName) {
         SpielSession session = getSessionByName(raumName);
         if (session == null) {
@@ -529,14 +537,11 @@ public class SpielService {
 
         System.out.println("📊 Forced Redistribution: " + spielerAnzahl + " Spieler, " + kartenProSpieler + " Karten pro Spieler");
 
-        // Neues Deck erstellen
         List<Karte> neuesDeck = KartenDeck.erstelleDeck(spielerAnzahl);
         System.out.println("📊 Neues Deck erstellt: " + neuesDeck.size() + " Karten");
 
-        // Karten mischen
         Collections.shuffle(neuesDeck);
 
-        // Karten verteilen
         int index = 0;
         for (Spieler s : spieler) {
             List<Karte> neueHand = new ArrayList<>();
@@ -548,7 +553,6 @@ public class SpielService {
             System.out.println("   Karten: " + neueHand);
         }
 
-        // Session aktualisieren
         session.setMaxZuegeProRunde(kartenProSpieler);
         session.resetChoicesForCurrentTurn();
         session.clearEnthuellung();
@@ -574,26 +578,66 @@ public class SpielService {
         }
 
         System.out.println("📊 Runde " + session.getAktuelleRunde() + " wird gewertet");
-    }
 
-    public String beendeSpiel(String raumName) {
-        System.out.println("=== [SpielService] beendeSpiel ===");
-        System.out.println("📌 Raum: " + raumName);
-
-        if (spielBeendet.getOrDefault(raumName, false)) {
-            System.out.println("⚠️ Spiel bereits beendet");
-            return null;
+        Map<String, String> karten = session.getGewaehlteKartenFuerEnthuellung();
+        if (karten == null || karten.isEmpty()) {
+            System.out.println("⚠️ Keine Karten für die Wertung");
+            return;
         }
 
+        System.out.println("   Ausgespielte Karten: " + karten);
+
+        // Punkte basierend auf Kartentyp (vereinfacht)
+        for (Map.Entry<String, String> entry : karten.entrySet()) {
+            String spielerName = entry.getKey();
+            String kartenName = entry.getValue();
+
+            Spieler spieler = null;
+            for (Spieler s : session.getSpieler().values()) {
+                if (s.getBenutzername().equals(spielerName)) {
+                    spieler = s;
+                    break;
+                }
+            }
+
+            if (spieler != null) {
+                int punkte = getKartenPunkte(kartenName);
+                spieler.addPunkte(punkte);
+                System.out.println("   " + spielerName + " erhält " + punkte + " Punkte für " + kartenName);
+            }
+        }
+
+        System.out.println("--- Punktestand nach Runde " + session.getAktuelleRunde() + " ---");
+        for (Spieler s : session.getSpieler().values()) {
+            System.out.println("  " + s.getBenutzername() + ": " + s.getPunkte() + " Punkte");
+        }
+    }
+
+    private int getKartenPunkte(String kartenName) {
+        if (kartenName == null) return 0;
+        String name = kartenName.toLowerCase();
+        if (name.contains("thunfisch")) return 3;
+        if (name.contains("lachs")) return 2;
+        if (name.contains("ei")) return 1;
+        if (name.contains("tempura")) return 5;
+        if (name.contains("sashimi")) return 10;
+        if (name.contains("maki")) {
+            if (name.contains("3")) return 6;
+            if (name.contains("2")) return 3;
+            return 0;
+        }
+        return 0;
+    }
+
+    /**
+     * Ermittelt den Gewinner des Spiels.
+     */
+    public String ermittleGewinner(String raumName) {
         SpielSession session = getSessionByName(raumName);
         if (session == null) {
             System.err.println("❌ Session nicht gefunden");
             return null;
         }
-
-        session.setSpielStatus("GAME_END");
-        session.setTimerSekunden(0);
-        spielBeendet.put(raumName, true);
 
         String gewinner = null;
         int maxPunkte = -1;
@@ -605,8 +649,9 @@ public class SpielService {
             }
         }
 
-        System.out.println("🏆 Gewinner: " + gewinner + " mit " + maxPunkte + " Punkten");
+        System.out.println("🏆 GEWINNER: " + gewinner + " mit " + maxPunkte + " Punkten");
 
+        // Statistiken aktualisieren
         for (Spieler s : session.getSpieler().values()) {
             if (s.getBenutzername().equals(gewinner)) {
                 s.erhoeheGewonneneSpiele();
@@ -614,10 +659,29 @@ public class SpielService {
             s.erhoeheGespielteSpiele();
         }
 
-        timerExecutor.schedule(() -> {
-            beendeSession(raumName);
-            System.out.println("🗑️ Session cleaned up fuer Raum: " + raumName);
-        }, 10, TimeUnit.SECONDS);
+        return gewinner;
+    }
+
+    public String beendeSpiel(String raumName) {
+        System.out.println("=== [SpielService] beendeSpiel ===");
+        System.out.println("📌 Raum: " + raumName);
+
+        if (spielBeendet.getOrDefault(raumName, false)) {
+            System.out.println("⚠️ Spiel bereits beendet");
+            return null;
+        }
+
+        String gewinner = ermittleGewinner(raumName);
+
+        SpielSession session = getSessionByName(raumName);
+        if (session != null) {
+            session.setSpielStatus("GAME_END");
+            session.setTimerSekunden(0);
+            session.setGewinner(gewinner);
+            session.setPunktestaende(getPunktestaende(raumName));
+        }
+
+        spielBeendet.put(raumName, true);
 
         return gewinner;
     }
@@ -644,8 +708,26 @@ public class SpielService {
         System.out.println("📌 Raum: " + raumName);
         System.out.println("👤 Spieler: " + spielerName);
 
+        // 🔥 WICHTIG: Wenn Spiel beendet ist, GAME_END zurückgeben (nicht NO_GAME)
         if (spielBeendet.getOrDefault(raumName, false)) {
-            System.out.println("⚠️ Spiel ist beendet -> NO_GAME");
+            SpielSession session = getSessionByName(raumName);
+            if (session != null && "GAME_END".equals(session.getSpielStatus())) {
+                // GAME_END Status mit Gewinner zurückgeben
+                Map<String, String> alleKarten = Map.of();
+                String gewinner = session.getGewinner();
+                int eigenePunkte = 0;
+                List<String> handKarten = new ArrayList<>();
+
+                for (Spieler s : session.getSpieler().values()) {
+                    if (s.getBenutzername().equals(spielerName)) {
+                        eigenePunkte = s.getPunkte();
+                    }
+                }
+
+                System.out.println("🏆 [getSpielStatus] GAME_END - Gewinner: " + gewinner);
+                return new SpielStatusDTO("GAME_END", session.getAktuelleRunde(),
+                        session.getAktuellerZug(), eigenePunkte, alleKarten, gewinner, handKarten, 0);
+            }
             return new SpielStatusDTO("NO_GAME", 0, 0, 0, Map.of(), null, null, 0);
         }
 
@@ -676,13 +758,7 @@ public class SpielService {
         Map<String, String> alleKarten = session.getGewaehlteKartenFuerEnthuellung();
         if (alleKarten == null) alleKarten = Map.of();
 
-        String gewinner = null;
-        if ("GAME_END".equals(status)) {
-            gewinner = session.getSpieler().values().stream()
-                    .max(Comparator.comparingInt(Spieler::getPunkte))
-                    .map(Spieler::getBenutzername)
-                    .orElse(null);
-        }
+        String gewinner = session.getGewinner();
 
         return new SpielStatusDTO(
                 status, runde, zug, eigenePunkte, alleKarten, gewinner, handKarten, timerSekunden
