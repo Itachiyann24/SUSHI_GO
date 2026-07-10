@@ -5,28 +5,48 @@ import javafx.animation.Timeline;
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
+import javafx.geometry.Insets;
 import javafx.geometry.Pos;
-import javafx.scene.control.Button;
-import javafx.scene.control.Label;
-import javafx.scene.control.ScrollPane;
-import javafx.scene.control.TextField;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.VBox;
+import javafx.scene.Node;
+import javafx.scene.control.*;
+import javafx.scene.effect.DropShadow;
+import javafx.scene.effect.Glow;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.scene.layout.*;
+import javafx.scene.paint.Color;
+import javafx.stage.Stage;
 import javafx.util.Duration;
 import org.sushi.client.event.ChatMessageReceivedEvent;
 import org.sushi.client.event.ClientEventBus;
+import org.sushi.client.network.ClientVerbindung;
 import org.sushi.client.service.ChatClientService;
 import org.sushi.client.session.ClientSession;
+import org.sushi.shared.dto.KartenWahlDTO;
+import org.sushi.shared.dto.SpielRaumDTO;
+import org.sushi.shared.dto.SpielStatusDTO;
+import org.sushi.shared.dto.SpielerDTO;
 import org.sushi.shared.messages.Message;
+import org.sushi.shared.model.DummyKarte;
+import org.sushi.shared.model.Karte;
+import org.sushi.util.Json;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.*;
 
+/**
+ * Controller pour la salle d'attente (SpielRaum).
+ * Gère le chat, le timer et la logique du jeu.
+ *
+ * @author SEP Gruppe 06
+ * @version 9.2 - Avec bouton de test
+ */
 public class SpielRaumController {
 
-    private ClientEventBus eventBus;
-    private Timeline timer;
-    private int remainingSeconds;
+    // ============================================================
+    // FXML FELDER - Chat
+    // ============================================================
 
     @FXML
     private Button sendButton;
@@ -41,112 +61,666 @@ public class SpielRaumController {
     @FXML
     private Label timerLabel;
 
+    // ============================================================
+    // FXML FELDER - Jeu
+    // ============================================================
+
+    @FXML
+    private Label rundeLabel;
+    @FXML
+    private Label punkteLabel;
+    @FXML
+    private HBox handKartenBox;
+    @FXML
+    private HBox gegnerBox;
+    @FXML
+    private FlowPane auslageBox;
+    @FXML
+    private Label kartenAnzahlLabel;
+    @FXML
+    private ProgressIndicator timerProgress;
+
+    // ============================================================
+    // FELDER - Jeu
+    // ============================================================
+
+    private ClientVerbindung verbindung;
     private ClientSession session;
+    private SpielerDTO aktuellerSpieler;
+    private String raumName;
+    private List<Karte> aktuelleHand;
+    private int aktuelleRunde = 1;
+    private int aktuellerZug = 1;
+    private boolean wartetAufServer = false;
+    private String gewaehlteKarte = null;
+    private int gewaehlterIndex = -1;
+    private boolean isRevealPhase = false;
+    private boolean ersteKartenEmpfangen = false;
+    private int serverTimerSekunden = 30;
+    private Thread pollingThread;
+    private volatile boolean running = true;
     private ChatClientService chatClientService;
+    private ClientEventBus eventBus;
+
+    // ============================================================
+    // FELDER - Chat
+    // ============================================================
+
+    private Timeline timer;
+    private int remainingSeconds;
     private String roomId;
+    private Thread chatPollingThread;
 
-    public void init(ClientSession session,
-                     ChatClientService chatClientService,
-                     ClientEventBus eventBus,
-                     String roomId) {
+    private static final DateTimeFormatter CHAT_TIME_FORMATTER =
+            DateTimeFormatter.ofPattern("HH:mm:ss");
 
+    // ============================================================
+    // CACHE
+    // ============================================================
+
+    private static final Map<String, Image> imageCache = new HashMap<>();
+
+    // ============================================================
+    // INITIALISIERUNG
+    // ============================================================
+
+    @FXML
+    public void initialize() {
+        System.out.println("=== [SpielRaum] SpielRaumController INIT ===");
+
+        System.out.println("🔍 [SpielRaum] Vérification des composants FXML:");
+        System.out.println("   - auslageBox: " + (auslageBox != null ? "✅ OK" : "❌ NULL"));
+        System.out.println("   - handKartenBox: " + (handKartenBox != null ? "✅ OK" : "❌ NULL"));
+        System.out.println("   - rundeLabel: " + (rundeLabel != null ? "✅ OK" : "❌ NULL"));
+        System.out.println("   - punkteLabel: " + (punkteLabel != null ? "✅ OK" : "❌ NULL"));
+        System.out.println("   - kartenAnzahlLabel: " + (kartenAnzahlLabel != null ? "✅ OK" : "❌ NULL"));
+        System.out.println("   - timerProgress: " + (timerProgress != null ? "✅ OK" : "❌ NULL"));
+
+        if (auslageBox == null) {
+            System.err.println("❌❌❌ [SpielRaum] auslageBox est NULL ! Vérifier le FXML !");
+        }
+
+        sendButton.setOnAction(this::handleClickSend);
+        quit.setOnAction(this::handleClickQuit);
+        messageField.setOnAction(this::handleClickSend);
+        startTimer(30);
+    }
+
+    public void init(ClientVerbindung verbindung, ClientSession session,
+                     SpielerDTO spieler, String raumName,
+                     ChatClientService chatClientService, ClientEventBus eventBus) {
+
+        System.out.println("🔥🔥🔥 [SpielRaum] init() A ETE APPELE !!! 🔥🔥🔥");
+        this.verbindung = verbindung;
         this.session = session;
+        this.aktuellerSpieler = spieler;
+        this.raumName = raumName;
         this.chatClientService = chatClientService;
         this.eventBus = eventBus;
-        this.roomId = roomId;
+        this.roomId = raumName;
 
-        // neue Chat-Nachrichten aus dem EventBus in die UI schreiben
+        System.out.println("📌 [SpielRaum] Session: " + session.getBenutzername());
+        System.out.println("📌 [SpielRaum] RoomId: " + roomId);
+        System.out.println("📌 [SpielRaum] verbindung: " + (verbindung != null ? "non null" : "NULL"));
+        System.out.println("📌 [SpielRaum] verbindung.getBaseUrl(): " + (verbindung != null ? verbindung.getBaseUrl() : "NULL"));
+
         eventBus.subscribe(ChatMessageReceivedEvent.class, event -> {
             Platform.runLater(() -> {
-                addMessageLeft("[ "+ LocalDateTime.parse(event.getTimestamp()).format(DateTimeFormatter.ofPattern("HH:mm:ss")) + " ]"+ "\n" + event.getSender()
-                        + ": \n" + event.getText());
+                addMessageLeft(
+                        "[ " + LocalDateTime.parse(event.getTimestamp())
+                                .format(CHAT_TIME_FORMATTER) + " ]\n" +
+                                event.getSender() + ":\n" +
+                                event.getText()
+                );
             });
         });
 
         startChatPolling();
-        startTimer(20);
+        startGamePolling();
     }
 
-    public void handleClickQuit(ActionEvent actionEvent) {
-        System.out.println("Spieler verlässt Spielraum " + roomId);
-    }
+    // ============================================================
+    // 1. GESTION DU JEU
+    // ============================================================
 
-    public void handleClickSend(ActionEvent actionEvent) {
-        String text = messageField.getText().trim();
-        if (text.isEmpty()) return;
-
-        // eigene Nachricht direkt rechts anzeigen
-        addMessageRight(text);
-
-        Message msg = new Message(
-                this.session.getBenutzername(),
-                text,
-                LocalDateTime.now(),
-                roomId
-        );
-        chatClientService.sendMessage(msg);
-
-        messageField.clear();
-    }
-
-    private void startChatPolling() {
-        Thread pollingThread = new Thread(() -> {
-            while (!Thread.currentThread().isInterrupted()) {
+    private void startGamePolling() {
+        System.out.println("📊 [SpielRaum] startGamePolling()");
+        pollingThread = new Thread(() -> {
+            while (running) {
                 try {
-                    Platform.runLater(() -> chatClientService.fetchLastMessage());
-                    Thread.sleep(500);
+                    String url = "/spiel/status?raumName=" + raumName +
+                            "&spielerName=" + aktuellerSpieler.benutzername();
+                    String response = verbindung.get(url);
+                    if (response != null && !response.isEmpty()) {
+                        verarbeiteServerAntwort(response);
+                    }
+                    Thread.sleep(800);
                 } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
+                    break;
                 } catch (Exception e) {
-                    e.printStackTrace();
+                    System.err.println("❌ [SpielRaum] Polling Fehler: " + e.getMessage());
                 }
             }
         });
         pollingThread.setDaemon(true);
         pollingThread.start();
+        System.out.println("📊 [SpielRaum] Polling gestartet");
+    }
+
+    private void verarbeiteServerAntwort(String response) {
+        try {
+            SpielStatusDTO status = Json.fromJson(response, SpielStatusDTO.class);
+            if (status == null) return;
+
+            String statusStr = status.status();
+            System.out.println("📊 [SpielRaum] Status: " + statusStr);
+            System.out.println("   📊 alleKarten: " + status.alleKarten());
+            System.out.println("   📊 handKarten: " + status.handKarten());
+
+            // Timer
+            int timerVomServer = status.timerSekunden();
+            if (timerVomServer >= 0 && timerVomServer != serverTimerSekunden) {
+                serverTimerSekunden = timerVomServer;
+                Platform.runLater(() -> updateTimer(serverTimerSekunden));
+            }
+
+            // Zug
+            int neuerZug = status.aktuellerZug();
+            if (neuerZug > 0 && neuerZug != aktuellerZug) {
+                this.aktuellerZug = neuerZug;
+                System.out.println("🔄 [SpielRaum] Zug mis à jour: " + aktuellerZug);
+            }
+
+            // REVEAL
+            if ("REVEAL".equals(statusStr) ||
+                    ("WAITING".equals(statusStr) && status.alleKarten() != null && !status.alleKarten().isEmpty())) {
+
+                Map<String, String> alleKarten = status.alleKarten();
+                System.out.println("🎴🎴🎴 [SpielRaum] REVEAL DETECTED !!! 🎴🎴🎴");
+                System.out.println("   📊 alleKarten: " + alleKarten);
+                System.out.println("   🔍 auslageBox = " + (auslageBox != null ? "non null" : "NULL"));
+
+                this.isRevealPhase = true;
+
+                if (alleKarten != null && !alleKarten.isEmpty()) {
+                    System.out.println("   ✅ " + alleKarten.size() + " cartes à afficher");
+                    Platform.runLater(() -> {
+                        if (auslageBox != null) {
+                            auslageBox.getChildren().clear();
+                            for (Map.Entry<String, String> entry : alleKarten.entrySet()) {
+                                String spielerName = entry.getKey();
+                                String kartenName = entry.getValue();
+                                String typ = getKartenTypFromName(kartenName);
+                                addCardToAuslage(spielerName, kartenName, typ);
+                            }
+                            System.out.println("   ✅ Auslage a " + auslageBox.getChildren().size() + " cartes");
+                        }
+                        disableCards(true);
+                    });
+
+                    new Thread(() -> {
+                        try {
+                            Thread.sleep(1500);
+                            sendeContinueSpiel();
+                        } catch (InterruptedException e) {
+                            Thread.currentThread().interrupt();
+                        }
+                    }).start();
+                }
+                return;
+            }
+
+            // GAME_END
+            if ("GAME_END".equals(statusStr)) {
+                System.out.println("🏆 [SpielRaum] GAME_END");
+                Platform.runLater(() -> {
+                    String gewinner = status.gewinner();
+                    if (gewinner != null) {
+                        showInfo("🏆 " + gewinner + " hat gewonnen!");
+                    }
+                    disableCards(true);
+                });
+                return;
+            }
+
+            // NEW_ROUND
+            if ("NEW_ROUND".equals(statusStr)) {
+                System.out.println("🔄 [SpielRaum] NEW_ROUND");
+                this.aktuellerZug = 1;
+                this.isRevealPhase = false;
+                this.ersteKartenEmpfangen = false;
+
+                Platform.runLater(() -> {
+                    if (auslageBox != null) auslageBox.getChildren().clear();
+                    handKartenBox.getChildren().clear();
+                    resetTimer();
+                    updateRunde(status.aktuelleRunde());
+                });
+
+                if (status.handKarten() != null && !status.handKarten().isEmpty()) {
+                    List<Karte> neueHand = convertStringToKarten(status.handKarten());
+                    aktuelleHand = neueHand;
+                    Platform.runLater(() -> {
+                        updateHand(neueHand);
+                        updateRunde(status.aktuelleRunde());
+                        disableCards(false);
+                    });
+                }
+                this.ersteKartenEmpfangen = true;
+                return;
+            }
+
+            // WAITING
+            if ("WAITING".equals(statusStr)) {
+                Platform.runLater(() -> {
+                    if (!ersteKartenEmpfangen) {
+                        if (status.handKarten() != null && !status.handKarten().isEmpty()) {
+                            List<Karte> hand = convertStringToKarten(status.handKarten());
+                            aktuelleHand = hand;
+                            ersteKartenEmpfangen = true;
+                            updateHand(hand);
+                            disableCards(false);
+                            System.out.println("✅ [SpielRaum] Erste Karten: " + hand.size());
+                        }
+                    }
+                    disableCards(false);
+                });
+
+                updateGegner();
+
+                if (status.aktuelleRunde() > 0 && status.aktuelleRunde() != aktuelleRunde) {
+                    aktuelleRunde = status.aktuelleRunde();
+                    Platform.runLater(() -> updateRunde(aktuelleRunde));
+                }
+                return;
+            }
+
+            // NO_GAME
+            if ("NO_GAME".equals(statusStr)) {
+                System.out.println("⚠️ [SpielRaum] Kein aktives Spiel");
+                return;
+            }
+
+        } catch (Exception e) {
+            System.err.println("❌ [SpielRaum] Fehler: " + e.getMessage());
+            e.printStackTrace();
+        }
+    }
+
+    // ============================================================
+    // 2. KARTEN
+    // ============================================================
+
+    public void updateHand(List<Karte> karten) {
+        Platform.runLater(() -> {
+            handKartenBox.getChildren().clear();
+            System.out.println("📊 [SpielRaum] updateHand: " + (karten != null ? karten.size() : 0) + " cartes");
+
+            if (karten != null) {
+                for (int i = 0; i < karten.size(); i++) {
+                    Karte karte = karten.get(i);
+                    final int index = i;
+                    String name = karte.getName();
+                    String typ = getKartenTypFromName(name);
+                    int wert = getKartenWertFromName(name);
+
+                    System.out.println("   📝 Ajout carte " + i + ": " + name);
+
+                    Runnable onCardClick = () -> {
+                        System.out.println("🔁 [SpielRaum] onCardClick pour: " + name + " (Index: " + index + ")");
+                        if (this != null) {
+                            onCardSelected(index, name);
+                        } else {
+                            System.err.println("❌ [SpielRaum] this est NULL !");
+                        }
+                    };
+
+                    addCardToHand(name, typ, wert, onCardClick);
+                }
+                setKartenAnzahl(karten.size());
+            }
+        });
+    }
+
+    private void addCardToHand(String name, String typ, int wert, Runnable onAction) {
+        System.out.println("➕ [SpielRaum] addCardToHand: " + name);
+        System.out.println("   🔍 onAction = " + (onAction != null ? "non null" : "NULL"));
+
+        VBox card = createCardView(name, typ, wert, true);
+        card.setCursor(javafx.scene.Cursor.HAND);
+
+        card.setOnMouseClicked(e -> {
+            System.out.println("🖱️ [SpielRaum] KARTE GEKLICKT: " + name);
+            System.out.println("   🔍 onAction = " + (onAction != null ? "non null" : "NULL"));
+            if (onAction != null) {
+                System.out.println("🚀 [SpielRaum] onAction.run() appelé");
+                onAction.run();
+            } else {
+                System.err.println("❌ [SpielRaum] onAction est NULL !");
+            }
+        });
+
+        handKartenBox.getChildren().add(card);
+        updateKartenAnzahl();
+    }
+
+    public void onCardSelected(int kartenIndex, String kartenName) {
+        System.out.println("🖱️ [SpielRaum] onCardSelected: " + kartenName + " (Index: " + kartenIndex + ")");
+        System.out.println("   📊 isRevealPhase: " + isRevealPhase);
+        System.out.println("   📊 wartetAufServer: " + wartetAufServer);
+        System.out.println("   📊 aktuelleHand size: " + (aktuelleHand != null ? aktuelleHand.size() : 0));
+
+        if (isRevealPhase) {
+            System.out.println("⚠️ REVEAL-Phase - Kartenwahl nicht erlaubt!");
+            return;
+        }
+
+        if (wartetAufServer) {
+            System.out.println("⚠️ Warte bereits auf Server!");
+            return;
+        }
+
+        if (aktuelleHand == null || kartenIndex >= aktuelleHand.size()) {
+            System.err.println("❌ Ungültiger Kartenindex: " + kartenIndex);
+            return;
+        }
+
+        gewaehlteKarte = kartenName;
+        gewaehlterIndex = kartenIndex;
+
+        Platform.runLater(() -> markCardAsSelected(kartenIndex));
+        sendCardChoice();
+    }
+
+    private void sendCardChoice() {
+        System.out.println("🔥🔥🔥 [SpielRaum] sendCardChoice() A ETE APPELE !!! 🔥🔥🔥");
+
+        if (gewaehlteKarte == null) {
+            System.out.println("⚠️ [SpielRaum] Keine Karte zum Senden!");
+            return;
+        }
+
+        System.out.println("📤 [SpielRaum] Sende: " + gewaehlteKarte);
+        System.out.println("   📊 aktuellerZug: " + aktuellerZug);
+        System.out.println("   📊 aktuelleRunde: " + aktuelleRunde);
+        System.out.println("   📊 raumName: " + raumName);
+        System.out.println("   📊 spieler: " + aktuellerSpieler.benutzername());
+
+        wartetAufServer = true;
+        disableCards(true);
+
+        KartenWahlDTO dto = new KartenWahlDTO(
+                raumName,
+                aktuellerSpieler.benutzername(),
+                gewaehlterIndex,
+                gewaehlteKarte,
+                aktuelleRunde,
+                aktuellerZug
+        );
+
+        String jsonRequest = Json.toJson(dto);
+        System.out.println("📦 [SpielRaum] JSON Request: " + jsonRequest);
+
+        final String karteTemp = gewaehlteKarte;
+        final int indexTemp = gewaehlterIndex;
+
+        new Thread(() -> {
+            try {
+                System.out.println("📤 [SpielRaum] Envoi de la requête POST...");
+                String response = verbindung.post("/spiel/waehleKarte", jsonRequest);
+                System.out.println("📥 [SpielRaum] Antwort: " + response);
+
+                Platform.runLater(() -> {
+                    if (indexTemp >= 0 && indexTemp < handKartenBox.getChildren().size()) {
+                        handKartenBox.getChildren().remove(indexTemp);
+                        updateKartenAnzahl();
+                        System.out.println("🗑️ [SpielRaum] Carte supprimée: " + karteTemp);
+                    }
+                    wartetAufServer = false;
+                    disableCards(false);
+                    gewaehlteKarte = null;
+                    gewaehlterIndex = -1;
+                });
+
+            } catch (Exception e) {
+                System.err.println("❌ [SpielRaum] Fehler: " + e.getMessage());
+                e.printStackTrace();
+                Platform.runLater(() -> {
+                    wartetAufServer = false;
+                    disableCards(false);
+                });
+            }
+        }).start();
+    }
+
+    private void sendeContinueSpiel() {
+        System.out.println("📤 [SpielRaum] Sende continueSpiel...");
+        try {
+            String jsonRequest = "{\"raumName\":\"" + raumName +
+                    "\", \"spielerName\":\"" + aktuellerSpieler.benutzername() + "\"}";
+            String response = verbindung.post("/spiel/continue", jsonRequest);
+            System.out.println("📥 [SpielRaum] continueSpiel: " + response);
+            this.isRevealPhase = false;
+        } catch (Exception e) {
+            System.err.println("❌ continueSpiel Fehler: " + e.getMessage());
+            this.isRevealPhase = false;
+        }
+    }
+
+    // ============================================================
+    // 3. AUSLAGE
+    // ============================================================
+
+    private void addCardToAuslage(String spielerName, String cardName, String typ) {
+        System.out.println("➕ [SpielRaum] addCardToAuslage: " + cardName + " pour " + spielerName);
+
+        if (auslageBox == null) {
+            System.err.println("❌ [SpielRaum] auslageBox est NULL !");
+            return;
+        }
+
+        VBox card = createAuslageCard(cardName, typ, spielerName);
+        auslageBox.getChildren().add(card);
+        System.out.println("✅ [SpielRaum] Auslage a " + auslageBox.getChildren().size() + " cartes");
+    }
+
+    private VBox createAuslageCard(String cardName, String typ, String spielerName) {
+        VBox card = new VBox(3);
+        card.setAlignment(Pos.CENTER);
+        card.setPadding(new Insets(4, 6, 4, 6));
+        card.setPrefWidth(65);
+        card.setPrefHeight(80);
+        card.setStyle("-fx-background-color: white; -fx-background-radius: 8; -fx-border-color: #D2691E; -fx-border-width: 2; -fx-border-radius: 8; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.1), 4, 0, 0, 2);");
+
+        Image cardImage = loadCardImage(typ);
+        if (cardImage != null) {
+            ImageView imageView = new ImageView(cardImage);
+            imageView.setFitWidth(35);
+            imageView.setFitHeight(35);
+            imageView.setPreserveRatio(true);
+            card.getChildren().add(imageView);
+        }
+
+        Label nameLabel = new Label(cardName.length() > 12 ? cardName.substring(0, 10) + "..." : cardName);
+        nameLabel.setStyle("-fx-font-size: 7px; -fx-font-weight: bold; -fx-text-fill: #333; -fx-text-alignment: center;");
+        card.getChildren().add(nameLabel);
+
+        Label playerLabel = new Label("👤 " + (spielerName.length() > 10 ? spielerName.substring(0, 8) + "..." : spielerName));
+        playerLabel.setStyle("-fx-font-size: 6px; -fx-text-fill: #666; -fx-font-weight: bold;");
+        card.getChildren().add(playerLabel);
+
+        return card;
+    }
+
+    // ============================================================
+    // 4. UI METHODEN
+    // ============================================================
+
+    private VBox createCardView(String name, String typ, int wert, boolean isHandCard) {
+        VBox card = new VBox(3);
+        card.setAlignment(Pos.CENTER);
+        card.setPadding(new Insets(4));
+
+        String borderColor = getCardBorderColor(typ);
+
+        if (isHandCard) {
+            card.setStyle("-fx-background-color: white; -fx-background-radius: 8; -fx-cursor: hand;");
+            card.setPrefWidth(65);
+            card.setPrefHeight(90);
+            card.setEffect(new DropShadow(3, Color.rgb(0, 0, 0, 0.1)));
+
+            card.setOnMouseEntered(e -> {
+                card.setStyle("-fx-background-color: #FFE4B5; -fx-background-radius: 8; -fx-cursor: hand;");
+                card.setEffect(new DropShadow(6, Color.rgb(255, 107, 107, 0.2)));
+            });
+            card.setOnMouseExited(e -> {
+                card.setStyle("-fx-background-color: white; -fx-background-radius: 8; -fx-cursor: hand;");
+                card.setEffect(new DropShadow(3, Color.rgb(0, 0, 0, 0.1)));
+            });
+        }
+
+        Image cardImage = loadCardImage(typ);
+        if (cardImage != null) {
+            ImageView imageView = new ImageView(cardImage);
+            imageView.setFitWidth(isHandCard ? 40 : 30);
+            imageView.setFitHeight(isHandCard ? 40 : 30);
+            imageView.setPreserveRatio(true);
+            card.getChildren().add(imageView);
+        }
+
+        Label nameLabel = new Label(name.length() > 15 ? name.substring(0, 13) + "..." : name);
+        nameLabel.setStyle("-fx-font-size: " + (isHandCard ? "7px" : "6px") +
+                "; -fx-font-weight: bold; -fx-text-fill: #4A4A4A; -fx-text-alignment: center;");
+        nameLabel.setWrapText(true);
+        nameLabel.setMaxWidth(isHandCard ? 55 : 45);
+        card.getChildren().add(nameLabel);
+
+        if (wert > 0) {
+            Label wertLabel = new Label("⭐" + wert);
+            wertLabel.setStyle("-fx-font-size: " + (isHandCard ? "8px" : "6px") +
+                    "; -fx-text-fill: #FF6B6B; -fx-font-weight: bold;");
+            card.getChildren().add(wertLabel);
+        }
+
+        if (isHandCard) {
+            card.setStyle(card.getStyle() + " -fx-border-color: " + borderColor + "; -fx-border-width: 2; -fx-border-radius: 8;");
+        }
+
+        return card;
+    }
+
+    public void updateKartenAnzahl() {
+        int count = handKartenBox.getChildren().size();
+        kartenAnzahlLabel.setText("(" + count + " Karten)");
+    }
+
+    public void setKartenAnzahl(int anzahl) {
+        kartenAnzahlLabel.setText("(" + anzahl + " Karten)");
+    }
+
+    public void disableCards(boolean disabled) {
+        handKartenBox.setDisable(disabled);
+        for (Node card : handKartenBox.getChildren()) {
+            card.setOpacity(disabled ? 0.6 : 1.0);
+            card.setMouseTransparent(disabled);
+        }
+    }
+
+    public void markCardAsSelected(int index) {
+        if (index >= 0 && index < handKartenBox.getChildren().size()) {
+            Node selected = handKartenBox.getChildren().get(index);
+            if (selected instanceof VBox) {
+                VBox card = (VBox) selected;
+                card.setStyle(card.getStyle() + " -fx-border-color: #FF6B6B; -fx-border-width: 3;");
+                card.setEffect(new Glow(0.3));
+            }
+        }
+    }
+
+    private void updateGegner() {
+        if (gegnerBox == null) return;
+        Platform.runLater(() -> {
+            gegnerBox.getChildren().clear();
+        });
+    }
+
+    public void updateRunde(int runde) {
+        if (rundeLabel == null) return;
+        rundeLabel.setText("Runde " + runde);
+        System.out.println("📊 [SpielRaum] Runde: " + runde);
+    }
+
+    public void updateTimer(int sekunden) {
+        timerLabel.setText(sekunden + "s");
+        if (timerProgress != null) {
+            double progress = (double) sekunden / 30;
+            timerProgress.setProgress(Math.max(0, Math.min(1, progress)));
+        }
+    }
+
+    public void resetTimer() {
+        updateTimer(30);
     }
 
     private void startTimer(int seconds) {
         remainingSeconds = seconds;
         timerLabel.setText(remainingSeconds + "s");
-
-        timer = new Timeline(
-                new KeyFrame(Duration.seconds(1), event -> {
-                    remainingSeconds--;
-                    timerLabel.setText(remainingSeconds + "s");
-
-                    if (remainingSeconds <= 0) {
-                        timer.stop();
-                        onTimerFinished();
-                    }
-                })
-        );
+        timer = new Timeline(new KeyFrame(Duration.seconds(1), event -> {
+            remainingSeconds--;
+            timerLabel.setText(remainingSeconds + "s");
+            if (remainingSeconds <= 0) {
+                timer.stop();
+                onTimerFinished();
+            }
+        }));
         timer.setCycleCount(Timeline.INDEFINITE);
         timer.play();
+        System.out.println("⏰ [SpielRaum] Timer gestartet: " + seconds + "s");
     }
 
     private void onTimerFinished() {
-        System.out.println("Le timer est terminé dans la room " + roomId + " !");
+        System.out.println("⏰ [SpielRaum] Timer abgelaufen!");
+    }
+
+    // ============================================================
+    // 5. CHAT
+    // ============================================================
+
+    @FXML
+    public void handleClickQuit(ActionEvent actionEvent) {
+        System.out.println("🚪 [SpielRaum] Verlasse Spielraum " + roomId);
+        stop();
+        Stage stage = (Stage) quit.getScene().getWindow();
+        stage.close();
+    }
+
+    @FXML
+    public void handleClickSend(ActionEvent actionEvent) {
+        String text = messageField.getText().trim();
+        if (text.isEmpty()) return;
+
+        addMessageRight(text);
+        Message msg = new Message(session.getBenutzername(), text, LocalDateTime.now(), roomId);
+        chatClientService.sendMessage(msg);
+        messageField.clear();
     }
 
     public void addMessageLeft(String text) {
         Label label = new Label(text);
-        label.getStyleClass().add("message-left");
-
+        label.setStyle("-fx-background-color: #dfefff; -fx-padding: 8; -fx-background-radius: 10; -fx-text-fill: #2d3436; -fx-wrap-text: true;");
         HBox box = new HBox(label);
         box.setAlignment(Pos.CENTER_LEFT);
-
+        box.setMaxWidth(300);
         messagesBox.getChildren().add(box);
         scrollToBottom();
     }
 
     public void addMessageRight(String text) {
         Label label = new Label(text);
-        label.getStyleClass().add("message-right");
-
+        label.setStyle("-fx-background-color: #74b9ff; -fx-padding: 8; -fx-background-radius: 10; -fx-text-fill: white; -fx-wrap-text: true;");
         HBox box = new HBox(label);
         box.setAlignment(Pos.CENTER_RIGHT);
-
+        box.setMaxWidth(300);
         messagesBox.getChildren().add(box);
         scrollToBottom();
     }
@@ -154,5 +728,149 @@ public class SpielRaumController {
     private void scrollToBottom() {
         scrollPane.layout();
         Platform.runLater(() -> scrollPane.setVvalue(1.0));
+    }
+
+    private void startChatPolling() {
+        chatPollingThread = new Thread(() -> {
+            while (running && !Thread.currentThread().isInterrupted()) {
+                try {
+                    Platform.runLater(() -> {
+                        if (chatClientService != null) {
+                            chatClientService.fetchLastMessage();
+                        }
+                    });
+                    Thread.sleep(500);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    break;
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+            }
+        });
+        chatPollingThread.setDaemon(true);
+        chatPollingThread.start();
+    }
+
+    // ============================================================
+    // 6. TEST - BOUTON POUR ENVOYER UNE CARTE
+    // ============================================================
+
+    @FXML
+    public void testSendCard() {
+        System.out.println("🧪 [SpielRaum] TEST BOUTON CLIQUE !");
+        System.out.println("   📌 raumName: " + raumName);
+        System.out.println("   📌 spieler: " + (aktuellerSpieler != null ? aktuellerSpieler.benutzername() : "NULL"));
+        System.out.println("   📌 verbindung: " + (verbindung != null ? "non null" : "NULL"));
+
+        if (verbindung == null) {
+            System.err.println("❌ [SpielRaum] verbindung est NULL !");
+            return;
+        }
+
+        try {
+            String json = "{\"raumName\":\"" + raumName + "\",\"spielerName\":\"" +
+                    aktuellerSpieler.benutzername() + "\",\"kartenIndex\":0,\"kartenName\":\"Wasabi\",\"runde\":1,\"zug\":1}";
+
+            System.out.println("📤 [SpielRaum] Envoi test: " + json);
+            String response = verbindung.post("/spiel/waehleKarte", json);
+            System.out.println("📥 [SpielRaum] Réponse test: " + response);
+
+        } catch (Exception e) {
+            System.err.println("❌ [SpielRaum] Erreur test: " + e.getMessage());
+            e.printStackTrace();
+        }
+    }
+
+    // ============================================================
+    // 7. HILFSMETHODEN
+    // ============================================================
+
+    private String getKartenTypFromName(String kartenName) {
+        String name = kartenName.toLowerCase();
+        if (name.contains("maki")) return "maki";
+        if (name.contains("tempura")) return "tempura";
+        if (name.contains("sashimi")) return "sashimi";
+        if (name.contains("nigiri")) return "nigiri";
+        if (name.contains("wasabi")) return "wasabi";
+        if (name.contains("pudding")) return "pudding";
+        if (name.contains("staebchen") || name.contains("stäbchen")) return "staebchen";
+        if (name.contains("teigtasche") || name.contains("dumpling")) return "teigtasche";
+        return "karte";
+    }
+
+    private int getKartenWertFromName(String kartenName) {
+        String name = kartenName.toLowerCase();
+        if (name.contains("lachs")) return 2;
+        if (name.contains("thunfisch")) return 3;
+        if (name.contains("ei")) return 1;
+        return 0;
+    }
+
+    private List<Karte> convertStringToKarten(List<String> kartenNamen) {
+        List<Karte> karten = new ArrayList<>();
+        if (kartenNamen == null) return karten;
+        for (String name : kartenNamen) {
+            String typ = getKartenTypFromName(name);
+            karten.add(new DummyKarte(name, typ));
+        }
+        return karten;
+    }
+
+    private String getCardBorderColor(String typ) {
+        switch (typ.toLowerCase()) {
+            case "maki": return "#2ECC71";
+            case "tempura": return "#E67E22";
+            case "sashimi": return "#E74C3C";
+            case "nigiri": return "#F1C40F";
+            case "wasabi": return "#1ABC9C";
+            case "pudding": return "#9B59B6";
+            case "staebchen": return "#3498DB";
+            case "teigtasche": return "#E67E22";
+            default: return "#D2691E";
+        }
+    }
+
+    private Image loadCardImage(String typ) {
+        String path = "/images/Karten/" + typ.toLowerCase() + ".png";
+        if (imageCache.containsKey(path)) {
+            return imageCache.get(path);
+        }
+        try {
+            var url = getClass().getResourceAsStream(path);
+            if (url == null) return null;
+            Image image = new Image(url, 80, 100, true, true);
+            imageCache.put(path, image);
+            return image;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private void showInfo(String message) {
+        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        alert.setTitle("Information");
+        alert.setHeaderText(null);
+        alert.setContentText(message);
+        alert.showAndWait();
+    }
+
+    // ============================================================
+    // 8. STOP
+    // ============================================================
+
+    public void stop() {
+        System.out.println("🛑 [SpielRaum] stop() appelé");
+        running = false;
+        if (pollingThread != null) {
+            pollingThread.interrupt();
+        }
+        if (chatPollingThread != null) {
+            chatPollingThread.interrupt();
+        }
+        if (timer != null) {
+            timer.stop();
+        }
+        System.out.println("🛑 [SpielRaum] SpielRaumController gestoppt");
     }
 }

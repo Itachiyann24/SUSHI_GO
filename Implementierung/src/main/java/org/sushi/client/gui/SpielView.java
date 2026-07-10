@@ -18,7 +18,6 @@ import javafx.scene.text.FontWeight;
 import javafx.scene.text.Text;
 import javafx.scene.text.TextAlignment;
 import javafx.stage.Stage;
-import javafx.util.Duration;
 import org.sushi.client.audio.MusicPlayer;
 import org.sushi.client.audio.SoundManager;
 import org.sushi.client.controller.SpielController;
@@ -30,14 +29,13 @@ import org.sushi.shared.model.Karte;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 /**
  * View-Klasse für das Spiel.
- * Chat zeigt NUR Nachrichten zwischen Spielern an (gemäß Pflichtenheft /LF60/).
- * Systemnachrichten werden nicht im Chat angezeigt.
+ *
+ * @author SEP Gruppe 06
+ * @version 10.0
  */
 public class SpielView {
 
@@ -66,26 +64,15 @@ public class SpielView {
 
     private int timerSeconds = 30;
     private static final int MAX_TIMER = 30;
-
-    public boolean timerRunning = false;
+    private boolean timerRunning = false;
     private int lastSyncedTimerValue = -1;
 
     private static final Map<String, Image> imageCache = new HashMap<>();
     private static final Map<String, Image> iconCache = new HashMap<>();
     private static final Map<String, String> cardTooltips = new HashMap<>();
 
-    private static final DateTimeFormatter CHAT_TIME_FORMATTER = DateTimeFormatter.ofPattern("HH:mm:ss");
-
-    static {
-        cardTooltips.put("maki", "Maki: 6 Punkte für die meisten Rollen, 3 für die zweitmeisten");
-        cardTooltips.put("tempura", "Tempura: 5 Punkte für jedes Paar");
-        cardTooltips.put("sashimi", "Sashimi: 10 Punkte für jedes Trio");
-        cardTooltips.put("nigiri", "Nigiri: 1-3 Punkte je nach Sorte (Lachs=2, Thunfisch=3, Ei=1)");
-        cardTooltips.put("wasabi", "Wasabi: Verdreifacht den nächsten Nigiri");
-        cardTooltips.put("pudding", "Pudding: Bonus am Spielende (+6/-6)");
-        cardTooltips.put("staebchen", "Stäbchen: Erlaubt 2 Karten in einem Zug zu spielen");
-        cardTooltips.put("teigtasche", "Teigtasche: 1,3,6,10,15 Punkte progressiv");
-    }
+    private static final DateTimeFormatter CHAT_TIME_FORMATTER =
+            DateTimeFormatter.ofPattern("HH:mm:ss");
 
     // ============================================================
     // KONSTRUKTOR
@@ -98,15 +85,31 @@ public class SpielView {
         this.controller = controller;
         this.controller.init(verbindung, session, spieler, raumName, chatClientService);
         this.controller.setView(this);
+
+        initTooltips();
         initUI();
 
         stage.setMaximized(true);
-        addAudioControl();
 
         Platform.runLater(() -> {
             startSynchronizedTimer();
             MusicPlayer.getInstance().play(MusicPlayer.MusicType.GAME);
         });
+    }
+
+    // ============================================================
+    // TOOLTIPS
+    // ============================================================
+
+    private void initTooltips() {
+        cardTooltips.put("maki", "Maki: 6 Punkte für die meisten Rollen, 3 für die zweitmeisten");
+        cardTooltips.put("tempura", "Tempura: 5 Punkte für jedes Paar");
+        cardTooltips.put("sashimi", "Sashimi: 10 Punkte für jedes Trio");
+        cardTooltips.put("nigiri", "Nigiri: 1-3 Punkte je nach Sorte");
+        cardTooltips.put("wasabi", "Wasabi: Verdreifacht den nächsten Nigiri");
+        cardTooltips.put("pudding", "Pudding: Bonus am Spielende (+6/-6)");
+        cardTooltips.put("staebchen", "Stäbchen: Erlaubt 2 Karten in einem Zug");
+        cardTooltips.put("teigtasche", "Teigtasche: 1,3,6,10,15 Punkte progressiv");
     }
 
     // ============================================================
@@ -121,7 +124,6 @@ public class SpielView {
         mainLayout.setTop(header);
 
         VBox centerBox = createCenterBox();
-
         ScrollPane centerScroll = new ScrollPane(centerBox);
         centerScroll.setFitToWidth(true);
         centerScroll.setFitToHeight(true);
@@ -142,62 +144,6 @@ public class SpielView {
 
         stage.widthProperty().addListener((obs, oldVal, newVal) -> resizeCards());
         stage.heightProperty().addListener((obs, oldVal, newVal) -> resizeCards());
-    }
-
-    private void addAudioControl() {
-        Button audioButton = new Button("🔊");
-        audioButton.setStyle("-fx-background-color: transparent; -fx-font-size: 20px; -fx-cursor: hand; -fx-padding: 5;");
-        audioButton.setOnAction(e -> {
-            MusicPlayer.getInstance().toggleMute();
-            SoundManager.getInstance().toggleMute();
-            boolean muted = MusicPlayer.getInstance().isMuted();
-            audioButton.setText(muted ? "🔇" : "🔊");
-            if (!muted) {
-                SoundManager.getInstance().play(SoundManager.SoundType.BUTTON_CLICK);
-            }
-        });
-    }
-
-    // ============================================================
-    // REDIMENSIONNEMENT
-    // ============================================================
-
-    private void resizeCards() {
-        if (handKartenBox == null) return;
-
-        int cardCount = handKartenBox.getChildren().size();
-        if (cardCount == 0) return;
-
-        double width = stage.getWidth();
-        double height = stage.getHeight();
-
-        int maxCardsPerRow = Math.max(6, (int)((width - 250) / 75));
-        int rows = (int) Math.ceil((double) cardCount / maxCardsPerRow);
-
-        double cardWidth = Math.min(65, (width - 280) / maxCardsPerRow);
-        double cardHeight = Math.min(85, (height - 300) / Math.max(rows, 1));
-
-        cardWidth = Math.max(45, Math.min(75, cardWidth));
-        cardHeight = Math.max(60, Math.min(95, cardHeight));
-
-        for (Node node : handKartenBox.getChildren()) {
-            if (node instanceof VBox) {
-                VBox card = (VBox) node;
-                card.setPrefWidth(cardWidth);
-                card.setPrefHeight(cardHeight);
-
-                for (Node child : card.getChildren()) {
-                    if (child instanceof ImageView) {
-                        ImageView img = (ImageView) child;
-                        img.setFitWidth(cardWidth * 0.5);
-                        img.setFitHeight(cardHeight * 0.45);
-                    }
-                }
-            }
-        }
-
-        handKartenBox.setMinHeight(cardHeight + 10);
-        handKartenBox.setPrefHeight(cardHeight + 10);
     }
 
     // ============================================================
@@ -250,10 +196,18 @@ public class SpielView {
         Region spacer2 = new Region();
         HBox.setHgrow(spacer2, Priority.ALWAYS);
 
+        Button audioBtn = new Button("🔊");
+        audioBtn.setStyle("-fx-background-color: transparent; -fx-font-size: 16px; -fx-cursor: hand; -fx-padding: 3;");
+        audioBtn.setOnAction(e -> {
+            MusicPlayer.getInstance().toggleMute();
+            SoundManager.getInstance().toggleMute();
+            audioBtn.setText(MusicPlayer.getInstance().isMuted() ? "🔇" : "🔊");
+        });
+
         Button leaveBtn = createIconButton("/images/Icons/quit.png", 20, 20);
         leaveBtn.setOnAction(e -> controller.onLeaveGame());
 
-        header.getChildren().addAll(backBtn, titleBox, spacer, timerContainer, rundeLabel, punkteLabel, spacer2, leaveBtn);
+        header.getChildren().addAll(backBtn, titleBox, spacer, timerContainer, rundeLabel, punkteLabel, spacer2, audioBtn, leaveBtn);
         return header;
     }
 
@@ -346,63 +300,7 @@ public class SpielView {
     }
 
     // ============================================================
-    // AUSLAGE
-    // ============================================================
-
-    public void addCardToAuslage(String spielerName, String cardName, String typ) {
-        SoundManager.getInstance().play(SoundManager.SoundType.CARD_REVEAL);
-        VBox card = createAuslageCard(cardName, typ, spielerName);
-        auslageBox.getChildren().add(card);
-    }
-
-    private VBox createAuslageCard(String cardName, String typ, String spielerName) {
-        VBox card = new VBox(3);
-        card.setAlignment(Pos.CENTER);
-        card.setPadding(new Insets(4, 6, 4, 6));
-        card.setPrefWidth(65);
-        card.setPrefHeight(80);
-        card.setStyle("-fx-background-color: white; -fx-background-radius: 8; -fx-border-color: #D2691E; -fx-border-width: 2; -fx-border-radius: 8; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.1), 4, 0, 0, 2);");
-
-        Image cardImage = loadCardImage(typ);
-        if (cardImage != null) {
-            ImageView imageView = new ImageView(cardImage);
-            imageView.setFitWidth(35);
-            imageView.setFitHeight(35);
-            imageView.setPreserveRatio(true);
-            card.getChildren().add(imageView);
-        }
-
-        Label nameLabel = new Label(cardName.length() > 12 ? cardName.substring(0, 10) + "..." : cardName);
-        nameLabel.setStyle("-fx-font-size: 7px; -fx-font-weight: bold; -fx-text-fill: #333; -fx-text-alignment: center;");
-        card.getChildren().add(nameLabel);
-
-        Label playerLabel = new Label("👤 " + (spielerName.length() > 10 ? spielerName.substring(0, 8) + "..." : spielerName));
-        playerLabel.setStyle("-fx-font-size: 6px; -fx-text-fill: #666; -fx-font-weight: bold;");
-        card.getChildren().add(playerLabel);
-
-        return card;
-    }
-
-    public void clearAuslage() {
-        auslageBox.getChildren().clear();
-    }
-
-    public void showRevealedCards(Map<String, String> alleKarten) {
-        Platform.runLater(() -> {
-            clearAuslage();
-            SoundManager.getInstance().play(SoundManager.SoundType.CARD_REVEAL);
-            for (Map.Entry<String, String> entry : alleKarten.entrySet()) {
-                String spielerName = entry.getKey();
-                String kartenName = entry.getValue();
-                String typ = getKartenTypFromName(kartenName);
-                addCardToAuslage(spielerName, kartenName, typ);
-            }
-            // ❌ KEINE Chat-Nachricht für aufgedeckte Karten
-        });
-    }
-
-    // ============================================================
-    // CHAT - NUR FÜR SPIELER-KOMMUNIKATION
+    // CHAT
     // ============================================================
 
     private VBox createChatPanel() {
@@ -429,17 +327,25 @@ public class SpielView {
         chatInputField.setPromptText("Nachricht...");
         chatInputField.setStyle("-fx-background-radius: 12; -fx-padding: 4 8; -fx-background-color: white; -fx-border-color: #FFE4B5; -fx-border-radius: 12; -fx-font-size: 11px;");
         HBox.setHgrow(chatInputField, Priority.ALWAYS);
+
         chatInputField.setOnAction(e -> {
-            controller.onSendMessage(chatInputField.getText());
-            chatInputField.clear();
+            String text = chatInputField.getText();
+            if (text != null && !text.trim().isEmpty()) {
+                controller.onSendMessage(text);
+                chatInputField.clear();
+            }
         });
 
         Button sendBtn = createIconButton("/images/Icons/send.png", 16, 16);
         sendBtn.setStyle("-fx-background-color: #4ECDC4; -fx-background-radius: 12; -fx-cursor: hand; -fx-padding: 4 8;");
         sendBtn.setOnAction(e -> {
-            controller.onSendMessage(chatInputField.getText());
-            chatInputField.clear();
+            String text = chatInputField.getText();
+            if (text != null && !text.trim().isEmpty()) {
+                controller.onSendMessage(text);
+                chatInputField.clear();
+            }
         });
+
         inputBox.getChildren().addAll(chatInputField, sendBtn);
 
         chatPanel.getChildren().addAll(chatTitle, chatScrollPane, inputBox);
@@ -447,106 +353,223 @@ public class SpielView {
     }
 
     // ============================================================
-    // CHAT-NACHRICHT HINZUFÜGEN
+    // KARTENINTERAKTION
     // ============================================================
 
-    /**
-     * Fügt eine Chat-Nachricht zur Anzeige hinzu.
-     * Wird NUR für Spieler-Nachrichten verwendet (gemäß Pflichtenheft /LF60/).
-     *
-     * @param sender Der Absender der Nachricht
-     * @param text Der Nachrichtentext
-     * @param timestamp Der Zeitstempel (kann "Jetzt" oder ein Datumsformat sein)
-     */
-    public void addChatMessage(String sender, String text, String timestamp) {
-        String displayTime;
+    public void updateHand(List<Karte> karten) {
+        Platform.runLater(() -> {
+            System.out.println("🔥🔥🔥 [VIEW] updateHand AUFGERUFEN !!!");
+            System.out.println("   📊 karten = " + karten);
+            System.out.println("   📊 karten.size() = " + (karten != null ? karten.size() : "null"));
 
-        if ("Jetzt".equals(timestamp) || timestamp == null || timestamp.isEmpty()) {
-            displayTime = "Jetzt";
-        } else {
-            try {
-                LocalDateTime dateTime = LocalDateTime.parse(timestamp);
-                displayTime = dateTime.format(CHAT_TIME_FORMATTER);
-            } catch (Exception e) {
-                displayTime = timestamp;
+            handKartenBox.getChildren().clear();
+
+            if (karten == null || karten.isEmpty()) {
+                System.out.println("⚠️ [VIEW] Keine Karten empfangen - zeige Test-Karten an");
+                showTestCards();
+                return;
             }
-        }
 
-        String messageText = "[" + displayTime + "] " + sender + ": " + text;
-        Label msg = new Label(messageText);
-        msg.setStyle("-fx-text-fill: #4A4A4A; -fx-wrap-text: true; -fx-padding: 1; -fx-font-size: 11px;");
+            for (int i = 0; i < karten.size(); i++) {
+                Karte karte = karten.get(i);
+                final int index = i;
+                String name = karte.getName();
+                String typ = getKartenTypFromName(name);
+                int wert = getKartenWertFromName(name);
 
-        if ("System".equals(sender)) {
-            msg.setStyle("-fx-text-fill: #9B9B9B; -fx-font-style: italic; -fx-font-size: 11px;");
-        }
+                System.out.println("   📝 Karte " + i + ": " + name + " (" + typ + ")");
 
-        if (Platform.isFxApplicationThread()) {
-            chatMessagesBox.getChildren().add(msg);
-            chatScrollPane.setVvalue(1.0);
-        } else {
-            Platform.runLater(() -> {
-                chatMessagesBox.getChildren().add(msg);
-                chatScrollPane.setVvalue(1.0);
+                Runnable onCardClick = () -> {
+                    System.out.println("🖱️ [VIEW] Karte geklickt: " + name + " (Index: " + index + ")");
+                    if (controller != null) {
+                        controller.onCardSelected(index, name);
+                    } else {
+                        System.err.println("❌ [VIEW] controller ist NULL!");
+                    }
+                };
+
+                VBox card = createCardView(name, typ, wert, true);
+                card.setCursor(javafx.scene.Cursor.HAND);
+                card.setMouseTransparent(false);
+                card.setDisable(false);
+
+                card.setOnMouseClicked(e -> {
+                    System.out.println("🖱️ [VIEW] MOUSE CLICK auf: " + name);
+                    if (onCardClick != null) {
+                        onCardClick.run();
+                    }
+                });
+
+                card.setOnMouseEntered(e -> {
+                    card.setStyle(card.getStyle() + " -fx-scale-x: 1.05; -fx-scale-y: 1.05;");
+                    card.setEffect(new DropShadow(10, Color.rgb(255, 107, 107, 0.3)));
+                });
+                card.setOnMouseExited(e -> {
+                    card.setStyle(card.getStyle().replace(" -fx-scale-x: 1.05; -fx-scale-y: 1.05;", ""));
+                    card.setEffect(new DropShadow(3, Color.rgb(0, 0, 0, 0.1)));
+                });
+
+                handKartenBox.getChildren().add(card);
+            }
+
+            kartenAnzahlLabel.setText("(" + karten.size() + " Karten)");
+            disableCards(false);
+            resizeCards();
+
+            System.out.println("✅ [VIEW] " + karten.size() + " Karten angezeigt");
+        });
+    }
+
+    private void showTestCards() {
+        System.out.println("🧪 [VIEW] Zeige Test-Karten an...");
+
+        String[] testKarten = {
+                "Maki (3 Rollen)", "Maki (2 Rollen)", "Tempura", "Sashimi",
+                "Nigiri (LACHS)", "Wasabi", "Pudding", "Teigtasche", "Stäbchen"
+        };
+
+        for (int i = 0; i < testKarten.length; i++) {
+            String name = testKarten[i];
+            String typ = getKartenTypFromName(name);
+            int wert = getKartenWertFromName(name);
+            final int index = i;
+
+            Runnable onCardClick = () -> {
+                System.out.println("🔁 [VIEW] Test-Karte geklickt: " + name);
+                if (controller != null) {
+                    controller.onCardSelected(index, name);
+                }
+            };
+
+            VBox card = createCardView(name, typ, wert, true);
+            card.setCursor(javafx.scene.Cursor.HAND);
+            card.setMouseTransparent(false);
+            card.setDisable(false);
+
+            card.setOnMouseClicked(e -> {
+                System.out.println("🖱️ [VIEW] Test-Karte geklickt: " + name);
+                if (onCardClick != null) {
+                    onCardClick.run();
+                }
             });
+
+            handKartenBox.getChildren().add(card);
+        }
+        kartenAnzahlLabel.setText("(" + testKarten.length + " Karten - TEST)");
+        disableCards(false);
+        resizeCards();
+    }
+
+    public void disableCards(boolean disabled) {
+        Platform.runLater(() -> {
+            System.out.println("🔒 [VIEW] disableCards(" + disabled + ") aufgerufen");
+            handKartenBox.setDisable(disabled);
+
+            for (Node card : handKartenBox.getChildren()) {
+                card.setDisable(disabled);
+                card.setMouseTransparent(disabled);
+                card.setOpacity(disabled ? 0.6 : 1.0);
+            }
+        });
+    }
+
+    public void markCardAsSelected(int index) {
+        clearCardSelection();
+
+        if (index >= 0 && index < handKartenBox.getChildren().size()) {
+            Node selected = handKartenBox.getChildren().get(index);
+            if (selected instanceof VBox) {
+                VBox card = (VBox) selected;
+                card.setStyle(card.getStyle() + " -fx-border-color: #FF6B6B; -fx-border-width: 3;");
+                card.setEffect(new Glow(0.3));
+            }
         }
     }
 
-    // ============================================================
-    // ICONS & BILDER
-    // ============================================================
+    public void removeCardFromHand(int index) {
+        if (index >= 0 && index < handKartenBox.getChildren().size()) {
+            Node card = handKartenBox.getChildren().get(index);
+            handKartenBox.getChildren().remove(card);
+            updateKartenAnzahl();
+            resizeCards();
+        }
+    }
 
-    private ImageView loadIcon(String path, int width, int height) {
-        try {
-            if (iconCache.containsKey(path)) {
-                Image image = iconCache.get(path);
-                ImageView imageView = new ImageView(image);
-                imageView.setFitWidth(width);
-                imageView.setFitHeight(height);
-                imageView.setPreserveRatio(true);
-                return imageView;
+    public void clearHand() {
+        handKartenBox.getChildren().clear();
+        updateKartenAnzahl();
+    }
+
+    public void clearCardSelection() {
+        for (Node node : handKartenBox.getChildren()) {
+            if (node instanceof VBox) {
+                VBox card = (VBox) node;
+                String style = card.getStyle()
+                        .replace("-fx-border-color: #FF6B6B;", "")
+                        .replace("-fx-border-width: 3;", "-fx-border-width: 2;");
+                card.setStyle(style);
+                card.setEffect(null);
             }
+        }
+    }
 
-            var url = getClass().getResourceAsStream(path);
-            if (url == null) return null;
+    public void updateKartenAnzahl() {
+        int count = handKartenBox.getChildren().size();
+        kartenAnzahlLabel.setText("(" + count + " Karten)");
+    }
 
-            Image image = new Image(url);
-            iconCache.put(path, image);
+    public void setKartenAnzahl(int anzahl) {
+        kartenAnzahlLabel.setText("(" + anzahl + " Karten)");
+    }
 
-            ImageView imageView = new ImageView(image);
-            imageView.setFitWidth(width);
-            imageView.setFitHeight(height);
+    public boolean hatKarten() {
+        return !handKartenBox.getChildren().isEmpty();
+    }
+
+    public int getKartenAnzahl() {
+        return handKartenBox.getChildren().size();
+    }
+
+    // ============================================================
+    // AUSLAGE
+    // ============================================================
+
+    public void addCardToAuslage(String spielerName, String cardName, String typ) {
+        SoundManager.getInstance().play(SoundManager.SoundType.CARD_REVEAL);
+
+        VBox card = new VBox(3);
+        card.setAlignment(Pos.CENTER);
+        card.setPadding(new Insets(4, 6, 4, 6));
+        card.setPrefWidth(65);
+        card.setPrefHeight(80);
+        card.setStyle("-fx-background-color: white; -fx-background-radius: 8; -fx-border-color: #D2691E; -fx-border-width: 2; -fx-border-radius: 8; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.1), 4, 0, 0, 2);");
+
+        Image cardImage = loadCardImage(typ);
+        if (cardImage != null) {
+            ImageView imageView = new ImageView(cardImage);
+            imageView.setFitWidth(35);
+            imageView.setFitHeight(35);
             imageView.setPreserveRatio(true);
-            return imageView;
-        } catch (Exception e) {
-            return null;
+            card.getChildren().add(imageView);
         }
+
+        Label nameLabel = new Label(cardName.length() > 12 ? cardName.substring(0, 10) + "..." : cardName);
+        nameLabel.setStyle("-fx-font-size: 7px; -fx-font-weight: bold; -fx-text-fill: #333; -fx-text-alignment: center;");
+        card.getChildren().add(nameLabel);
+
+        Label playerLabel = new Label("👤 " + (spielerName.length() > 10 ? spielerName.substring(0, 8) + "..." : spielerName));
+        playerLabel.setStyle("-fx-font-size: 6px; -fx-text-fill: #666; -fx-font-weight: bold;");
+        card.getChildren().add(playerLabel);
+
+        auslageBox.getChildren().add(card);
     }
 
-    private Image loadCardImage(String typ) {
-        String path = "/images/Karten/" + typ.toLowerCase() + ".png";
-
-        if (imageCache.containsKey(path)) {
-            return imageCache.get(path);
-        }
-
-        try {
-            var url = getClass().getResourceAsStream(path);
-            if (url == null) {
-                String altPath = "/images/Karten/" + typ.substring(0, 1).toUpperCase() + typ.substring(1) + ".png";
-                url = getClass().getResourceAsStream(altPath);
-                if (url == null) return null;
-                path = altPath;
-            }
-            Image image = new Image(url, 80, 100, true, true);
-            imageCache.put(path, image);
-            return image;
-        } catch (Exception e) {
-            return null;
-        }
+    public void clearAuslage() {
+        auslageBox.getChildren().clear();
     }
 
     // ============================================================
-    // KARTEN
+    // KARTEN-ERSTELLUNG
     // ============================================================
 
     private VBox createCardView(String name, String typ, int wert, boolean isHandCard) {
@@ -562,22 +585,10 @@ public class SpielView {
             card.setPrefHeight(90);
             card.setEffect(new DropShadow(3, Color.rgb(0, 0, 0, 0.1)));
 
-            Tooltip tooltip = new Tooltip(cardTooltips.getOrDefault(typ.toLowerCase(), "Karte: " + name));
+            String tooltipText = cardTooltips.getOrDefault(typ.toLowerCase(), "Karte: " + name);
+            Tooltip tooltip = new Tooltip(tooltipText);
             tooltip.setStyle("-fx-font-size: 9px; -fx-background-color: #333; -fx-text-fill: white; -fx-background-radius: 4;");
             Tooltip.install(card, tooltip);
-
-            card.setOnMouseEntered(e -> {
-                card.setStyle("-fx-background-color: #FFE4B5; -fx-background-radius: 8; -fx-cursor: hand;");
-                card.setEffect(new DropShadow(6, Color.rgb(255, 107, 107, 0.2)));
-            });
-            card.setOnMouseExited(e -> {
-                card.setStyle("-fx-background-color: white; -fx-background-radius: 8; -fx-cursor: hand;");
-                card.setEffect(new DropShadow(3, Color.rgb(0, 0, 0, 0.1)));
-            });
-
-            card.setOnMouseClicked(e -> {
-                SoundManager.getInstance().play(SoundManager.SoundType.CARD_SELECT);
-            });
 
         } else {
             card.setStyle("-fx-background-color: #FFE4B5; -fx-background-radius: 6; -fx-border-color: " + borderColor + "; -fx-border-width: 1.5;");
@@ -630,169 +641,8 @@ public class SpielView {
     }
 
     // ============================================================
-    // TIMER
+    // GEGNER
     // ============================================================
-
-    private void startSynchronizedTimer() {
-        timerRunning = true;
-        timerSeconds = MAX_TIMER;
-        updateTimer(timerSeconds);
-        System.out.println("⏰ Timer gestartet");
-    }
-
-    public void updateTimerSynchronized(int sekunden) {
-        if (sekunden == lastSyncedTimerValue && timerRunning) {
-            return;
-        }
-
-        lastSyncedTimerValue = sekunden;
-        this.timerSeconds = Math.max(0, sekunden);
-
-        Platform.runLater(() -> {
-            timerLabel.setText(this.timerSeconds + "s");
-            double progress = (double) this.timerSeconds / MAX_TIMER;
-            timerProgress.setProgress(progress);
-
-            if (this.timerSeconds <= 5) {
-                timerProgress.setStyle("-fx-progress-color: #E74C3C;");
-                timerBox.setStyle("-fx-background-color: #FF6B6B; -fx-background-radius: 15; -fx-padding: 2 10;");
-                timerLabel.setStyle("-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: white;");
-            } else if (this.timerSeconds <= 10) {
-                timerProgress.setStyle("-fx-progress-color: #F39C12;");
-                timerBox.setStyle("-fx-background-color: #FFE066; -fx-background-radius: 15; -fx-padding: 2 10;");
-                timerLabel.setStyle("-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #333;");
-            } else {
-                timerProgress.setStyle("-fx-progress-color: #2ECC71;");
-                timerBox.setStyle("-fx-background-color: #FFE066; -fx-background-radius: 15; -fx-padding: 2 10;");
-                timerLabel.setStyle("-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #333;");
-            }
-
-            if (this.timerSeconds <= 0 && timerRunning) {
-                timerRunning = false;
-                controller.onTimerExpired();
-            }
-        });
-    }
-
-    public void pauseTimer() {
-        timerRunning = false;
-        System.out.println("⏰ Timer pausiert bei " + timerSeconds + "s");
-    }
-
-    public void resumeTimer() {
-        timerRunning = true;
-        System.out.println("⏰ Timer fortgesetzt bei " + timerSeconds + "s");
-    }
-
-    public void stopTimer() {
-        timerRunning = false;
-        System.out.println("⏰ Timer gestoppt");
-    }
-
-    public void resetTimer() {
-        this.timerSeconds = MAX_TIMER;
-        this.lastSyncedTimerValue = -1;
-        this.timerRunning = true;
-
-        Platform.runLater(() -> {
-            timerLabel.setText(MAX_TIMER + "s");
-            timerProgress.setProgress(1.0);
-            timerProgress.setStyle("-fx-progress-color: #2ECC71;");
-            timerBox.setStyle("-fx-background-color: #FFE066; -fx-background-radius: 15; -fx-padding: 2 10;");
-            timerLabel.setStyle("-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #333;");
-            disableCards(false);
-        });
-
-        System.out.println("⏰ Timer zurückgesetzt");
-    }
-
-    // ============================================================
-    // AVATAR & GEGNER
-    // ============================================================
-
-    private ImageView loadAvatar(String avatarPath) {
-        if (avatarPath == null || avatarPath.isEmpty()) {
-            return null;
-        }
-
-        if (iconCache.containsKey(avatarPath)) {
-            Image image = iconCache.get(avatarPath);
-            ImageView imageView = new ImageView(image);
-            imageView.setFitWidth(30);
-            imageView.setFitHeight(30);
-            imageView.setPreserveRatio(true);
-            return imageView;
-        }
-
-        String[] pathsToTry = {
-                avatarPath,
-                "/images/Avatars/" + avatarPath.substring(avatarPath.lastIndexOf("/") + 1),
-                "/images/Avatars/" + avatarPath.replace("images/Avatars/", "").replace("/", ""),
-                "/images/Avatars/a1.png",
-                "/images/Avatars/bot.png"
-        };
-
-        for (String path : pathsToTry) {
-            try {
-                var url = getClass().getResourceAsStream(path);
-                if (url != null) {
-                    Image image = new Image(url);
-                    iconCache.put(avatarPath, image);
-                    ImageView imageView = new ImageView(image);
-                    imageView.setFitWidth(30);
-                    imageView.setFitHeight(30);
-                    imageView.setPreserveRatio(true);
-                    return imageView;
-                }
-            } catch (Exception e) {
-                // Continue
-            }
-        }
-
-        return null;
-    }
-
-    private Node createAvatarNode(String avatarPath, String spielerName) {
-        ImageView avatarView = loadAvatar(avatarPath);
-        if (avatarView != null) {
-            avatarView.setFitWidth(30);
-            avatarView.setFitHeight(30);
-            avatarView.setPreserveRatio(true);
-            Circle clip = new Circle(15, 15, 15);
-            avatarView.setClip(clip);
-            return avatarView;
-        }
-
-        Circle circle = new Circle(15);
-        circle.setFill(Color.web("#FFE4B5"));
-        circle.setStroke(Color.web("#D2691E"));
-        circle.setStrokeWidth(1.5);
-
-        String initials = getInitials(spielerName);
-        Text text = new Text(initials);
-        text.setFont(Font.font("Poppins", FontWeight.BOLD, 10));
-        text.setFill(Color.web("#D2691E"));
-        text.setTextAlignment(TextAlignment.CENTER);
-
-        StackPane stack = new StackPane();
-        stack.getChildren().addAll(circle, text);
-        stack.setPrefSize(30, 30);
-        stack.setMaxSize(30, 30);
-
-        Tooltip tooltip = new Tooltip(spielerName);
-        Tooltip.install(stack, tooltip);
-
-        return stack;
-    }
-
-    private String getInitials(String name) {
-        if (name == null || name.isEmpty()) return "?";
-        String[] parts = name.split(" ");
-        if (parts.length >= 2) {
-            return (parts[0].charAt(0) + "" + parts[1].charAt(0)).toUpperCase();
-        }
-        return name.substring(0, Math.min(2, name.length())).toUpperCase();
-    }
 
     public void setGegner(List<SpielerDTO> gegnerList, int kartenProSpieler) {
         Platform.runLater(() -> {
@@ -840,171 +690,155 @@ public class SpielView {
         });
     }
 
+    private Node createAvatarNode(String avatarPath, String spielerName) {
+        ImageView avatarView = loadAvatar(avatarPath);
+        if (avatarView != null) {
+            avatarView.setFitWidth(30);
+            avatarView.setFitHeight(30);
+            avatarView.setPreserveRatio(true);
+            Circle clip = new Circle(15, 15, 15);
+            avatarView.setClip(clip);
+            return avatarView;
+        }
+
+        Circle circle = new Circle(15);
+        circle.setFill(Color.web("#FFE4B5"));
+        circle.setStroke(Color.web("#D2691E"));
+        circle.setStrokeWidth(1.5);
+
+        String initials = getInitials(spielerName);
+        Text text = new Text(initials);
+        text.setFont(Font.font("Poppins", FontWeight.BOLD, 10));
+        text.setFill(Color.web("#D2691E"));
+        text.setTextAlignment(TextAlignment.CENTER);
+
+        StackPane stack = new StackPane();
+        stack.getChildren().addAll(circle, text);
+        stack.setPrefSize(30, 30);
+        stack.setMaxSize(30, 30);
+
+        Tooltip tooltip = new Tooltip(spielerName);
+        Tooltip.install(stack, tooltip);
+
+        return stack;
+    }
+
+    private String getInitials(String name) {
+        if (name == null || name.isEmpty()) return "?";
+        String[] parts = name.split(" ");
+        if (parts.length >= 2) {
+            return (parts[0].charAt(0) + "" + parts[1].charAt(0)).toUpperCase();
+        }
+        return name.substring(0, Math.min(2, name.length())).toUpperCase();
+    }
+
     // ============================================================
-    // ÖFFENTLICHE METHODEN
+    // TIMER
     // ============================================================
 
-    public void addCardToHand(String name, String typ, int wert, Runnable onAction) {
-        VBox card = createCardView(name, typ, wert, true);
-        card.setOnMouseClicked(e -> {
-            System.out.println("🖱️ KARTE GEKLICKT: " + name);
-            if (onAction != null) {
-                onAction.run();
+    private void startSynchronizedTimer() {
+        timerRunning = true;
+        timerSeconds = MAX_TIMER;
+        updateTimer(timerSeconds);
+    }
+
+    public void updateTimerSynchronized(int sekunden) {
+        if (sekunden == lastSyncedTimerValue && timerRunning) {
+            return;
+        }
+
+        lastSyncedTimerValue = sekunden;
+        this.timerSeconds = Math.max(0, sekunden);
+
+        Platform.runLater(() -> {
+            timerLabel.setText(this.timerSeconds + "s");
+            double progress = (double) this.timerSeconds / MAX_TIMER;
+            timerProgress.setProgress(progress);
+
+            if (this.timerSeconds <= 5) {
+                timerProgress.setStyle("-fx-progress-color: #E74C3C;");
+                timerBox.setStyle("-fx-background-color: #FF6B6B; -fx-background-radius: 15; -fx-padding: 2 10;");
+                timerLabel.setStyle("-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: white;");
+            } else if (this.timerSeconds <= 10) {
+                timerProgress.setStyle("-fx-progress-color: #F39C12;");
+                timerBox.setStyle("-fx-background-color: #FFE066; -fx-background-radius: 15; -fx-padding: 2 10;");
+                timerLabel.setStyle("-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #333;");
+            } else {
+                timerProgress.setStyle("-fx-progress-color: #2ECC71;");
+                timerBox.setStyle("-fx-background-color: #FFE066; -fx-background-radius: 15; -fx-padding: 2 10;");
+                timerLabel.setStyle("-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #333;");
+            }
+
+            if (this.timerSeconds <= 0 && timerRunning) {
+                timerRunning = false;
+                if (controller != null) {
+                    controller.onTimerExpired();
+                }
             }
         });
-
-        handKartenBox.getChildren().add(card);
-        updateKartenAnzahl();
-        Platform.runLater(this::resizeCards);
-    }
-
-    public void updateKartenAnzahl() {
-        int count = handKartenBox.getChildren().size();
-        kartenAnzahlLabel.setText("(" + count + " Karten)");
-        System.out.println("📊 updateKartenAnzahl: " + count + " cartes");
-    }
-
-    public void clearHand() {
-        handKartenBox.getChildren().clear();
-        updateKartenAnzahl();
-    }
-
-    public void markCardAsSelected(int index) {
-        clearCardSelection();
-
-        if (index >= 0 && index < handKartenBox.getChildren().size()) {
-            Node selected = handKartenBox.getChildren().get(index);
-            if (selected instanceof VBox) {
-                VBox card = (VBox) selected;
-                card.setStyle(card.getStyle() + " -fx-border-color: #FF6B6B; -fx-border-width: 3;");
-                card.setEffect(new Glow(0.3));
-            }
-        }
-    }
-
-    public void removeCardFromHand(int index) {
-        System.out.println("🗑️ removeCardFromHand: index=" + index + ", taille avant=" + handKartenBox.getChildren().size());
-        if (index >= 0 && index < handKartenBox.getChildren().size()) {
-            Node card = handKartenBox.getChildren().get(index);
-            handKartenBox.getChildren().remove(card);
-            updateKartenAnzahl();
-            System.out.println("🗑️ taille après=" + handKartenBox.getChildren().size());
-            Platform.runLater(this::resizeCards);
-        } else {
-            System.out.println("⚠️ removeCardFromHand: index invalide " + index);
-        }
-    }
-
-    public void disableCards(boolean disabled) {
-        handKartenBox.setDisable(disabled);
-        for (Node card : handKartenBox.getChildren()) {
-            card.setOpacity(disabled ? 0.6 : 1.0);
-        }
-    }
-
-    public void showError(String message) {
-        Alert alert = new Alert(Alert.AlertType.ERROR);
-        alert.setTitle("Fehler");
-        alert.setHeaderText(null);
-        alert.setContentText(message);
-        alert.showAndWait();
-    }
-
-    public void showInfo(String message) {
-        Alert alert = new Alert(Alert.AlertType.INFORMATION);
-        alert.setTitle("Information");
-        alert.setHeaderText(null);
-        alert.setContentText(message);
-        alert.showAndWait();
-    }
-
-    public void updatePunkte(int punkte) {
-        punkteLabel.setText("🏆 " + punkte);
-    }
-
-    public void updateRunde(int runde) {
-        rundeLabel.setText("Runde " + runde);
     }
 
     public void updateTimer(int sekunden) {
-        Platform.runLater(() -> {
-            timerLabel.setText(sekunden + "s");
-            double progress = (double) sekunden / MAX_TIMER;
-            timerProgress.setProgress(progress);
+        updateTimerSynchronized(sekunden);
+    }
 
-            if (sekunden <= 5) {
-                timerProgress.setStyle("-fx-progress-color: #E74C3C;");
-            } else if (sekunden <= 10) {
-                timerProgress.setStyle("-fx-progress-color: #F39C12;");
-            } else {
-                timerProgress.setStyle("-fx-progress-color: #2ECC71;");
-            }
+    public void stopTimer() {
+        timerRunning = false;
+    }
+
+    public void resetTimer() {
+        this.timerSeconds = MAX_TIMER;
+        this.lastSyncedTimerValue = -1;
+        this.timerRunning = true;
+
+        Platform.runLater(() -> {
+            timerLabel.setText(MAX_TIMER + "s");
+            timerProgress.setProgress(1.0);
+            timerProgress.setStyle("-fx-progress-color: #2ECC71;");
+            timerBox.setStyle("-fx-background-color: #FFE066; -fx-background-radius: 15; -fx-padding: 2 10;");
+            timerLabel.setStyle("-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #333;");
+            disableCards(false);
         });
     }
 
-    public void show() {
-        stage.show();
-    }
-
-    public void close() {
-        MusicPlayer.getInstance().stop();
-        stage.close();
-    }
-
-    public Stage getStage() {
-        return stage;
-    }
-
-    public void setKartenAnzahl(int anzahl) {
-        kartenAnzahlLabel.setText("(" + anzahl + " Karten)");
-    }
-
-    public void updateHandTitle(String text) {
-        handTitleLabel.setText(text);
-    }
-
     // ============================================================
-    // KARTENWEITERGABE
+    // CHAT
     // ============================================================
 
-    public void updateHand(List<Karte> karten) {
+    public void addChatMessage(String sender, String text, String timestamp) {
+        String displayTime;
+        if ("Jetzt".equals(timestamp) || timestamp == null || timestamp.isEmpty()) {
+            displayTime = "Jetzt";
+        } else {
+            try {
+                LocalDateTime dateTime = LocalDateTime.parse(timestamp);
+                displayTime = dateTime.format(CHAT_TIME_FORMATTER);
+            } catch (Exception e) {
+                displayTime = timestamp;
+            }
+        }
+
+        String messageText = "[" + displayTime + "] " + sender + ": " + text;
+        Label msg = new Label(messageText);
+        msg.setStyle("-fx-text-fill: #4A4A4A; -fx-wrap-text: true; -fx-padding: 1; -fx-font-size: 11px;");
+
+        if ("System".equals(sender)) {
+            msg.setStyle("-fx-text-fill: #9B9B9B; -fx-font-style: italic; -fx-font-size: 11px;");
+        }
+
         Platform.runLater(() -> {
-            int currentCount = handKartenBox.getChildren().size();
-            int newCount = karten != null ? karten.size() : 0;
-
-            if (currentCount == newCount && currentCount > 0) {
-                System.out.println("🔄 updateHand: même nombre de cartes (" + currentCount + "), pas de mise à jour");
-                return;
-            }
-
-            System.out.println("🔄 updateHand: " + currentCount + " → " + newCount + " cartes");
-
-            clearHand();
-            if (karten != null) {
-                for (int i = 0; i < karten.size(); i++) {
-                    Karte karte = karten.get(i);
-                    final int index = i;
-                    String name = karte.getName();
-                    String typ = getKartenTypFromName(name);
-                    int wert = getKartenWertFromName(name);
-
-                    addCardToHand(name, typ, wert, () -> {
-                        if (controller != null) {
-                            controller.onCardSelected(index, name);
-                        }
-                    });
-                }
-                setKartenAnzahl(karten.size());
-            }
-            Platform.runLater(this::resizeCards);
+            chatMessagesBox.getChildren().add(msg);
+            chatScrollPane.setVvalue(1.0);
         });
     }
+
+    // ============================================================
+    // ANIMATIONEN
+    // ============================================================
 
     public void showPassingAnimation() {
         Platform.runLater(() -> {
-            SoundManager.getInstance().play(SoundManager.SoundType.CARD_PASS);
             disableCards(true);
-            // ❌ KEINE Chat-Nachricht für Kartenweitergabe
             handKartenBox.setStyle("-fx-background-color: rgba(255,228,181,0.4); -fx-background-radius: 10; -fx-padding: 6; -fx-wrap: true;");
         });
     }
@@ -1019,12 +853,118 @@ public class SpielView {
     public void onGameEnd(String gewinner) {
         Platform.runLater(() -> {
             SoundManager.getInstance().play(SoundManager.SoundType.GAME_END);
-            // ✅ Nur Gewinner im Chat
             addChatMessage("System", "🏆 " + gewinner + " hat gewonnen!", "Jetzt");
             disableCards(true);
             showInfo("Spiel beendet! Gewinner: " + gewinner);
             MusicPlayer.getInstance().play(MusicPlayer.MusicType.WIN);
         });
+    }
+
+    // ============================================================
+    // UI-UPDATES
+    // ============================================================
+
+    public void updatePunkte(int punkte) {
+        Platform.runLater(() -> punkteLabel.setText("🏆 " + punkte));
+    }
+
+    public void updateRunde(int runde) {
+        Platform.runLater(() -> rundeLabel.setText("Runde " + runde));
+    }
+
+    // ============================================================
+    // BILDER
+    // ============================================================
+
+    private ImageView loadIcon(String path, int width, int height) {
+        try {
+            if (iconCache.containsKey(path)) {
+                Image image = iconCache.get(path);
+                ImageView imageView = new ImageView(image);
+                imageView.setFitWidth(width);
+                imageView.setFitHeight(height);
+                imageView.setPreserveRatio(true);
+                return imageView;
+            }
+
+            var url = getClass().getResourceAsStream(path);
+            if (url == null) return null;
+
+            Image image = new Image(url);
+            iconCache.put(path, image);
+
+            ImageView imageView = new ImageView(image);
+            imageView.setFitWidth(width);
+            imageView.setFitHeight(height);
+            imageView.setPreserveRatio(true);
+            return imageView;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private Image loadCardImage(String typ) {
+        String path = "/images/Karten/" + typ.toLowerCase() + ".png";
+
+        if (imageCache.containsKey(path)) {
+            return imageCache.get(path);
+        }
+
+        try {
+            var url = getClass().getResourceAsStream(path);
+            if (url == null) {
+                String altPath = "/images/Karten/" + typ.substring(0, 1).toUpperCase() + typ.substring(1) + ".png";
+                url = getClass().getResourceAsStream(altPath);
+                if (url == null) return null;
+                path = altPath;
+            }
+            Image image = new Image(url, 80, 100, true, true);
+            imageCache.put(path, image);
+            return image;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private ImageView loadAvatar(String avatarPath) {
+        if (avatarPath == null || avatarPath.isEmpty()) {
+            return null;
+        }
+
+        if (iconCache.containsKey(avatarPath)) {
+            Image image = iconCache.get(avatarPath);
+            ImageView imageView = new ImageView(image);
+            imageView.setFitWidth(30);
+            imageView.setFitHeight(30);
+            imageView.setPreserveRatio(true);
+            return imageView;
+        }
+
+        String[] pathsToTry = {
+                avatarPath,
+                "/images/Avatars/" + avatarPath.substring(avatarPath.lastIndexOf("/") + 1),
+                "/images/Avatars/a1.png",
+                "/images/Avatars/bot.png"
+        };
+
+        for (String path : pathsToTry) {
+            try {
+                var url = getClass().getResourceAsStream(path);
+                if (url != null) {
+                    Image image = new Image(url);
+                    iconCache.put(avatarPath, image);
+                    ImageView imageView = new ImageView(image);
+                    imageView.setFitWidth(30);
+                    imageView.setFitHeight(30);
+                    imageView.setPreserveRatio(true);
+                    return imageView;
+                }
+            } catch (Exception e) {
+                // Continue
+            }
+        }
+
+        return null;
     }
 
     // ============================================================
@@ -1052,24 +992,81 @@ public class SpielView {
         return 0;
     }
 
-    public boolean hatKarten() {
-        return !handKartenBox.getChildren().isEmpty();
-    }
+    private void resizeCards() {
+        if (handKartenBox == null) return;
 
-    public int getKartenAnzahl() {
-        return handKartenBox.getChildren().size();
-    }
+        int cardCount = handKartenBox.getChildren().size();
+        if (cardCount == 0) return;
 
-    public void clearCardSelection() {
+        double width = stage.getWidth();
+        double height = stage.getHeight();
+
+        int maxCardsPerRow = Math.max(6, (int)((width - 250) / 75));
+        int rows = (int) Math.ceil((double) cardCount / maxCardsPerRow);
+
+        double cardWidth = Math.min(65, (width - 280) / maxCardsPerRow);
+        double cardHeight = Math.min(85, (height - 300) / Math.max(rows, 1));
+
+        cardWidth = Math.max(45, Math.min(75, cardWidth));
+        cardHeight = Math.max(60, Math.min(95, cardHeight));
+
         for (Node node : handKartenBox.getChildren()) {
             if (node instanceof VBox) {
                 VBox card = (VBox) node;
-                String style = card.getStyle();
-                style = style.replace("-fx-border-color: #FF6B6B;", "");
-                style = style.replace("-fx-border-width: 3;", "-fx-border-width: 2;");
-                card.setStyle(style);
-                card.setEffect(null);
+                card.setPrefWidth(cardWidth);
+                card.setPrefHeight(cardHeight);
+
+                for (Node child : card.getChildren()) {
+                    if (child instanceof ImageView) {
+                        ImageView img = (ImageView) child;
+                        img.setFitWidth(cardWidth * 0.5);
+                        img.setFitHeight(cardHeight * 0.45);
+                    }
+                }
             }
         }
+
+        handKartenBox.setMinHeight(cardHeight + 10);
+        handKartenBox.setPrefHeight(cardHeight + 10);
+    }
+
+    // ============================================================
+    // DIALOGE
+    // ============================================================
+
+    public void showInfo(String message) {
+        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        alert.setTitle("Information");
+        alert.setHeaderText(null);
+        alert.setContentText(message);
+        alert.showAndWait();
+    }
+
+    public void showError(String message) {
+        Alert alert = new Alert(Alert.AlertType.ERROR);
+        alert.setTitle("Fehler");
+        alert.setHeaderText(null);
+        alert.setContentText(message);
+        alert.showAndWait();
+    }
+
+    // ============================================================
+    // LEBENSZYKLUS
+    // ============================================================
+
+    public void show() {
+        stage.show();
+    }
+
+    public void close() {
+        if (controller != null) {
+            controller.stopPolling();
+        }
+        MusicPlayer.getInstance().stop();
+        stage.close();
+    }
+
+    public Stage getStage() {
+        return stage;
     }
 }

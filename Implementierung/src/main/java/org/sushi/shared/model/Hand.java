@@ -7,7 +7,7 @@ import java.util.List;
  * Repraesentiert die Hand eines Spielers.
  *
  * @author SEP Gruppe 06
- * @version 2.0
+ * @version 11.0
  */
 public class Hand {
 
@@ -94,6 +94,9 @@ public class Hand {
 
     @Override
     public String toString() {
-        return "Hand{anzahlKarten=" + karten.size() + "}";
+        return "Hand{" +
+                "anzahlKarten=" + karten.size() +
+                ", karten=" + karten +
+                '}';
     }
 }

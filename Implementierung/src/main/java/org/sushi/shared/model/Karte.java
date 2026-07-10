@@ -6,7 +6,7 @@ import org.sushi.shared.enums.KartenTyp;
  * Abstrakte Basisklasse für alle Karten im Spiel Sushi Go!
  *
  * @author SEP Gruppe 06
- * @version 2.0
+ * @version 11.0
  */
 public abstract class Karte {
 
