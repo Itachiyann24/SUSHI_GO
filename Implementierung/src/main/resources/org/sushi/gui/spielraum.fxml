@@ -20,7 +20,12 @@
     <top>
         <HBox styleClass="top-bar" spacing="15.0" alignment="CENTER_LEFT">
             <!-- Quit Button -->
-            <Button fx:id="quit" text="← Back" />
+            <!-- Back Button -->
+            <Button fx:id="quit" text="← Back" onAction="#handleClickQuit"
+                    style="-fx-background-color: #D2691E; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 15; -fx-padding: 8 16; -fx-cursor: hand;" />
+            
+            <Button fx:id="logoutButton" text="Abmelden" onAction="#handleLogout"
+                    style="-fx-background-color: #FF6B6B; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 15; -fx-padding: 8 16; -fx-cursor: hand;" />
 
             <Pane HBox.hgrow="ALWAYS" />
 

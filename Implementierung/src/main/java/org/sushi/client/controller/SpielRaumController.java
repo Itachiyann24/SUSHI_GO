@@ -69,6 +69,8 @@ public class SpielRaumController {
     @FXML
     private Button quit;
     @FXML
+    private Button logoutButton;
+    @FXML
     private VBox messagesBox;
     @FXML
     private ScrollPane scrollPane;
@@ -892,6 +894,44 @@ public class SpielRaumController {
                 e.printStackTrace();
                 // Fallback: Wenn Lobby-Laden fehlschlaegt, zumindest das Fenster schliessen
                 Stage stage = (Stage) quit.getScene().getWindow();
+                stage.close();
+            }
+        });
+    }
+
+    /**
+     * Meldet den aktuellen Spieler ab und kehrt zum Login-Bildschirm zurück.
+     *
+     * @param actionEvent Das ausloesende Event
+     */
+    @FXML
+    public void handleLogout(ActionEvent actionEvent) {
+        System.out.println("[SpielRaum] Abmelden...");
+        
+        stop();
+        
+        // Server benachrichtigen
+        if (verbindung != null && session != null) {
+            new Thread(() -> {
+                try {
+                    String logoutJson = String.format("{\"benutzername\":\"%s\"}", session.getBenutzername());
+                    verbindung.post("/auth/logout", logoutJson);
+                } catch (Exception e) {
+                    System.err.println("[SpielRaum] Fehler beim Logout-Request: " + e.getMessage());
+                }
+            }).start();
+        }
+
+        Platform.runLater(() -> {
+            try {
+                Stage stage = (Stage) logoutButton.getScene().getWindow();
+                org.sushi.client.gui.VorraumView vorraumView = new org.sushi.client.gui.VorraumView(stage);
+                new VorraumController(vorraumView, verbindung, null, new org.sushi.client.event.ClientEventBus());
+                vorraumView.show();
+                System.out.println("[SpielRaum] Zurueck zum Login navigiert.");
+            } catch (Exception e) {
+                e.printStackTrace();
+                Stage stage = (Stage) logoutButton.getScene().getWindow();
                 stage.close();
             }
         });

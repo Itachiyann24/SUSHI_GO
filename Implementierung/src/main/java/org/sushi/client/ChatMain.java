@@ -20,7 +20,7 @@ public class ChatMain extends Application {
         ChatClientService chatClientService = new ChatClientService(verbindung, "111");
         SpielerDTO spieler = new SpielerDTO("Michel", SpielerStatus.ONLINE, "/images/Avatars/a1.png");
 
-        // ✅ Constructeur complet avec 7 paramètres
+        // Constructeur complet avec 7 paramètres
         SpielRaumView view = new SpielRaumView(
                 stage,              // Stage
                 verbindung,          // ClientVerbindung

@@ -32,7 +32,7 @@ public class PunkteBerechnung {
 
         List<Spieler> spieler = runde.getSpieler();
         if (spieler == null || spieler.isEmpty()) {
-            System.err.println("⚠️ Keine Spieler in der Runde!");
+            System.err.println("Keine Spieler in der Runde!");
             return;
         }
 
@@ -232,7 +232,7 @@ public class PunkteBerechnung {
      */
     public void berechnePuddingBonus(List<Spieler> spieler, List<Runde> runden) {
         if (spieler == null || runden == null || runden.isEmpty()) {
-            System.out.println("⚠️ Keine Runden für Pudding-Bonus vorhanden");
+            System.out.println("Keine Runden für Pudding-Bonus vorhanden");
             return;
         }
 

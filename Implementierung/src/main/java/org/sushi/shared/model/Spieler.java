@@ -53,6 +53,8 @@ public class Spieler {
     public static final int MIN_PASSWORT_LAENGE = 6;
     public static final String BOT_AVATAR_PATH = "/images/Avatars/bot.png";
 
+    private boolean istBot = false;
+
     /**
      * Konstruktor fuer einen neuen Spieler.
      *
@@ -193,13 +195,17 @@ public class Spieler {
     public void erhoeheGespielteSpiele() { this.anzahlGespielteSpiele++; }
     public void addPunkte(int punkte) { this.punkte += punkte; }
 
+    public void setIstBot(boolean istBot) {
+        this.istBot = istBot;
+    }
+
     /**
      * Prueft, ob der Spieler ein Bot ist.
      *
-     * @return true, wenn der Benutzername mit "Bot_" beginnt
+     * @return true, wenn der Spieler ein Bot ist
      */
     public boolean istBot() {
-        return benutzername != null && benutzername.startsWith("Bot_");
+        return istBot || (benutzername != null && benutzername.startsWith("Bot_"));
     }
 
     /**

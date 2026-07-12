@@ -262,7 +262,7 @@ public class LobbyView {
         ImageView chatIcon = loadIcon("/images/Icons/chat.png", 16, 16);
         if (chatIcon != null) chatTitleBox.getChildren().add(chatIcon);
 
-        Label chatTitleLabel = new Label("💬 Lobby-Chat");
+        Label chatTitleLabel = new Label("Lobby-Chat");
         chatTitleLabel.setStyle("-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #D2691E;");
         chatTitleBox.getChildren().add(chatTitleLabel);
 
@@ -459,7 +459,7 @@ public class LobbyView {
         if (adminIcon != null) hostBox.getChildren().add(adminIcon);
 
         Label infoLabel = new Label(host + " | " + currentPlayers + "/" + maxPlayers);
-        if (hasPassword) infoLabel.setText(infoLabel.getText() + " 🔒");
+        if (hasPassword) infoLabel.setText(infoLabel.getText());
         infoLabel.setStyle("-fx-font-size: 12px; -fx-text-fill: #4A4A4A;");
         hostBox.getChildren().add(infoLabel);
         card.getChildren().add(hostBox);
@@ -467,19 +467,19 @@ public class LobbyView {
         Label statusLabel = new Label();
         switch (status.toLowerCase()) {
             case "offen":
-                statusLabel.setText("🟢 Status: Offen");
+                statusLabel.setText("Status: Offen");
                 statusLabel.setStyle("-fx-font-size: 11px; -fx-text-fill: #2ECC71;");
                 break;
             case "voll":
-                statusLabel.setText("🔴 Status: Voll");
+                statusLabel.setText("Status: Voll");
                 statusLabel.setStyle("-fx-font-size: 11px; -fx-text-fill: #E74C3C;");
                 break;
             case "im spiel":
-                statusLabel.setText("🟡 Status: Im Spiel");
+                statusLabel.setText("Status: Im Spiel");
                 statusLabel.setStyle("-fx-font-size: 11px; -fx-text-fill: #F39C12;");
                 break;
             default:
-                statusLabel.setText("🟢 Status: Offen");
+                statusLabel.setText("Status: Offen");
                 statusLabel.setStyle("-fx-font-size: 11px; -fx-text-fill: #2ECC71;");
         }
         card.getChildren().add(statusLabel);
@@ -489,7 +489,7 @@ public class LobbyView {
             spielerBox.setAlignment(Pos.CENTER_LEFT);
             spielerBox.setPadding(new Insets(5, 0, 5, 0));
 
-            Label spielerLabel = new Label("👥 ");
+            Label spielerLabel = new Label("Spieler: ");
             spielerLabel.setStyle("-fx-font-size: 11px; -fx-text-fill: #4A4A4A;");
             spielerBox.getChildren().add(spielerLabel);
 

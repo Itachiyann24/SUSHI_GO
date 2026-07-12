@@ -21,17 +21,17 @@ public class ClientVerbindung {
         this.client = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(TIMEOUT_SEKUNDEN))
                 .build();
-        System.out.println("✅ ClientVerbindung initialisiert mit BaseURL: " + baseUrl);
+        System.out.println("[HTTP] ClientVerbindung initialisiert mit BaseURL: " + baseUrl);
     }
 
     public String post(String path, String json) {
-        System.out.println("🔥🔥🔥 [HTTP] ClientVerbindung.post() AUFGERUFEN !!! 🔥🔥🔥");
-        System.out.println("📌 [HTTP] Path: " + path);
-        System.out.println("📌 [HTTP] BaseURL: " + baseUrl);
-        System.out.println("📦 [HTTP] JSON: " + json);
+        System.out.println("[HTTP] ClientVerbindung.post() aufgerufen");
+        System.out.println("[HTTP] Path: " + path);
+        System.out.println("[HTTP] BaseURL: " + baseUrl);
+        System.out.println("[HTTP] JSON: " + json);
 
         String fullUrl = baseUrl + path;
-        System.out.println("📤 [HTTP] POST Anfrage an: " + fullUrl);
+        System.out.println("[HTTP] POST Anfrage an: " + fullUrl);
 
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(fullUrl))
@@ -41,21 +41,21 @@ public class ClientVerbindung {
                 .POST(HttpRequest.BodyPublishers.ofString(json))
                 .build();
 
-        System.out.println("📤 [HTTP] Request erstellt, sende...");
+        System.out.println("[HTTP] Request erstellt, sende...");
 
         try {
             HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
-            System.out.println("📥 [HTTP] POST Antwort Status: " + response.statusCode());
-            System.out.println("📥 [HTTP] POST Antwort Body: " + response.body());
+            System.out.println("[HTTP] POST Antwort Status: " + response.statusCode());
+            System.out.println("[HTTP] POST Antwort Body: " + response.body());
 
             if (response.statusCode() >= 400) {
-                System.err.println("❌ [HTTP] POST Fehler: Status " + response.statusCode());
-                System.err.println("❌ [HTTP] Antwort: " + response.body());
+                System.err.println("[HTTP] POST Fehler: Status " + response.statusCode());
+                System.err.println("[HTTP] Antwort: " + response.body());
             }
 
             return response.body();
         } catch (Exception e) {
-            System.err.println("❌❌❌ [HTTP] EXCEPTION !!!");
+            System.err.println("[HTTP] EXCEPTION");
             System.err.println("   Message: " + e.getMessage());
             e.printStackTrace();
             throw new RuntimeException("Fehler beim POST-Request: " + e.getMessage(), e);
@@ -63,7 +63,7 @@ public class ClientVerbindung {
     }
 
     public String get(String path) {
-        System.out.println("📤 [HTTP] GET Anfrage an: " + baseUrl + path);
+        System.out.println("[HTTP] GET Anfrage an: " + baseUrl + path);
 
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(baseUrl + path))
@@ -74,12 +74,12 @@ public class ClientVerbindung {
 
         try {
             HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
-            System.out.println("📥 [HTTP] GET Antwort Status: " + response.statusCode());
-            System.out.println("📥 [HTTP] GET Antwort Body: " + response.body());
+            System.out.println("[HTTP] GET Antwort Status: " + response.statusCode());
+            System.out.println("[HTTP] GET Antwort Body: " + response.body());
 
             return response.body();
         } catch (Exception e) {
-            System.err.println("❌ [HTTP] GET Fehler: " + e.getMessage());
+            System.err.println("[HTTP] GET Fehler: " + e.getMessage());
             throw new RuntimeException("Fehler beim GET-Request: " + e.getMessage(), e);
         }
     }

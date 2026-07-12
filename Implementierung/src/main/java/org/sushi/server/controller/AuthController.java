@@ -76,6 +76,38 @@ public class AuthController {
     }
 
     /**
+     * Verarbeitet eine Logout-Anfrage.
+     *
+     * @param requestBody JSON-String mit dem Benutzernamen
+     * @return JSON-Antwort: Erfolgsmeldung oder Fehlernachricht
+     */
+    public String logout(String requestBody) {
+        try {
+            LoginDTO logoutRequest = Json.fromJson(requestBody, LoginDTO.class);
+            if (logoutRequest != null && logoutRequest.benutzerName() != null) {
+                authService.logout(logoutRequest.benutzerName());
+                return Json.toJson(new SuccessResponse("Logout erfolgreich"));
+            } else {
+                // Fallback für LogoutDTO falls LoginDTO nicht passt,
+                // oder direkte Extraktion wenn LoginDTO scheitert.
+                // Versuchen wir es mit einer einfachen Map
+                java.util.Map<String, String> map = Json.fromJson(requestBody, java.util.Map.class);
+                String name = map.get("benutzername");
+                if (name == null) name = map.get("benutzerName");
+
+                if (name != null) {
+                    authService.logout(name);
+                    return Json.toJson(new SuccessResponse("Logout erfolgreich"));
+                }
+            }
+            return Json.toJson(new ErrorResponse("Ungueltige Logout-Anfrage"));
+        } catch (Exception e) {
+            System.out.println("Logout Fehler: " + e.getMessage());
+            return Json.toJson(new ErrorResponse("Fehler beim Logout"));
+        }
+    }
+
+    /**
      * Verarbeitet eine Registrierungsanfrage.
      * <p>
      * Erwartet einen JSON-String, der in ein {@link RegisterDTO} konvertiert wird.
