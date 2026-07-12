@@ -28,15 +28,15 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Controller für die Lobby-Ansicht.
+ * Controller fuer die Lobby-Ansicht.
  *
- * Diese Klasse ist verantwortlich für die gesamte Geschäftslogik der Lobby.
+ * Diese Klasse ist verantwortlich fuer die gesamte Geschaeftslogik der Lobby.
  * Sie verarbeitet Benutzeraktionen wie:
- * - Zurück zum Login
+ * - Zurueck zum Login
  * - Abmelden
  * - Raum erstellen (mit Timer)
  * - Raum beitreten
- * - Raum löschen (nur Host)
+ * - Raum loeschen (nur Host)
  * - Spiel starten (nur Host)
  * - Bestenliste laden
  * - Raumliste laden
@@ -48,23 +48,23 @@ import java.util.Optional;
  */
 public class LobbyController {
 
-    /** Die HTTP-Verbindung zum Server für API-Aufrufe */
+    /** Die HTTP-Verbindung zum Server fuer API-Aufrufe */
     private final ClientVerbindung verbindung;
 
     /** Der aktuell eingeloggte Spieler (DTO mit Benutzername und Status) */
     private final SpielerDTO aktuellerSpieler;
 
-    /** Die zugehörige View-Instanz für UI-Updates */
+    /** Die zugehoerige View-Instanz fuer UI-Updates */
     private LobbyView view;
 
-    /** {@link org.sushi.server.service.LobbyService} LobbyService*/
+    /** Der LobbyService fuer die Raumverwaltung */
     private final LobbyService lobbyService;
 
-    /** Ein Objekt Session wird übergeben */
+    /** Die ClientSession fuer die Sitzungsverwaltung */
     private final ClientSession session;
 
     /**
-     * Konstruktor für den LobbyController.
+     * Konstruktor fuer den LobbyController.
      *
      * @param verbindung Die HTTP-Verbindung zum Server
      * @param spieler Der eingeloggte Spieler (DTO)
@@ -79,7 +79,7 @@ public class LobbyController {
     }
 
     /**
-     * Setzt die View-Referenz für diesen Controller.
+     * Setzt die View-Referenz fuer diesen Controller.
      * Wird von der LobbyView nach ihrer Initialisierung aufgerufen.
      *
      * @param view Die LobbyView-Instanz
@@ -89,20 +89,20 @@ public class LobbyController {
     }
 
     /**
-     * Wird aufgerufen, nachdem die UI vollständig initialisiert ist.
-     * Lädt die Raumliste und die Bestenliste vom Server.
+     * Wird aufgerufen, nachdem die UI vollstaendig initialisiert ist.
+     * Laedt die Raumliste und die Bestenliste vom Server.
      */
     public void onViewReady() {
-        loadRoomsFromServer();   // Räume vom Server laden
+        loadRoomsFromServer();   // Raeume vom Server laden
         loadTop10();             // Bestenliste laden
     }
 
     /**
-     * Geht zurück zum Login-Bildschirm.
-     * Schließt die Lobby.
+     * Geht zurueck zum Login-Bildschirm.
+     * Schliesst die Lobby.
      */
     public void goBack() {
-        System.out.println("Zurück zum Login...");
+        System.out.println("Zurueck zum Login...");
         if (view != null) {
             Stage stage = view.getStage();
             stage.close();
@@ -117,8 +117,8 @@ public class LobbyController {
     }
 
     /**
-     * Öffnet einen Dialog zum Erstellen eines neuen Spielraums.
-     * Enthält Felder für:
+     * Oeffnet einen Dialog zum Erstellen eines neuen Spielraums.
+     * Enthaelt Felder fuer:
      * - Raumname (Pflicht)
      * - Passwort (optional)
      * - Maximale Spielerzahl (2-5)
@@ -141,7 +141,7 @@ public class LobbyController {
         raumNameField.setPromptText("z.B. Sushi Masters");
 
         PasswordField passwortField = new PasswordField();
-        passwortField.setPromptText("Optional (leer = öffentlich)");
+        passwortField.setPromptText("Optional (leer = oeffentlich)");
 
         ComboBox<Integer> spielerCombo = new ComboBox<>();
         spielerCombo.getItems().addAll(2, 3, 4, 5);
@@ -198,7 +198,7 @@ public class LobbyController {
      * Sendet die Anfrage zum Erstellen eines Raums an den Server.
      *
      * @param raumName Name des neuen Raums
-     * @param passwort Optionales Passwort (leer = öffentlich)
+     * @param passwort Optionales Passwort (leer = oeffentlich)
      * @param maxSpieler Maximale Anzahl der Spieler (2-5)
      * @param timer Timer-Einstellung in Sekunden (0 = unbegrenzt)
      */
@@ -228,18 +228,18 @@ public class LobbyController {
     }
 
     /**
-     * Löscht einen Spielraum.
-     * Nur der Host kann den Raum löschen.
+     * Loescht einen Spielraum.
+     * Nur der Host kann den Raum loeschen.
      *
-     * @param raumName Der Name des zu löschenden Raums
+     * @param raumName Der Name des zu loeschenden Raums
      */
     public void deleteRoom(String raumName) {
-        System.out.println("Lösche Raum: " + raumName);
+        System.out.println("Loesche Raum: " + raumName);
 
         Alert confirmDialog = new Alert(Alert.AlertType.CONFIRMATION);
-        confirmDialog.setTitle("Raum löschen");
-        confirmDialog.setHeaderText("Raum '" + raumName + "' löschen?");
-        confirmDialog.setContentText("Diese Aktion kann nicht rückgängig gemacht werden.");
+        confirmDialog.setTitle("Raum loeschen");
+        confirmDialog.setHeaderText("Raum '" + raumName + "' loeschen?");
+        confirmDialog.setContentText("Diese Aktion kann nicht rueckgaengig gemacht werden.");
 
         Optional<ButtonType> result = confirmDialog.showAndWait();
         if (result.isPresent() && result.get() == ButtonType.OK) {
@@ -248,9 +248,9 @@ public class LobbyController {
     }
 
     /**
-     * Sendet die Anfrage zum Löschen eines Raums an den Server.
+     * Sendet die Anfrage zum Loeschen eines Raums an den Server.
      *
-     * @param raumName Der Name des zu löschenden Raums
+     * @param raumName Der Name des zu loeschenden Raums
      */
     private void sendDeleteRoomRequest(String raumName) {
         DeleteRoomDTO dto = new DeleteRoomDTO(raumName, aktuellerSpieler.benutzername());
@@ -262,12 +262,12 @@ public class LobbyController {
                 System.out.println("DeleteRoom Antwort: " + response);
 
                 Platform.runLater(() -> {
-                    view.showInfo("Raum '" + raumName + "' wurde gelöscht!");
+                    view.showInfo("Raum '" + raumName + "' wurde geloescht!");
                     loadRoomsFromServer();
                 });
             } catch (Exception e) {
                 Platform.runLater(() -> {
-                    view.showError("Fehler beim Löschen des Raums: " + e.getMessage());
+                    view.showError("Fehler beim Loeschen des Raums: " + e.getMessage());
                 });
             }
         }).start();
@@ -285,7 +285,7 @@ public class LobbyController {
         Alert confirmDialog = new Alert(Alert.AlertType.CONFIRMATION);
         confirmDialog.setTitle("Spiel starten");
         confirmDialog.setHeaderText("Spiel in Raum '" + raumName + "' starten?");
-        confirmDialog.setContentText("Alle Spieler müssen bereit sein. Das Spiel kann nicht abgebrochen werden.");
+        confirmDialog.setContentText("Alle Spieler muessen bereit sein. Das Spiel kann nicht abgebrochen werden.");
 
         Optional<ButtonType> result = confirmDialog.showAndWait();
         if (result.isPresent() && result.get() == ButtonType.OK) {
@@ -309,7 +309,7 @@ public class LobbyController {
 
                 Platform.runLater(() -> {
                     view.showInfo("Spiel in Raum '" + raumName + "' wird gestartet!");
-                    // TODO: Spielansicht öffnen
+                    // TODO: Spielansicht oeffnen
                 });
             } catch (Exception e) {
                 Platform.runLater(() -> {
@@ -320,16 +320,16 @@ public class LobbyController {
     }
 
     /**
-     * Lädt die Liste der verfügbaren Räume vom Server.
+     * Laedt die Liste der verfuegbaren Raeume vom Server.
      */
     public void loadRoomsFromServer() {
         new Thread(() -> {
             try {
                 String response = verbindung.get("/rooms/list");
-                System.out.println("Räume vom Server: " + response);
+                System.out.println("Raeume vom Server: " + response);
 
                 if (response == null || response.isEmpty() || response.trim().isEmpty()) {
-                    System.out.println("Keine Räume vom Server empfangen");
+                    System.out.println("Keine Raeume vom Server empfangen");
                     Platform.runLater(() -> {
                         if (view != null) {
                             view.clearRooms();
@@ -341,7 +341,7 @@ public class LobbyController {
                 List<SpielRaumDTO> raeume = Json.fromJsonArray(response, SpielRaumDTO.class);
 
                 if (raeume == null) {
-                    System.out.println("Konnte Räume nicht parsen");
+                    System.out.println("Konnte Raeume nicht parsen");
                     Platform.runLater(() -> {
                         if (view != null) {
                             view.clearRooms();
@@ -356,7 +356,7 @@ public class LobbyController {
                     }
                 });
             } catch (Exception e) {
-                System.err.println("Fehler beim Laden der Räume: " + e.getMessage());
+                System.err.println("Fehler beim Laden der Raeume: " + e.getMessage());
                 Platform.runLater(() -> {
                     if (view != null) {
                         loadTestData();
@@ -369,7 +369,7 @@ public class LobbyController {
     /**
      * Aktualisiert die Anzeige der Raumliste.
      *
-     * @param raeume Liste der Räume vom Server
+     * @param raeume Liste der Raeume vom Server
      */
     private void updateRoomList(List<SpielRaumDTO> raeume) {
         if (raeume == null) {
@@ -396,7 +396,6 @@ public class LobbyController {
                     raum.host().benutzername() != null &&
                     raum.host().benutzername().equals(aktuellerSpieler.benutzername());
 
-            // GEÄNDERT: spielerList hinzugefügt
             view.addRoomCard(
                     raum.name(),
                     hostName,
@@ -418,17 +417,17 @@ public class LobbyController {
     public void joinRoom(String roomName) {
         System.out.println("Beitreten zu: " + roomName);
 
-        // Passwort-Dialog für private Räume (optional)
+        // Passwort-Dialog fuer private Raeume (optional)
         String passwort = "";
         sendJoinRoomRequest(roomName, passwort);
     }
 
     /**
      * Sendet die Anfrage zum Beitreten zu einem Raum an den Server.
-     * Nach erfolgreichem Beitreten wird der Warteraum geöffnet.
+     * Nach erfolgreichem Beitreten wird der Warteraum geoeffnet.
      *
      * @param raumName Name des Raums
-     * @param passwort Passwort (für private Räume)
+     * @param passwort Passwort (fuer private Raeume)
      */
     private void sendJoinRoomRequest(String raumName, String passwort) {
         JoinRoomDTO dto = new JoinRoomDTO(raumName, aktuellerSpieler.benutzername(), passwort);
@@ -442,10 +441,10 @@ public class LobbyController {
                 Platform.runLater(() -> {
                     view.showInfo("Du bist dem Raum '" + raumName + "' beigetreten!");
 
-                    // NEU: Prüfen ob der Spieler der Host ist
+                    // Pruefen ob der Spieler der Host ist
                     boolean isHost = false;
                     try {
-                        // Raumdetails laden um Host-Status zu prüfen
+                        // Raumdetails laden um Host-Status zu pruefen
                         String raumListeResponse = verbindung.get("/rooms/list");
                         List<SpielRaumDTO> raeume = Json.fromJsonArray(raumListeResponse, SpielRaumDTO.class);
                         for (SpielRaumDTO raum : raeume) {
@@ -455,11 +454,10 @@ public class LobbyController {
                             }
                         }
                     } catch (Exception e) {
-                        System.err.println("Fehler beim Prüfen des Host-Status: " + e.getMessage());
+                        System.err.println("Fehler beim Pruefen des Host-Status: " + e.getMessage());
                     }
 
-
-                    // Warteraum öffnen
+                    // Warteraum oeffnen
                     WarteraumController warteraumController = null;
                     warteraumController = new WarteraumController(
                             verbindung, aktuellerSpieler, raumName, isHost, lobbyService , session
@@ -469,7 +467,7 @@ public class LobbyController {
                     warteraumController.startPolling();
                     warteraumView.show();
 
-                    // Lobby schließen
+                    // Lobby schliessen
                     Stage lobbyStage = view.getStage();
                     if (lobbyStage != null) {
                         lobbyStage.close();
@@ -484,7 +482,7 @@ public class LobbyController {
     }
 
     /**
-     * Lädt die Top 10 Bestenliste vom Server.
+     * Laedt die Top 10 Bestenliste vom Server.
      */
     public void loadTop10() {
         new Thread(() -> {
@@ -547,13 +545,13 @@ public class LobbyController {
             String medal;
             switch (i) {
                 case 0:
-                    medal = "🥇 ";
+                    medal = "Gold: ";
                     break;
                 case 1:
-                    medal = "🥈 ";
+                    medal = "Silber: ";
                     break;
                 case 2:
-                    medal = "🥉 ";
+                    medal = "Bronze: ";
                     break;
                 default:
                     medal = (i + 1) + ". ";
@@ -566,13 +564,13 @@ public class LobbyController {
     }
 
     /**
-     * Lädt Testdaten für die Top 10 (Fallback wenn Server nicht erreichbar).
+     * Laedt Testdaten fuer die Top 10 (Fallback wenn Server nicht erreichbar).
      */
     private void loadTestDataTop10() {
         List<String> rankings = List.of(
-                "🥇 Wasabi_King - 2450 Siege",
-                "🥈 Chef_Takeshi - 2380 Siege",
-                "🥉 Sushi_Master - 2210 Siege",
+                "Gold: Wasabi_King - 2450 Siege",
+                "Silber: Chef_Takeshi - 2380 Siege",
+                "Bronze: Sushi_Master - 2210 Siege",
                 "4. Makii_Roll - 2100 Siege",
                 "5. Tempura_Lover - 1980 Siege"
         );
@@ -580,16 +578,16 @@ public class LobbyController {
     }
 
     /**
-     * Lädt Testdaten für die Lobby-Anzeige (Fallback wenn Server nicht erreichbar).
+     * Laedt Testdaten fuer die Lobby-Anzeige (Fallback wenn Server nicht erreichbar).
      */
     private void loadTestData() {
         if (view == null) return;
 
-        view.addRoomCard("🍣 Sushi Masters", "Chef_Takeshi", 2, 4, "offen", false, false, null);
-        view.addRoomCard("🍱 Beginner's Table", "Noob_Ninja", 4, 5, "voll", false, false, null);
-        view.addRoomCard("🥢 Pro League", "Wasabi_King", 3, 5, "im spiel", false, false, null);
-        view.addRoomCard("👨‍🍳 Chef_Takeshi", "Makii_Roll", 1, 4, "offen", true, false, null);
-        view.addRoomCard("🍤 Tempura Palace", "TempuraMaster", 2, 3, "offen", false, false, null);
-        view.addRoomCard("🐟 Sashimi House", "SashimiChef", 5, 5, "voll", true, false, null);
+        view.addRoomCard("Sushi Masters", "Chef_Takeshi", 2, 4, "offen", false, false, null);
+        view.addRoomCard("Beginner's Table", "Noob_Ninja", 4, 5, "voll", false, false, null);
+        view.addRoomCard("Pro League", "Wasabi_King", 3, 5, "im spiel", false, false, null);
+        view.addRoomCard("Chef_Takeshi", "Makii_Roll", 1, 4, "offen", true, false, null);
+        view.addRoomCard("Tempura Palace", "TempuraMaster", 2, 3, "offen", false, false, null);
+        view.addRoomCard("Sashimi House", "SashimiChef", 5, 5, "voll", true, false, null);
     }
 }
