@@ -10,20 +10,25 @@ import java.nio.charset.StandardCharsets;
 /**
  * HTTP-Handler zur Verarbeitung von Login-Anfragen.
  * <p>
- * Der {@code LoginHandler} akzeptiert ausschließlich POST-Anfragen.
- * Er liest den Request-Body aus, übergibt ihn an den {@link AuthController},
- * der die Login-Logik ausführt, und sendet die resultierende JSON-Antwort
- * an den Client zurück.
+ * Der {@code LoginHandler} akzeptiert ausschliesslich POST-Anfragen.
+ * Er liest den Request-Body aus, uebergibt ihn an den {@link AuthController},
+ * der die Login-Logik ausfuehrt, und sendet die resultierende JSON-Antwort
+ * an den Client zurueck.
  * </p>
- *
+ * <p>
  * Verantwortlichkeiten:
  * <ul>
  *     <li>Validierung der HTTP-Methode (nur POST erlaubt)</li>
  *     <li>Auslesen des Request-Bodys</li>
  *     <li>Weiterleitung der Login-Daten an den AuthController</li>
- *     <li>Rückgabe einer JSON-Antwort an den Client</li>
+ *     <li>Rueckgabe einer JSON-Antwort an den Client</li>
  * </ul>
+ * </p>
+ *
  * @author Michel Ange Nji-Le
+ * @version 1.0
+ * @see AuthController
+ * @see com.sun.net.httpserver.HttpHandler
  */
 public class LoginHandler implements HttpHandler {
 
@@ -35,7 +40,7 @@ public class LoginHandler implements HttpHandler {
     /**
      * Erstellt einen neuen LoginHandler.
      *
-     * @param authController der Controller, der den Login-Prozess durchführt
+     * @param authController der Controller, der den Login-Prozess durchfuehrt
      */
     public LoginHandler(AuthController authController) {
         this.authController = authController;
@@ -45,8 +50,8 @@ public class LoginHandler implements HttpHandler {
      * Verarbeitet eingehende HTTP-Login-Anfragen.
      * <p>
      * Nur POST-Anfragen sind erlaubt. Der Request-Body wird als UTF-8-String
-     * eingelesen und an {@link AuthController#login(String)} übergeben.
-     * Die Antwort wird als JSON an den Client zurückgesendet.
+     * eingelesen und an {@link AuthController#login(String)} uebergeben.
+     * Die Antwort wird als JSON an den Client zurueckgesendet.
      * </p>
      *
      * @param exchange das HttpExchange-Objekt, das Request und Response kapselt
@@ -64,7 +69,7 @@ public class LoginHandler implements HttpHandler {
         // Request-Body lesen
         String requestBody = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
 
-        // Login durchführen
+        // Login durchfuehren
         String response = authController.login(requestBody);
         byte[] responseBytes = response.getBytes(StandardCharsets.UTF_8);
 

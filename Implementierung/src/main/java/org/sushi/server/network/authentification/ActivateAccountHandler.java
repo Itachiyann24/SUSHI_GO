@@ -10,32 +10,37 @@ import java.nio.charset.StandardCharsets;
 /**
  * HTTP-Handler zur Verarbeitung von Account-Aktivierungsanfragen.
  * <p>
- * Der {@code ActivateAccountHandler} akzeptiert ausschließlich POST-Anfragen.
- * Er liest den Request-Body aus, übergibt ihn an den {@link AuthController}
+ * Der {@code ActivateAccountHandler} akzeptiert ausschliesslich POST-Anfragen.
+ * Er liest den Request-Body aus, uebergibt ihn an den {@link AuthController}
  * zur Aktivierung eines Benutzerkontos und sendet die resultierende JSON-Antwort
- * an den Client zurück.
+ * an den Client zurueck.
  * </p>
- *
+ * <p>
  * Verantwortlichkeiten:
  * <ul>
  *     <li>Validierung der HTTP-Methode (nur POST erlaubt)</li>
  *     <li>Auslesen des Request-Bodys</li>
  *     <li>Weiterleitung des Aktivierungstokens an den AuthController</li>
- *     <li>Rückgabe einer JSON-Antwort an den Client</li>
+ *     <li>Rueckgabe einer JSON-Antwort an den Client</li>
  * </ul>
+ * </p>
+ *
  * @author Michel Ange Nji-Le
+ * @version 1.0
+ * @see AuthController
+ * @see com.sun.net.httpserver.HttpHandler
  */
 public class ActivateAccountHandler implements HttpHandler {
 
     /**
-     * Controller, der die Aktivierungslogik für Benutzerkonten bereitstellt.
+     * Controller, der die Aktivierungslogik fuer Benutzerkonten bereitstellt.
      */
     private final AuthController authController;
 
     /**
      * Erstellt einen neuen ActivateAccountHandler.
      *
-     * @param authController der Controller, der die Account-Aktivierung durchführt
+     * @param authController der Controller, der die Account-Aktivierung durchfuehrt
      */
     public ActivateAccountHandler(AuthController authController) {
         this.authController = authController;
@@ -45,8 +50,8 @@ public class ActivateAccountHandler implements HttpHandler {
      * Verarbeitet eingehende HTTP-Anfragen zur Account-Aktivierung.
      * <p>
      * Nur POST-Anfragen sind erlaubt. Der Request-Body wird als UTF-8-String
-     * eingelesen und an {@link AuthController#activateAccount(String)} übergeben.
-     * Die Antwort wird als JSON an den Client zurückgesendet.
+     * eingelesen und an {@link AuthController#activateAccount(String)} uebergeben.
+     * Die Antwort wird als JSON an den Client zurueckgesendet.
      * </p>
      *
      * @param exchange das HttpExchange-Objekt, das Request und Response kapselt
@@ -64,7 +69,7 @@ public class ActivateAccountHandler implements HttpHandler {
         // Request-Body lesen
         String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
 
-        // Aktivierung durchführen
+        // Aktivierung durchfuehren
         String response = authController.activateAccount(body);
         byte[] responseBytes = response.getBytes(StandardCharsets.UTF_8);
 

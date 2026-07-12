@@ -10,20 +10,25 @@ import java.nio.charset.StandardCharsets;
 /**
  * HTTP-Handler zur Verarbeitung von Registrierungsanfragen.
  * <p>
- * Der {@code RegisterHandler} akzeptiert ausschließlich POST-Anfragen.
- * Er liest den Request-Body aus, übergibt ihn an den {@link AuthController},
- * der die Registrierung durchführt, und sendet die resultierende JSON-Antwort
- * an den Client zurück.
+ * Der {@code RegisterHandler} akzeptiert ausschliesslich POST-Anfragen.
+ * Er liest den Request-Body aus, uebergibt ihn an den {@link AuthController},
+ * der die Registrierung durchfuehrt, und sendet die resultierende JSON-Antwort
+ * an den Client zurueck.
  * </p>
- *
+ * <p>
  * Verantwortlichkeiten:
  * <ul>
  *     <li>Validierung der HTTP-Methode (nur POST erlaubt)</li>
  *     <li>Auslesen des Request-Bodys</li>
  *     <li>Weiterleitung der Registrierungsdaten an den AuthController</li>
- *     <li>Rückgabe einer JSON-Antwort an den Client</li>
+ *     <li>Rueckgabe einer JSON-Antwort an den Client</li>
  * </ul>
+ * </p>
+ *
  * @author Michel Ange Nji-Le
+ * @version 1.0
+ * @see AuthController
+ * @see com.sun.net.httpserver.HttpHandler
  */
 public class RegisterHandler implements HttpHandler {
 
@@ -35,7 +40,7 @@ public class RegisterHandler implements HttpHandler {
     /**
      * Erstellt einen neuen RegisterHandler.
      *
-     * @param authController der Controller, der den Registrierungsprozess durchführt
+     * @param authController der Controller, der den Registrierungsprozess durchfuehrt
      */
     public RegisterHandler(AuthController authController) {
         this.authController = authController;
@@ -45,8 +50,8 @@ public class RegisterHandler implements HttpHandler {
      * Verarbeitet eingehende HTTP-Registrierungsanfragen.
      * <p>
      * Nur POST-Anfragen sind erlaubt. Der Request-Body wird als UTF-8-String
-     * eingelesen und an {@link AuthController#register(String)} übergeben.
-     * Die Antwort wird als JSON an den Client zurückgesendet.
+     * eingelesen und an {@link AuthController#register(String)} uebergeben.
+     * Die Antwort wird als JSON an den Client zurueckgesendet.
      * </p>
      *
      * @param exchange das HttpExchange-Objekt, das Request und Response kapselt
@@ -64,7 +69,7 @@ public class RegisterHandler implements HttpHandler {
         // Request-Body lesen
         String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
 
-        // Registrierung durchführen
+        // Registrierung durchfuehren
         String response = authController.register(body);
         byte[] responseBytes = response.getBytes(StandardCharsets.UTF_8);
 
