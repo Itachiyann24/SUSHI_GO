@@ -35,7 +35,7 @@ import java.util.Optional;
  * - Spiel starten (nur Host)
  * - Bestenliste laden
  * - Raumliste laden
- * - 🔥 Chat-Nachrichten senden und empfangen
+ * - Chat-Nachrichten senden und empfangen
  *
  * @author SEP Gruppe 06
  * @version 3.0 - Mit Chat-Funktionalität
@@ -70,13 +70,13 @@ public class LobbyController implements ChatListener {
     /** Ein Objekt Session wird übergeben */
     private final ClientSession session;
 
-    /** 🔥 NEU: Chat-Client-Service für die Kommunikation */
+    /**  NEU: Chat-Client-Service für die Kommunikation */
     private ChatClientService chatClientService;
 
-    /** 🔥 NEU: Raumname für den Chat (Lobby-Chat) */
+    /**  NEU: Raumname für den Chat (Lobby-Chat) */
     private static final String LOBBY_CHAT_ROOM = "lobby";
 
-    /** 🔥 NEU: Polling-Thread für Chat-Nachrichten */
+    /**  NEU: Polling-Thread für Chat-Nachrichten */
     private Thread chatPollingThread;
     private volatile boolean running = true;
 
@@ -99,14 +99,14 @@ public class LobbyController implements ChatListener {
         this.lobbyService = lobbyService;
         this.session = session;
 
-        // 🔥 NEU: ChatClientService initialisieren
+        // NEU: ChatClientService initialisieren
         this.chatClientService = new ChatClientService(verbindung, LOBBY_CHAT_ROOM);
         this.chatClientService.setListener(this);
 
-        // 🔥 NEU: Chat-Polling starten
+        //  NEU: Chat-Polling starten
         startChatPolling();
 
-        System.out.println("✅ LobbyController initialisiert für Spieler: " + spieler.benutzername());
+        System.out.println(" LobbyController initialisiert für Spieler: " + spieler.benutzername());
     }
 
     // ============================================================
@@ -640,7 +640,7 @@ public class LobbyController implements ChatListener {
     }
 
     // ============================================================
-    // 🔥 CHAT-METHODEN
+    //  CHAT-METHODEN
     // ============================================================
 
     /**
@@ -658,7 +658,7 @@ public class LobbyController implements ChatListener {
                     Thread.currentThread().interrupt();
                     break;
                 } catch (Exception e) {
-                    System.err.println("❌ Chat-Polling Fehler: " + e.getMessage());
+                    System.err.println(" Chat-Polling Fehler: " + e.getMessage());
                 }
             }
         });
@@ -708,7 +708,7 @@ public class LobbyController implements ChatListener {
                     LOBBY_CHAT_ROOM
             );
             chatClientService.sendMessage(msg);
-            System.out.println("📤 [Chat] " + aktuellerSpieler.benutzername() + ": " + text);
+            System.out.println(" [Chat] " + aktuellerSpieler.benutzername() + ": " + text);
         }
     }
 
@@ -759,7 +759,7 @@ public class LobbyController implements ChatListener {
      */
     public void shutdown() {
         stopChatPolling();
-        System.out.println("🛑 LobbyController heruntergefahren");
+        System.out.println(" LobbyController heruntergefahren");
     }
 
     // ============================================================
