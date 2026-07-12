@@ -10,28 +10,47 @@ import org.sushi.shared.dto.SpielerDTO;
 import org.sushi.util.Json;
 
 /**
- * Controller für die Registrierung.
- * Verwaltet die Registrierung eines neuen Spielers.
+ * Controller fuer die Registrierung.
+ * <p>
+ * Diese Klasse ist verantwortlich fuer die Verarbeitung der Benutzerregistrierung.
+ * Sie validiert die Eingaben des Benutzers, sendet die Registrierungsdaten
+ * asynchron an den Server und verarbeitet die Serverantwort.
+ * </p>
+ * <p>
+ * Zu den Aufgaben gehoeren:
+ * <ul>
+ *   <li>Validierung der Eingabefelder (Benutzername, Passwort, E-Mail, etc.)</li>
+ *   <li>Erstellung eines RegisterDTO-Objekts mit allen Benutzerdaten</li>
+ *   <li>Asynchrone Kommunikation mit dem Server ueber HTTP</li>
+ *   <li>Verarbeitung von Erfolgs- und Fehlermeldungen</li>
+ *   <li>Rueckkehr zur Login-Ansicht bei Erfolg</li>
+ * </ul>
+ * </p>
  *
  * @author SEP Gruppe 06
  * @version 1.0
+ * @see RegistrierungView
+ * @see VorraumView
+ * @see ClientVerbindung
+ * @see RegisterDTO
+ * @see SpielerDTO
  */
 public class RegistrierungController {
 
     /** Die HTTP-Verbindung zum Server */
     private final ClientVerbindung verbindung;
 
-    /** Die VorraumView für die Rückkehr zum Login */
+    /** Die VorraumView fuer die Rueckkehr zum Login */
     private final VorraumView vorraumView;
 
-    /** Die zugehörige View für die Registrierung */
+    /** Die zugehoerige View fuer die Registrierung */
     private RegistrierungView view;
 
     /**
-     * Konstruktor für den RegistrierungController.
+     * Konstruktor fuer den RegistrierungController.
      *
      * @param verbindung Die HTTP-Verbindung zum Server
-     * @param vorraumView Die VorraumView für die Rückkehr zum Login
+     * @param vorraumView Die VorraumView fuer die Rueckkehr zum Login
      */
     public RegistrierungController(ClientVerbindung verbindung, VorraumView vorraumView) {
         this.verbindung = verbindung;
@@ -39,7 +58,7 @@ public class RegistrierungController {
     }
 
     /**
-     * Setzt die View-Referenz für diesen Controller.
+     * Setzt die View-Referenz fuer diesen Controller.
      *
      * @param view Die RegistrierungView-Instanz
      */
@@ -49,7 +68,17 @@ public class RegistrierungController {
 
     /**
      * Verarbeitet die Registrierung.
-     * Validiert die Eingaben und sendet die Daten an den Server.
+     * <p>
+     * Diese Methode fuehrt folgende Schritte durch:
+     * <ol>
+     *   <li>Auslesen und Trimmen aller Eingabefelder</li>
+     *   <li>Debug-Ausgabe der eingegebenen Daten</li>
+     *   <li>Validierung der Eingaben (Pflichtfelder, Mindestlaenge, Passwort-Uebereinstimmung)</li>
+     *   <li>Erstellung eines RegisterDTO-Objekts mit allen Daten inkl. Avatar-Pfad</li>
+     *   <li>Asynchrones Senden der Anfrage an den Server</li>
+     *   <li>Verarbeitung der Serverantwort</li>
+     * </ol>
+     * </p>
      */
     public void registrieren() {
         // Eingabefelder auslesen
@@ -59,7 +88,7 @@ public class RegistrierungController {
         String vorName = view.getVorNameFeld().getText().trim();
         String nachName = view.getNachNameFeld().getText().trim();
         String email = view.getEmailFeld().getText().trim();
-        String avatarPath = view.getSelectedAvatarPath();  // NEU: Avatar-Pfad aus der View holen
+        String avatarPath = view.getSelectedAvatarPath();
 
         // Debug-Ausgaben
         System.out.println("=== Registrierung ===");
@@ -71,7 +100,7 @@ public class RegistrierungController {
 
         // Validierung der Eingaben
         if (benutzername.isEmpty() || passwort.isEmpty() || vorName.isEmpty() || nachName.isEmpty()) {
-            view.setStatusNachricht("Bitte alle Felder ausfüllen!", true);
+            view.setStatusNachricht("Bitte alle Felder ausfuellen!", true);
             return;
         }
 
@@ -86,7 +115,7 @@ public class RegistrierungController {
         }
 
         if (!passwort.equals(passwortWiederholen)) {
-            view.setStatusNachricht("Passwörter stimmen nicht überein!", true);
+            view.setStatusNachricht("Passwoerter stimmen nicht ueberein!", true);
             return;
         }
 
@@ -115,6 +144,12 @@ public class RegistrierungController {
 
     /**
      * Verarbeitet die Server-Antwort auf die Registrierungs-Anfrage.
+     * <p>
+     * Diese Methode prueft zunaechst, ob die Antwort eine Fehlermeldung enthaelt.
+     * Bei Erfolg wird der Spieler aus der Antwort geparst und der Benutzer
+     * nach einer kurzen Verzoegerung zum Login zurueckgeleitet.
+     * Bei Fehlern wird die entsprechende Fehlermeldung in der View angezeigt.
+     * </p>
      *
      * @param response Die JSON-Antwort vom Server
      */
@@ -123,7 +158,7 @@ public class RegistrierungController {
         view.getRegistrierenButton().setDisable(false);
 
         try {
-            // Prüfen ob es eine Fehlermeldung ist
+            // Pruefen ob es eine Fehlermeldung ist
             if (response.contains("\"success\":false")) {
                 ErrorResponse error = Json.fromJson(response, ErrorResponse.class);
                 if (error != null && error.message() != null) {
@@ -138,7 +173,7 @@ public class RegistrierungController {
             if (spieler != null && spieler.benutzername() != null) {
                 view.setStatusNachricht("Registrierung erfolgreich! Du wirst zum Login weitergeleitet...", false);
 
-                // Fenster nach 1.5 Sekunden schließen und zum Login zurückkehren
+                // Fenster nach 1.5 Sekunden schliessen und zum Login zurueckkehren
                 new Thread(() -> {
                     try {
                         Thread.sleep(1500);
@@ -164,8 +199,10 @@ public class RegistrierungController {
     }
 
     /**
-     * Zurück zum Login.
-     * Schließt die Registrierungsfenster und zeigt die VorraumView an.
+     * Zurueck zum Login.
+     * <p>
+     * Schliesst die Registrierungsfenster und zeigt die VorraumView an.
+     * </p>
      */
     public void zurueck() {
         view.close();

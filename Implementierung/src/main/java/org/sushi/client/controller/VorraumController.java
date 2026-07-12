@@ -18,35 +18,50 @@ import javafx.application.Platform;
 import javafx.stage.Stage;
 
 /**
- * Controller für den Vorraum (Login/Registrierungs-Bereich).
- *
- * Verarbeitet Benutzereingaben, validiert sie client-seitig und kommuniziert
- * mit dem Server über HTTP-Requests (Lastenheft /NF150).
+ * Controller fuer den Vorraum (Login/Registrierungs-Bereich).
+ * <p>
+ * Diese Klasse ist verantwortlich fuer die Verarbeitung von Benutzerinteraktionen
+ * im Login- und Registrierungsbereich. Sie validiert Benutzereingaben
+ * client-seitig und kommuniziert mit dem Server ueber HTTP-Requests.
+ * </p>
+ * <p>
+ * Zu den Aufgaben gehoeren:
+ * <ul>
+ *   <li>Verarbeitung von Login-Anfragen</li>
+ *   <li>Weiterleitung zur Registrierungsansicht</li>
+ *   <li>Weiterleitung zur Passwort-Vergessen-Funktion</li>
+ *   <li>Oeffnen der Lobby nach erfolgreichem Login</li>
+ * </ul>
+ * </p>
  *
  * @author Pascal Nague
  * @version 1.0
  * @see VorraumView
  * @see ClientVerbindung
+ * @see LobbyController
+ * @see RegistrierungController
  */
 public class VorraumController {
 
-    /** Die zugehörige View für den Vorraum */
+    /** Die zugehoerige View fuer den Vorraum */
     private final VorraumView view;
 
     /** Die HTTP-Verbindung zum Server */
     private final ClientVerbindung verbindung;
 
-    /** Der LobbyService für die Verwaltung der Lobby */
+    /** Der LobbyService fuer die Verwaltung der Lobby */
     private final LobbyService lobbyService;
 
+    /** Der Event-Bus fuer die Ereigniskommunikation */
     private final ClientEventBus eventBus;
 
     /**
-     * Konstruktor für den VorraumController.
+     * Konstruktor fuer den VorraumController.
      *
-     * @param view Die zugehörige View
+     * @param view Die zugehoerige View
      * @param verbindung Die HTTP-Verbindung zum Server
-     * @param lobbyService Der LobbyService für die Verwaltung der Lobby
+     * @param lobbyService Der LobbyService fuer die Verwaltung der Lobby
+     * @param eventBus Der Event-Bus fuer die Ereigniskommunikation
      */
     public VorraumController(VorraumView view, ClientVerbindung verbindung, LobbyService lobbyService, ClientEventBus eventBus) {
         this.view = view;
@@ -57,13 +72,18 @@ public class VorraumController {
     }
 
     /**
-     * Initialisiert die Event-Handler für die UI-Buttons.
+     * Initialisiert die Event-Handler fuer die UI-Buttons.
+     * <p>
+     * - Der "Anmelden"-Button loest den Login-Versuch aus.
+     * - Der "Registrieren"-Button oeffnet das Registrierungsfenster.
+     * - Der "Passwort vergessen"-Link oeffnet die Passwort-Vergessen-Funktion.
+     * </p>
      */
     private void initEvents() {
         // Anmelden-Button
         view.getAnmeldenButton().setOnAction(e -> anmelden());
 
-        // Registrieren-Button - öffnet eine neue Fenster für die Registrierung
+        // Registrieren-Button - oeffnet ein neues Fenster fuer die Registrierung
         view.getRegistrierenButton().setOnAction(e -> openRegistrierung());
 
         // Passwort vergessen Link
@@ -73,17 +93,21 @@ public class VorraumController {
     }
 
     /**
-     * Öffnet die Registrierungsfenster.
+     * Oeffnet die Registrierungsfenster.
+     * <p>
+     * Erstellt eine neue Stage mit der Registrierungsansicht und blendet
+     * das aktuelle Fenster aus.
+     * </p>
      */
     private void openRegistrierung() {
         try {
-            // Neues Fenster für die Registrierung erstellen
+            // Neues Fenster fuer die Registrierung erstellen
             Stage regStage = new Stage();
 
-            // Controller für die Registrierung erstellen
+            // Controller fuer die Registrierung erstellen
             RegistrierungController regController = new RegistrierungController(verbindung, view);
 
-            // View für die Registrierung erstellen
+            // View fuer die Registrierung erstellen
             RegistrierungView regView = new RegistrierungView(regStage, regController);
 
             // Hauptfenster ausblenden
@@ -95,12 +119,16 @@ public class VorraumController {
 
         } catch (Exception e) {
             e.printStackTrace();
-            view.setStatusNachricht("Fehler beim Öffnen der Registrierung: " + e.getMessage(), true);
+            view.setStatusNachricht("Fehler beim Oeffnen der Registrierung: " + e.getMessage(), true);
         }
     }
 
     /**
      * Verarbeitet den Anmeldeversuch.
+     * <p>
+     * Validiert die Eingaben, erstellt ein LoginDTO und sendet die Anfrage
+     * asynchron an den Server.
+     * </p>
      */
     private void anmelden() {
         String benutzername = view.getBenutzernameFeld().getText().trim();
@@ -129,6 +157,10 @@ public class VorraumController {
 
     /**
      * Verarbeitet die Server-Antwort auf die Login-Anfrage.
+     * <p>
+     * Bei Erfolg wird der Spieler in die Lobby weitergeleitet.
+     * Bei Fehlern wird die entsprechende Fehlermeldung angezeigt.
+     * </p>
      *
      * @param response Die JSON-Antwort vom Server
      */
@@ -142,7 +174,7 @@ public class VorraumController {
 
             if (spieler != null && spieler.benutzername() != null) {
                 view.setStatusNachricht("Login erfolgreich! Willkommen " + spieler.benutzername() + "!", false);
-                System.out.println("Appelle openLobby pour: " + spieler.benutzername());
+                System.out.println("Rufe openLobby auf fuer: " + spieler.benutzername());
                 openLobby(spieler);
                 return;
             }
@@ -161,9 +193,14 @@ public class VorraumController {
 
     /**
      * Verarbeitet den Registrierungsversuch (wird nicht mehr verwendet,
-     * da die Registrierung jetzt in einer separaten Fenster erfolgt).
-     * Diese Methode bleibt für die Kompatibilität erhalten.
+     * da die Registrierung jetzt in einem separaten Fenster erfolgt).
+     * <p>
+     * Diese Methode bleibt fuer die Kompatibilitaet erhalten.
+     * </p>
+     *
+     * @deprecated Die Registrierung wird jetzt ueber {@link #openRegistrierung()} in einem separaten Fenster durchgefuehrt.
      */
+    @Deprecated
     private void registrieren() {
         String benutzername = view.getBenutzernameFeld().getText().trim();
         String passwort = view.getPasswortFeld().getText();
@@ -185,7 +222,6 @@ public class VorraumController {
 
         view.setStatusNachricht("Registrierung wird verarbeitet...", false);
 
-        // GEÄNDERT: 6 Parameter (avatarPath = null)
         RegisterDTO registerDTO = new RegisterDTO("", "", "", benutzername, passwort, null);
         String jsonRequest = Json.toJson(registerDTO);
 
@@ -215,7 +251,7 @@ public class VorraumController {
 
             if (spieler != null && spieler.benutzername() != null) {
                 view.setStatusNachricht("Registrierung erfolgreich! Du wirst eingeloggt...", false);
-                System.out.println("Appelle openLobby pour: " + spieler.benutzername());
+                System.out.println("Rufe openLobby auf fuer: " + spieler.benutzername());
                 openLobby(spieler);
                 return;
             }
@@ -233,12 +269,14 @@ public class VorraumController {
     }
 
     /**
-     * Behandelt den Klick auf "Passwort vergessen?". Öffnet die
-     * Passwort-Vergessen-View.
+     * Behandelt den Klick auf "Passwort vergessen?".
+     * <p>
+     * Oeffnet die Passwort-Vergessen-View in einem neuen Fenster.
+     * </p>
      */
     private void passwortVergessen() {
         try {
-            // Neues Fenster für Passwort-Vergessen öffnen
+            // Neues Fenster fuer Passwort-Vergessen oeffnen
             PasswortVergessenView passwortView = new PasswortVergessenView(
                     (Stage) view.getBenutzernameFeld().getScene().getWindow()
             );
@@ -255,13 +293,15 @@ public class VorraumController {
 
         } catch (Exception e) {
             e.printStackTrace();
-            view.setStatusNachricht("Fehler beim Öffnen der Passwort-Vergessen-Funktion: " + e.getMessage(), true);
+            view.setStatusNachricht("Fehler beim Oeffnen der Passwort-Vergessen-Funktion: " + e.getMessage(), true);
         }
     }
 
     /**
-     * Öffnet die Lobby-Ansicht nach erfolgreichem Login.
+     * Oeffnet die Lobby-Ansicht nach erfolgreichem Login.
+     * <p>
      * Die Lobby ersetzt den Inhalt der bestehenden Stage.
+     * </p>
      *
      * @param spieler Der eingeloggte Spieler
      */

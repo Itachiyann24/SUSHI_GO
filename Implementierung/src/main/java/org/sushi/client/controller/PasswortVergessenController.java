@@ -8,10 +8,19 @@ import javafx.application.Platform;
 import javafx.scene.control.Alert;
 
 /**
- * Controller für die Passwort-Vergessen-Funktion.
+ * Controller fuer die Passwort-Vergessen-Funktion.
+ * <p>
+ * Diese Klasse ist verantwortlich fuer die Verarbeitung der Benutzeranfragen
+ * zum Zurücksetzen eines vergessenen Passworts. Sie validiert die eingegebene
+ * E-Mail-Adresse und sendet eine Anfrage an den Server, um einen
+ * Passwort-Zurücksetzungs-Link zu generieren und zu versenden.
+ * </p>
  *
  * @author Michel Ange Nji-Le
  * @version 1.0
+ * @see PasswortVergessenView
+ * @see VorraumView
+ * @see ClientVerbindung
  */
 public class PasswortVergessenController {
 
@@ -19,6 +28,13 @@ public class PasswortVergessenController {
     private final ClientVerbindung verbindung;
     private final VorraumView vorraumView;
 
+    /**
+     * Konstruktor fuer den PasswortVergessenController.
+     *
+     * @param view Die zugehoerige View-Instanz
+     * @param verbindung Die HTTP-Verbindung zum Server
+     * @param vorraumView Die VorraumView fuer die Rueckkehr zum Login
+     */
     public PasswortVergessenController(PasswortVergessenView view, ClientVerbindung verbindung, VorraumView vorraumView) {
         this.view = view;
         this.verbindung = verbindung;
@@ -26,6 +42,13 @@ public class PasswortVergessenController {
         initEvents();
     }
 
+    /**
+     * Initialisiert die Event-Handler fuer die UI-Elemente.
+     * <p>
+     * - Der "Senden"-Button loest das Senden des Links aus.
+     * - Der "Zurueck"-Button schliesst das Fenster und zeigt die VorraumView an.
+     * </p>
+     */
     private void initEvents() {
         view.getSendenButton().setOnAction(e -> linkSenden());
         view.getZurueckButton().setOnAction(e -> {
@@ -36,6 +59,21 @@ public class PasswortVergessenController {
 
     /**
      * Sendet den Link zum Zurücksetzen des Passworts an die eingegebene E-Mail.
+     * <p>
+     * Diese Methode fuehrt folgende Schritte durch:
+     * <ol>
+     *   <li>Extrahiert und trimmt die eingegebene E-Mail-Adresse</li>
+     *   <li>Validiert, ob die E-Mail-Adresse nicht leer ist</li>
+     *   <li>Validiert, ob die E-Mail-Adresse ein @ und einen Punkt enthaelt</li>
+     *   <li>Sendet die Anfrage asynchron an den Server</li>
+     *   <li>Zeigt bei Erfolg eine Bestaetigungsmeldung an</li>
+     *   <li>Schliesst das Fenster und kehrt zum Login zurueck</li>
+     * </ol>
+     * </p>
+     * <p>
+     * <b>Hinweis:</b> Die Server-Integration ist derzeit simuliert und muss
+     * durch einen echten API-Call ersetzt werden.
+     * </p>
      */
     private void linkSenden() {
         String email = view.getEmailFeld().getText().trim();
@@ -47,7 +85,7 @@ public class PasswortVergessenController {
         }
 
         if (!email.contains("@") || !email.contains(".")) {
-            view.setStatusNachricht("Bitte eine gültige E-Mail-Adresse eingeben!", true);
+            view.setStatusNachricht("Bitte eine gueltige E-Mail-Adresse eingeben!", true);
             return;
         }
 
@@ -56,7 +94,7 @@ public class PasswortVergessenController {
         // Asynchroner Aufruf (TODO: Mit echtem Server-Endpunkt verbinden)
         new Thread(() -> {
             try {
-                // Temporäre Simulation (später durch echten API-Call ersetzen)
+                // Temporaere Simulation (spaeter durch echten API-Call ersetzen)
                 Thread.sleep(1500);
 
                 Platform.runLater(() -> {
@@ -64,10 +102,10 @@ public class PasswortVergessenController {
                     Alert alert = new Alert(Alert.AlertType.INFORMATION);
                     alert.setTitle("Link gesendet");
                     alert.setHeaderText("E-Mail wurde gesendet");
-                    alert.setContentText("Ein Link zum Zurücksetzen deines Passworts wurde an " + email + " gesendet.\nBitte überprüfe dein Postfach.");
+                    alert.setContentText("Ein Link zum Zuruecksetzen deines Passworts wurde an " + email + " gesendet.\nBitte ueberpruefe dein Postfach.");
                     alert.showAndWait();
 
-                    // Fenster schließen und zum Login zurückkehren
+                    // Fenster schliessen und zum Login zurueckkehren
                     view.close();
                     vorraumView.show();
                     vorraumView.setStatusNachricht("E-Mail mit Link wurde gesendet!", false);
