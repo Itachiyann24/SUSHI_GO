@@ -71,7 +71,7 @@ public class LobbyController implements ChatListener {
     private final ClientSession session;
 
     /**  NEU: Chat-Client-Service für die Kommunikation */
-    private ChatClientService chatClientService;
+    private final ChatClientService chatClientService;
 
     /**  NEU: Raumname für den Chat (Lobby-Chat) */
     private static final String LOBBY_CHAT_ROOM = "lobby";
