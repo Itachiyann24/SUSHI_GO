@@ -16,12 +16,15 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Die View-Klasse für die Lobby (Hauptansicht nach dem Login).
- *
- * Diese Klasse ist für die Darstellung der grafischen Benutzeroberfläche
+ * Die View-Klasse fuer die Lobby (Hauptansicht nach dem Login).
+ * <p>
+ * Diese Klasse ist fuer die Darstellung der grafischen Benutzeroberflaeche
  * der Lobby verantwortlich. Sie zeigt:
- * - Die Liste der verfügbaren Spielräume (mit Suchfunktion)
- * - Die Bestenliste (Top 10)
+ * <ul>
+ *   <li>Die Liste der verfuegbaren Spielraeume (mit Suchfunktion)</li>
+ *   <li>Die Bestenliste (Top 10)</li>
+ * </ul>
+ * </p>
  *
  * @author SEP Gruppe 06
  * @version 2.0
@@ -33,42 +36,42 @@ public class LobbyView {
     /** Das Hauptfenster der Anwendung */
     private final Stage stage;
 
-    /** Der Controller für die Geschäftslogik */
+    /** Der Controller fuer die Geschaeftslogik */
     private final LobbyController controller;
 
     /** Der aktuell eingeloggte Spieler */
     private final SpielerDTO aktuellerSpieler;
 
-    /** Container für die Liste der Spielräume (links) */
+    /** Container fuer die Liste der Spielraeume (links) */
     private VBox raeumeContainer;
 
-    /** Liste aller Raum-Karten (für Suchfunktion) */
+    /** Liste aller Raum-Karten (fuer Suchfunktion) */
     private List<VBox> alleRaumKarten = new ArrayList<>();
 
-    /** Liste aller Raumnamen (für Suchfunktion) */
+    /** Liste aller Raumnamen (fuer Suchfunktion) */
     private List<String> raumNamen = new ArrayList<>();
 
-    /** Container für die Bestenliste Top 10 (rechts) */
+    /** Container fuer die Bestenliste Top 10 (rechts) */
     private VBox top10Container;
 
-    /** Suchfeld für die Raum-Suche */
+    /** Suchfeld fuer die Raum-Suche */
     private TextField suchFeld;
 
     /** Label zur Anzeige des Spielernamens im Header */
     private Label spielerLabel;
 
-    /** Avatar-ImageView im Header (für Aktualisierung) */
+    /** Avatar-ImageView im Header (fuer Aktualisierung) */
     private ImageView headerAvatarImageView;
 
-    /** PlayerBox im Header (für Aktualisierung) */
+    /** PlayerBox im Header (fuer Aktualisierung) */
     private HBox playerBox;
 
     /**
-     * Konstruktor für die LobbyView.
+     * Konstruktor fuer die LobbyView.
      *
      * @param stage Das Hauptfenster der Anwendung
      * @param spieler Der eingeloggte Spieler (DTO)
-     * @param controller Der zugehörige Controller
+     * @param controller Der zugehoerige Controller
      */
     public LobbyView(Stage stage, SpielerDTO spieler, LobbyController controller) {
         System.out.println("=== LobbyView KONSTRUKTOR ===");
@@ -81,7 +84,7 @@ public class LobbyView {
     }
 
     /**
-     * Initialisiert die komplette Benutzeroberfläche.
+     * Initialisiert die komplette Benutzeroberflaeche.
      * Erstellt alle Layouts, Container und Steuerelemente.
      */
     private void initUI() {
@@ -93,11 +96,11 @@ public class LobbyView {
         header.getStyleClass().add("header");
         mainLayout.setTop(header);
 
-        // Geteilter Bereich (SplitPane) für linke und rechte Spalte
+        // Geteilter Bereich (SplitPane) fuer linke und rechte Spalte
         SplitPane centerSplit = new SplitPane();
         centerSplit.setDividerPositions(0.6);
 
-        // Linke Spalte: Verfügbare Räume
+        // Linke Spalte: Verfuegbare Raeume
         VBox leftPanel = createLeftPanel();
         // Rechte Spalte: Top 10
         VBox rightPanel = createRightPanel();
@@ -112,11 +115,11 @@ public class LobbyView {
     }
 
     /**
-     * Lädt ein Bild aus dem resources-Ordner.
+     * Laedt ein Bild aus dem resources-Ordner.
      *
      * @param path Der Pfad zum Bild (z.B. "/images/Icons/plus.png")
-     * @param width Die gewünschte Breite
-     * @param height Die gewünschte Höhe
+     * @param width Die gewuenschte Breite
+     * @param height Die gewuenschte Hoehe
      * @return ImageView oder null bei Fehler
      */
     private ImageView loadIcon(String path, int width, int height) {
@@ -139,7 +142,7 @@ public class LobbyView {
     }
 
     /**
-     * Lädt ein Avatar-Bild für einen Spieler.
+     * Laedt ein Avatar-Bild fuer einen Spieler.
      *
      * @param avatarPath Der Pfad zum Avatar
      * @return ImageView oder null bei Fehler
@@ -165,7 +168,7 @@ public class LobbyView {
     }
 
     /**
-     * Lädt den Avatar des aktuellen Spielers.
+     * Laedt den Avatar des aktuellen Spielers.
      *
      * @return ImageView mit dem Avatar oder null
      */
@@ -197,9 +200,9 @@ public class LobbyView {
 
     /**
      * Erstellt den Kopfbereich (Header) der Lobby.
-     * Enthält Zurück-Button, Titel, Spielerinfo und Abmelde-Button.
+     * Enthaelt Zurueck-Button, Titel, Spielerinfo und Abmelde-Button.
      *
-     * @return Die zusammengebaute HBox für den Header
+     * @return Die zusammengebaute HBox fuer den Header
      */
     private HBox createHeader() {
         HBox header = new HBox(20);
@@ -207,8 +210,8 @@ public class LobbyView {
         header.setPadding(new Insets(15, 25, 15, 25));
         header.setStyle("-fx-background-color: #FFE4B5;");
 
-        // Zurück-Button
-        Button backBtn = new Button("← Zurück");
+        // Zurueck-Button
+        Button backBtn = new Button("← Zurueck");
         backBtn.setStyle("-fx-background-color: #D2691E; -fx-text-fill: white; -fx-background-radius: 20; -fx-cursor: hand;");
         backBtn.setOnAction(e -> controller.goBack());
 
@@ -227,7 +230,7 @@ public class LobbyView {
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
-        // Spieler-Anzeige mit Avatar (lädt den gespeicherten Avatar des Spielers)
+        // Spieler-Anzeige mit Avatar (laedt den gespeicherten Avatar des Spielers)
         playerBox = new HBox(10);
         playerBox.setAlignment(Pos.CENTER);
         playerBox.getStyleClass().add("player-box");
@@ -262,37 +265,37 @@ public class LobbyView {
     }
 
     /**
-     * Erstellt die linke Panel mit der Liste der verfügbaren Spielräume.
-     * Enthält Suchfeld, Raum-Container und Button zum Erstellen eines Raums.
+     * Erstellt die linke Panel mit der Liste der verfuegbaren Spielraeume.
+     * Enthaelt Suchfeld, Raum-Container und Button zum Erstellen eines Raums.
      *
-     * @return Die zusammengebaute VBox für die linke Spalte
+     * @return Die zusammengebaute VBox fuer die linke Spalte
      */
     private VBox createLeftPanel() {
         VBox panel = new VBox(15);
         panel.setPadding(new Insets(20));
         panel.setStyle("-fx-background-color: #FFF8E7;");
 
-        // Überschrift mit Icon
+        // Ueberschrift mit Icon
         HBox titleBox = new HBox(10);
         titleBox.setAlignment(Pos.CENTER_LEFT);
 
         ImageView roomIcon = loadIcon("/images/Icons/open-lock.png", 20, 20);
         if (roomIcon != null) titleBox.getChildren().add(roomIcon);
 
-        Label roomsTitle = new Label("VERFÜGBARE RÄUME");
+        Label roomsTitle = new Label("VERFUEGBARE RAeUME");
         roomsTitle.setStyle("-fx-font-size: 18px; -fx-font-weight: bold;");
         titleBox.getChildren().add(roomsTitle);
 
-        // Suchfeld für Raum-Suche
+        // Suchfeld fuer Raum-Suche
         suchFeld = new TextField();
         suchFeld.setPromptText("Raum suchen...");
         suchFeld.setStyle("-fx-background-radius: 20; -fx-padding: 8 15;");
         suchFeld.textProperty().addListener((observable, oldValue, newValue) -> filterRooms(newValue));
 
-        // Container für die Raum-Karten
+        // Container fuer die Raum-Karten
         raeumeContainer = new VBox(10);
 
-        // Scrollbare Ansicht für den Raum-Container
+        // Scrollbare Ansicht fuer den Raum-Container
         ScrollPane scrollRooms = new ScrollPane(raeumeContainer);
         scrollRooms.setFitToWidth(true);
         scrollRooms.setStyle("-fx-background: transparent; -fx-background-color: transparent;");
@@ -311,7 +314,7 @@ public class LobbyView {
     /**
      * Erstellt die rechte Panel mit Top 10 Bestenliste.
      *
-     * @return Die zusammengebaute VBox für die rechte Spalte
+     * @return Die zusammengebaute VBox fuer die rechte Spalte
      */
     private VBox createRightPanel() {
         VBox panel = new VBox(15);
@@ -329,10 +332,10 @@ public class LobbyView {
         top10Title.setStyle("-fx-font-size: 18px; -fx-font-weight: bold;");
         titleBox.getChildren().add(top10Title);
 
-        // Container für die Bestenliste
+        // Container fuer die Bestenliste
         top10Container = new VBox(8);
 
-        // Scrollbare Ansicht für die Bestenliste
+        // Scrollbare Ansicht fuer die Bestenliste
         ScrollPane scrollTop10 = new ScrollPane(top10Container);
         scrollTop10.setFitToWidth(true);
         scrollTop10.setMaxHeight(400);
@@ -345,15 +348,15 @@ public class LobbyView {
     /**
      * Filtert die Raum-Liste basierend auf dem Suchtext.
      *
-     * @param filter Der Suchtext (Groß-/Kleinschreibung wird ignoriert)
+     * @param filter Der Suchtext (Gross-/Kleinschreibung wird ignoriert)
      */
     private void filterRooms(String filter) {
         if (filter == null || filter.isEmpty()) {
-            // Alle Räume anzeigen
+            // Alle Raeume anzeigen
             raeumeContainer.getChildren().clear();
             raeumeContainer.getChildren().addAll(alleRaumKarten);
         } else {
-            // Nur Räume anzeigen, die den Suchtext enthalten
+            // Nur Raeume anzeigen, die den Suchtext enthalten
             String lowerFilter = filter.toLowerCase();
             List<VBox> gefilterteRaume = new ArrayList<>();
 
@@ -368,10 +371,10 @@ public class LobbyView {
         }
     }
 
-    // ========== ÖFFENTLICHE METHODEN (aufgerufen vom Controller) ==========
+    // ========== OEFFENTLICHE METHODEN (aufgerufen vom Controller) ==========
 
     /**
-     * NEU: Aktualisiert den Avatar des Spielers im Header.
+     * Aktualisiert den Avatar des Spielers im Header.
      *
      * @param avatarPath Der neue Avatar-Pfad
      */
@@ -397,14 +400,14 @@ public class LobbyView {
     }
 
     /**
-     * GEÄNDERT: Fügt eine neue Raum-Karte zur Liste der verfügbaren Räume hinzu.
+     * Fuegt eine neue Raum-Karte zur Liste der verfuegbaren Raeume hinzu.
      *
      * @param roomName Name des Raums
      * @param host Name des Hosts (Erstellers)
      * @param currentPlayers Aktuelle Anzahl der Spieler im Raum
      * @param maxPlayers Maximale Anzahl der Spieler (2-5)
      * @param status Status des Raums (offen, voll, im spiel)
-     * @param hasPassword Ob der Raum passwortgeschützt ist
+     * @param hasPassword Ob der Raum passwortgeschuetzt ist
      * @param isHost Ob der aktuelle Spieler der Host ist
      * @param spielerList Liste der Spieler im Raum mit ihren Avataren
      */
@@ -442,7 +445,7 @@ public class LobbyView {
         if (adminIcon != null) hostBox.getChildren().add(adminIcon);
 
         Label infoLabel = new Label(host + " | " + currentPlayers + "/" + maxPlayers);
-        if (hasPassword) infoLabel.setText(infoLabel.getText() + " 🔒");
+        if (hasPassword) infoLabel.setText(infoLabel.getText() + " (passwortgeschuetzt)");
         infoLabel.setStyle("-fx-font-size: 12px; -fx-text-fill: #4A4A4A;");
         hostBox.getChildren().add(infoLabel);
         card.getChildren().add(hostBox);
@@ -451,19 +454,19 @@ public class LobbyView {
         Label statusLabel = new Label();
         switch (status.toLowerCase()) {
             case "offen":
-                statusLabel.setText("🟢 Status: Offen");
+                statusLabel.setText("Status: Offen");
                 statusLabel.setStyle("-fx-font-size: 11px; -fx-text-fill: #2ECC71;");
                 break;
             case "voll":
-                statusLabel.setText("🔴 Status: Voll");
+                statusLabel.setText("Status: Voll");
                 statusLabel.setStyle("-fx-font-size: 11px; -fx-text-fill: #E74C3C;");
                 break;
             case "im spiel":
-                statusLabel.setText("🟡 Status: Im Spiel");
+                statusLabel.setText("Status: Im Spiel");
                 statusLabel.setStyle("-fx-font-size: 11px; -fx-text-fill: #F39C12;");
                 break;
             default:
-                statusLabel.setText("🟢 Status: Offen");
+                statusLabel.setText("Status: Offen");
                 statusLabel.setStyle("-fx-font-size: 11px; -fx-text-fill: #2ECC71;");
         }
         card.getChildren().add(statusLabel);
@@ -474,7 +477,7 @@ public class LobbyView {
             spielerBox.setAlignment(Pos.CENTER_LEFT);
             spielerBox.setPadding(new Insets(5, 0, 5, 0));
 
-            Label spielerLabel = new Label("👥 ");
+            Label spielerLabel = new Label("Spieler: ");
             spielerLabel.setStyle("-fx-font-size: 11px; -fx-text-fill: #4A4A4A;");
             spielerBox.getChildren().add(spielerLabel);
 
@@ -486,15 +489,15 @@ public class LobbyView {
                     avatar.setFitHeight(16);
                     spielerBox.getChildren().add(avatar);
                 } else {
-                    Label defaultIcon = new Label("👤");
-                    defaultIcon.setStyle("-fx-font-size: 12px;");
+                    Label defaultIcon = new Label("[B]");
+                    defaultIcon.setStyle("-fx-font-size: 10px;");
                     spielerBox.getChildren().add(defaultIcon);
                 }
             }
             card.getChildren().add(spielerBox);
         }
 
-        // Button-Container für Beitreten und Löschen
+        // Button-Container fuer Beitreten und Loeschen
         HBox buttonBox = new HBox(10);
         buttonBox.setAlignment(Pos.CENTER);
 
@@ -502,7 +505,7 @@ public class LobbyView {
         Button joinBtn = new Button("Beitreten");
         if ("voll".equalsIgnoreCase(status) || "im spiel".equalsIgnoreCase(status)) {
             joinBtn.setDisable(true);
-            joinBtn.setText("Nicht verfügbar");
+            joinBtn.setText("Nicht verfuegbar");
             joinBtn.setStyle("-fx-background-color: #95A5A6; -fx-text-fill: white; -fx-background-radius: 20;");
         } else {
             joinBtn.setStyle("-fx-background-color: #4ECDC4; -fx-text-fill: white; -fx-background-radius: 20; -fx-cursor: hand;");
@@ -510,9 +513,9 @@ public class LobbyView {
         }
         buttonBox.getChildren().add(joinBtn);
 
-        // Löschen-Button (nur für Host bei offenen Räumen)
+        // Loeschen-Button (nur fuer Host bei offenen Raeumen)
         if (isHost && ("offen".equalsIgnoreCase(status))) {
-            Button deleteBtn = new Button("Löschen");
+            Button deleteBtn = new Button("Loeschen");
             deleteBtn.setStyle("-fx-background-color: #FF6B6B; -fx-text-fill: white; -fx-background-radius: 20; -fx-cursor: hand;");
             deleteBtn.setOnAction(e -> controller.deleteRoom(roomName));
             buttonBox.getChildren().add(deleteBtn);
@@ -520,14 +523,14 @@ public class LobbyView {
 
         card.getChildren().add(buttonBox);
 
-        // Für die Suchfunktion speichern
+        // Fuer die Suchfunktion speichern
         raumNamen.add(roomName);
         alleRaumKarten.add(card);
         raeumeContainer.getChildren().add(card);
     }
 
     /**
-     * Löscht alle Raum-Karten aus der Liste.
+     * Loescht alle Raum-Karten aus der Liste.
      */
     public void clearRooms() {
         alleRaumKarten.clear();
@@ -538,7 +541,7 @@ public class LobbyView {
     /**
      * Aktualisiert die Top 10 Bestenliste.
      *
-     * @param rankings Liste der Ranglisten-Einträge
+     * @param rankings Liste der Ranglisten-Eintraege
      */
     public void updateTop10(List<String> rankings) {
         top10Container.getChildren().clear();
@@ -577,7 +580,7 @@ public class LobbyView {
     }
 
     /**
-     * Gibt das Hauptfenster zurück.
+     * Gibt das Hauptfenster zurueck.
      *
      * @return Das Stage-Objekt
      */
@@ -586,7 +589,7 @@ public class LobbyView {
     }
 
     /**
-     * Gibt das Spieler-Label zurück.
+     * Gibt das Spieler-Label zurueck.
      *
      * @return Das Label mit dem Spielernamen
      */

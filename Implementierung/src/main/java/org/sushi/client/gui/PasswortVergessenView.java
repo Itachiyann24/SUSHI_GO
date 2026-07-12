@@ -19,11 +19,25 @@ import javafx.scene.text.FontWeight;
 import javafx.stage.Stage;
 
 /**
- * View für die Passwort-Vergessen-Funktion. Der Benutzer gibt seine
- * E-Mail-Adresse ein, um einen Link zum Zurücksetzen zu erhalten.
+ * View fuer die Passwort-Vergessen-Funktion.
+ * <p>
+ * Diese Klasse stellt die Benutzeroberflaeche dar, in der der Benutzer
+ * seine E-Mail-Adresse eingeben kann, um einen Link zum Zuruecksetzen
+ * seines Passworts zu erhalten.
+ * </p>
+ * <p>
+ * Die View enthaelt:
+ * <ul>
+ *   <li>Ein Textfeld fuer die E-Mail-Adresse</li>
+ *   <li>Einen Button zum Senden des Links</li>
+ *   <li>Einen Button zur Rueckkehr zum Login</li>
+ *   <li>Ein Status-Label fuer Feedback</li>
+ * </ul>
+ * </p>
  *
  * @author Pascal Nague
  * @version 1.0
+ * @see org.sushi.client.controller.PasswortVergessenController
  */
 public class PasswortVergessenView {
 
@@ -34,12 +48,24 @@ public class PasswortVergessenView {
     private Label statusLabel;
     private Stage parentStage;
 
+    /**
+     * Konstruktor fuer die PasswortVergessenView.
+     *
+     * @param parentStage Die Eltern-Stage (Hauptfenster)
+     */
     public PasswortVergessenView(Stage parentStage) {
         this.parentStage = parentStage;
         this.stage = new Stage();
         initUI();
     }
 
+    /**
+     * Initialisiert die Benutzeroberflaeche.
+     * <p>
+     * Erstellt das Hauptlayout, die Karte mit den Eingabefeldern,
+     * die Buttons und das dekorative Hintergrundmuster.
+     * </p>
+     */
     private void initUI() {
         // Hauptlayout
         BorderPane mainLayout = new BorderPane();
@@ -55,8 +81,8 @@ public class PasswortVergessenView {
         cardBox.setPadding(new javafx.geometry.Insets(45, 55, 55, 55));
         cardBox.setStyle(
                 "-fx-background-color: white;"
-                + "-fx-background-radius: 25;"
-                + "-fx-effect: dropshadow(gaussian, rgba(0,0,0,0.1), 20, 0, 0, 10);"
+                        + "-fx-background-radius: 25;"
+                        + "-fx-effect: dropshadow(gaussian, rgba(0,0,0,0.1), 20, 0, 0, 10);"
         );
         cardBox.setMaxWidth(400);
 
@@ -68,7 +94,7 @@ public class PasswortVergessenView {
             icon.setFitHeight(60);
             icon.setFitWidth(60);
         } catch (Exception e) {
-            // Fallback zu Emoji
+            // Fallback: kein Icon
         }
 
         // Titel
@@ -77,7 +103,7 @@ public class PasswortVergessenView {
         titel.setTextFill(Color.web("#4A4A4A"));
 
         // Beschreibung
-        Label beschreibung = new Label("Gib deine E-Mail-Adresse ein.\nWir senden dir einen Link zum Zurücksetzen deines Passworts.");
+        Label beschreibung = new Label("Gib deine E-Mail-Adresse ein.\nWir senden dir einen Link zum Zuruecksetzen deines Passworts.");
         beschreibung.setFont(Font.font("Open Sans", 13));
         beschreibung.setTextFill(Color.web("#9B9B9B"));
         beschreibung.setAlignment(Pos.CENTER);
@@ -95,14 +121,14 @@ public class PasswortVergessenView {
         sendenButton = new Button("Link senden");
         sendenButton.setStyle(
                 "-fx-background-color: #FF6B6B;"
-                + "-fx-text-fill: white;"
-                + "-fx-font-family: 'Poppins';"
-                + "-fx-font-size: 14px;"
-                + "-fx-font-weight: bold;"
-                + "-fx-padding: 12 30 12 30;"
-                + "-fx-background-radius: 30;"
-                + "-fx-cursor: hand;"
-                + "-fx-effect: dropshadow(gaussian, rgba(255,107,107,0.3), 10, 0, 0, 3);"
+                        + "-fx-text-fill: white;"
+                        + "-fx-font-family: 'Poppins';"
+                        + "-fx-font-size: 14px;"
+                        + "-fx-font-weight: bold;"
+                        + "-fx-padding: 12 30 12 30;"
+                        + "-fx-background-radius: 30;"
+                        + "-fx-cursor: hand;"
+                        + "-fx-effect: dropshadow(gaussian, rgba(255,107,107,0.3), 10, 0, 0, 3);"
         );
         sendenButton.setOnMouseEntered(e
                 -> sendenButton.setStyle("-fx-background-color: #FF5252; -fx-text-fill: white; -fx-font-family: 'Poppins'; -fx-font-size: 14px; -fx-font-weight: bold; -fx-padding: 12 30 12 30; -fx-background-radius: 30; -fx-cursor: hand;")
@@ -111,15 +137,15 @@ public class PasswortVergessenView {
                 -> sendenButton.setStyle("-fx-background-color: #FF6B6B; -fx-text-fill: white; -fx-font-family: 'Poppins'; -fx-font-size: 14px; -fx-font-weight: bold; -fx-padding: 12 30 12 30; -fx-background-radius: 30; -fx-cursor: hand;")
         );
 
-        // Zurück Button
-        zurueckButton = new Button("← Zurück zum Login");
+        // Zurueck Button
+        zurueckButton = new Button("← Zurueck zum Login");
         zurueckButton.setStyle(
                 "-fx-background-color: transparent;"
-                + "-fx-text-fill: #4ECDC4;"
-                + "-fx-font-family: 'Poppins';"
-                + "-fx-font-size: 12px;"
-                + "-fx-padding: 8 15 8 15;"
-                + "-fx-cursor: hand;"
+                        + "-fx-text-fill: #4ECDC4;"
+                        + "-fx-font-family: 'Poppins';"
+                        + "-fx-font-size: 12px;"
+                        + "-fx-padding: 8 15 8 15;"
+                        + "-fx-cursor: hand;"
         );
         zurueckButton.setOnMouseEntered(e
                 -> zurueckButton.setStyle("-fx-background-color: transparent; -fx-text-fill: #3DBDB4; -fx-font-family: 'Poppins'; -fx-font-size: 12px; -fx-padding: 8 15 8 15; -fx-cursor: hand;")
@@ -156,36 +182,38 @@ public class PasswortVergessenView {
         stage.setScene(scene);
         stage.setResizable(false);
 
-        // Modal: Verhindert Interaktion mit der Hauptfenster
+        // Modal: Verhindert Interaktion mit dem Hauptfenster
         stage.initModality(javafx.stage.Modality.WINDOW_MODAL);
         stage.initOwner(parentStage);
     }
 
     /**
      * Erstellt das E-Mail-Feld mit einer Ikone.
+     *
+     * @return Die zusammengebaute HBox mit Icon und Textfeld
      */
     private HBox createEmailField() {
         HBox box = new HBox(10);
         box.setAlignment(Pos.CENTER_LEFT);
         box.setStyle(
                 "-fx-background-color: #FFF8E7;"
-                + "-fx-background-radius: 15;"
-                + "-fx-border-color: #FFE4B5;"
-                + "-fx-border-radius: 15;"
-                + "-fx-padding: 0 0 0 15;"
+                        + "-fx-background-radius: 15;"
+                        + "-fx-border-color: #FFE4B5;"
+                        + "-fx-border-radius: 15;"
+                        + "-fx-padding: 0 0 0 15;"
         );
         box.setPrefWidth(280);
 
-        Label iconLabel = new Label("📧");
+        Label iconLabel = new Label("E-Mail");
         iconLabel.setFont(Font.font(16));
 
         TextField field = new TextField();
         field.setPromptText("E-Mail-Adresse");
         field.setStyle(
                 "-fx-background-color: transparent;"
-                + "-fx-font-family: 'Open Sans';"
-                + "-fx-font-size: 14px;"
-                + "-fx-padding: 12 15 12 0;"
+                        + "-fx-font-family: 'Open Sans';"
+                        + "-fx-font-size: 14px;"
+                        + "-fx-padding: 12 15 12 0;"
         );
         field.setPrefWidth(220);
 
@@ -195,6 +223,8 @@ public class PasswortVergessenView {
 
     /**
      * Erstellt das dekorative Hintergrundmuster.
+     *
+     * @return Die Pane mit den dekorativen Kreisen
      */
     private Pane createBackgroundPattern() {
         Pane pattern = new Pane();
@@ -217,19 +247,43 @@ public class PasswortVergessenView {
         return pattern;
     }
 
-    // Getter
+    // ========== GETTER ==========
+
+    /**
+     * Gibt das E-Mail-Eingabefeld zurueck.
+     *
+     * @return Das TextField fuer die E-Mail
+     */
     public TextField getEmailFeld() {
         return emailFeld;
     }
 
+    /**
+     * Gibt den Senden-Button zurueck.
+     *
+     * @return Der Button zum Senden des Links
+     */
     public Button getSendenButton() {
         return sendenButton;
     }
 
+    /**
+     * Gibt den Zurueck-Button zurueck.
+     *
+     * @return Der Button zur Rueckkehr zum Login
+     */
     public Button getZurueckButton() {
         return zurueckButton;
     }
 
+    // ========== OEFFENTLICHE METHODEN ==========
+
+    /**
+     * Setzt die Status-Nachricht in der View.
+     *
+     * @param nachricht Die anzuzeigende Nachricht
+     * @param istFehler Ob es sich um eine Fehlermeldung handelt
+     */
     public void setStatusNachricht(String nachricht, boolean istFehler) {
         statusLabel.setText(nachricht);
         statusLabel.setStyle(istFehler
@@ -238,14 +292,23 @@ public class PasswortVergessenView {
         statusLabel.setVisible(true);
     }
 
+    /**
+     * Zeigt die View an.
+     */
     public void show() {
         stage.show();
     }
 
+    /**
+     * Schliesst die View.
+     */
     public void close() {
         stage.close();
     }
 
+    /**
+     * Leert die Eingabefelder.
+     */
     public void clearFields() {
         emailFeld.clear();
     }
