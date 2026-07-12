@@ -18,8 +18,6 @@ import javafx.scene.text.FontWeight;
 import javafx.scene.text.Text;
 import javafx.scene.text.TextAlignment;
 import javafx.stage.Stage;
-import org.sushi.client.audio.MusicPlayer;
-import org.sushi.client.audio.SoundManager;
 import org.sushi.client.controller.SpielController;
 import org.sushi.client.network.ClientVerbindung;
 import org.sushi.client.service.ChatClientService;
@@ -116,10 +114,6 @@ public class SpielView {
 
         stage.setMaximized(true);
 
-        Platform.runLater(() -> {
-            startSynchronizedTimer();
-            MusicPlayer.getInstance().play(MusicPlayer.MusicType.GAME);
-        });
     }
 
     // ============================================================
@@ -234,11 +228,6 @@ public class SpielView {
 
         Button audioBtn = new Button("Audio");
         audioBtn.setStyle("-fx-background-color: transparent; -fx-font-size: 14px; -fx-cursor: hand; -fx-padding: 3;");
-        audioBtn.setOnAction(e -> {
-            MusicPlayer.getInstance().toggleMute();
-            SoundManager.getInstance().toggleMute();
-            audioBtn.setText(MusicPlayer.getInstance().isMuted() ? "Stumm" : "Audio");
-        });
 
         Button leaveBtn = createIconButton("/images/Icons/quit.png", 20, 20);
         leaveBtn.setOnAction(e -> controller.onLeaveGame());
@@ -729,7 +718,6 @@ public class SpielView {
      */
     public void addCardToAuslage(String spielerName, String cardName, String typ) {
         Platform.runLater(() -> {
-            SoundManager.getInstance().play(SoundManager.SoundType.CARD_REVEAL);
 
             VBox card = new VBox(3);
             card.setAlignment(Pos.CENTER);
@@ -1038,7 +1026,6 @@ public class SpielView {
      */
     public void onGameEnd(String gewinner) {
         Platform.runLater(() -> {
-            SoundManager.getInstance().play(SoundManager.SoundType.GAME_END);
 
             // Grosse Anzeige im Chat
             addChatMessage("SPIEL BEENDET", gewinner + " hat gewonnen!", "Jetzt");
@@ -1049,8 +1036,6 @@ public class SpielView {
             // Timer stoppen
             stopTimer();
 
-            // Musik aendern
-            MusicPlayer.getInstance().play(MusicPlayer.MusicType.WIN);
 
             // Dialog mit detailliertem Ergebnis
             Alert alert = new Alert(Alert.AlertType.INFORMATION);
@@ -1345,7 +1330,6 @@ public class SpielView {
         if (controller != null) {
             controller.stopPolling();
         }
-        MusicPlayer.getInstance().stop();
         stage.close();
     }
 

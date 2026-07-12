@@ -11,8 +11,6 @@ import javafx.scene.shape.Circle;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 import javafx.stage.Stage;
-import org.sushi.client.audio.MusicPlayer;
-import org.sushi.client.audio.SoundManager;
 
 /**
  * View-Klasse fuer den Vorraum (Login-Bereich).
@@ -33,8 +31,6 @@ import org.sushi.client.audio.SoundManager;
  * @author SEP Gruppe 06
  * @version 1.0
  * @see org.sushi.client.controller.VorraumController
- * @see MusicPlayer
- * @see SoundManager
  */
 public class VorraumView {
 
@@ -57,9 +53,6 @@ public class VorraumView {
     public VorraumView(Stage stage) {
         this.stage = stage;
         initUI();
-        // Musik starten
-        MusicPlayer.getInstance().play(MusicPlayer.MusicType.LOBBY);
-        addAudioControl();
     }
 
     /**
@@ -159,25 +152,6 @@ public class VorraumView {
         stage.setMinHeight(620);
     }
 
-    /**
-     * Fuegt den Audio-Controller zur View hinzu.
-     * <p>
-     * Erstellt einen Button zum Stummschalten der Musik und Soundeffekte.
-     * </p>
-     */
-    private void addAudioControl() {
-        audioButton = new Button("Audio");
-        audioButton.setStyle("-fx-background-color: transparent; -fx-font-size: 14px; -fx-cursor: hand; -fx-padding: 5;");
-        audioButton.setOnAction(e -> {
-            MusicPlayer.getInstance().toggleMute();
-            SoundManager.getInstance().toggleMute();
-            boolean muted = MusicPlayer.getInstance().isMuted();
-            audioButton.setText(muted ? "Stumm" : "Audio");
-            if (!muted) {
-                SoundManager.getInstance().play(SoundManager.SoundType.BUTTON_CLICK);
-            }
-        });
-    }
 
     /**
      * Laedt ein Bild aus den Ressourcen.
@@ -433,7 +407,6 @@ public class VorraumView {
      * Schliesst die View und stoppt die Musik.
      */
     public void close() {
-        MusicPlayer.getInstance().stop();
         stage.close();
     }
 

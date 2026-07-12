@@ -6,8 +6,6 @@ import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
 import javafx.stage.Stage;
-import org.sushi.client.audio.MusicPlayer;
-import org.sushi.client.audio.SoundManager;
 import org.sushi.client.controller.WarteraumController;
 
 import java.util.List;
@@ -29,8 +27,6 @@ import java.util.List;
  * @author SEP Gruppe 06
  * @version 1.0
  * @see WarteraumController
- * @see MusicPlayer
- * @see SoundManager
  */
 public class WarteraumView {
 
@@ -59,8 +55,6 @@ public class WarteraumView {
         this.controller = controller;
         this.controller.setView(this);
         initUI();
-        MusicPlayer.getInstance().play(MusicPlayer.MusicType.WARTERAUM);
-        addAudioControl();
     }
 
     /**
@@ -187,28 +181,6 @@ public class WarteraumView {
         stage.setMinHeight(550);
     }
 
-    /**
-     * Fuegt den Audio-Controller zur View hinzu.
-     * <p>
-     * Erstellt einen Button zum Stummschalten der Musik und Soundeffekte.
-     * </p>
-     */
-    private void addAudioControl() {
-        audioButton = new Button("Audio");
-        audioButton.setStyle("-fx-background-color: transparent; -fx-font-size: 14px; -fx-cursor: hand; -fx-padding: 5;");
-        audioButton.setOnAction(e -> {
-            MusicPlayer.getInstance().toggleMute();
-            SoundManager.getInstance().toggleMute();
-            boolean muted = MusicPlayer.getInstance().isMuted();
-            audioButton.setText(muted ? "Stumm" : "Audio");
-            if (!muted) {
-                SoundManager.getInstance().play(SoundManager.SoundType.BUTTON_CLICK);
-            }
-        });
-        // Audio-Button kann zum Header hinzugefuegt werden
-        // headerBox.getChildren().add(audioButton);
-    }
-
     // ========== PUBLIC METHODS ==========
 
     /**
@@ -310,14 +282,12 @@ public class WarteraumView {
      */
     public void show() {
         stage.show();
-        MusicPlayer.getInstance().play(MusicPlayer.MusicType.WARTERAUM);
     }
 
     /**
      * Schliesst die View und stoppt die Musik.
      */
     public void close() {
-        MusicPlayer.getInstance().stop();
         stage.close();
     }
 

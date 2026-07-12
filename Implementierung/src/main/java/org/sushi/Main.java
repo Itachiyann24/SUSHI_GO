@@ -18,7 +18,6 @@ package org.sushi;
  *
  * @author SEP Gruppe 06
  * @version 1.0
- * @see org.sushi.server.ServerMain
  * @see org.sushi.client.ClientMain
  */
 public class Main {
