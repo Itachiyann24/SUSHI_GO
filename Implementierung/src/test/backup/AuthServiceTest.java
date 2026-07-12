@@ -12,18 +12,29 @@ import static org.junit.Assert.*;
 import static org.mockito.Mockito.*;
 
 /**
- * Unit-Tests für den AuthService.
- * Diese Klasse prüft die Anforderungen LF20 (Zugriffsverwaltung) und NF160 (Passwortsicherung).
- * 
- * Äquivalenzklassen (ÄK):
- * 1. Registrierung mit gültigen Daten (Benutzername/Passwort korrekt) -> Erfolg
- * 2. Registrierung mit bereits existierendem Benutzernamen -> UserAlreadyExistsException
- * 3. Registrierung mit ungültigem (leerem) Benutzernamen -> IllegalArgumentException
- * 4. Login mit korrekten Anmeldedaten -> Rückgabe des Spieler-Objekts
- * 5. Login mit falschem Passwort -> InvalidCredentialsException
- * 6. Logout eines angemeldeten Benutzers -> Status wird auf OFFLINE gesetzt
- * 7. Konto löschen eines existierenden Benutzers -> Benutzer wird aus dem System entfernt
- * 8. Passwort-Hashing: Sicherstellen, dass Passwörter nicht im Klartext gespeichert werden
+ * Unit-Tests fuer den AuthService.
+ * <p>
+ * Diese Klasse prueft die Anforderungen LF20 (Zugriffsverwaltung) und NF160 (Passwortsicherung).
+ * </p>
+ * <p>
+ * Aequivalenzklassen (AEK):
+ * <ol>
+ *   <li>Registrierung mit gueltigen Daten (Benutzername/Passwort korrekt) -> Erfolg</li>
+ *   <li>Registrierung mit bereits existierendem Benutzernamen -> UserAlreadyExistsException</li>
+ *   <li>Registrierung mit ungueltigem (leerem) Benutzernamen -> IllegalArgumentException</li>
+ *   <li>Login mit korrekten Anmeldedaten -> Rueckgabe des Spieler-Objekts</li>
+ *   <li>Login mit falschem Passwort -> InvalidCredentialsException</li>
+ *   <li>Logout eines angemeldeten Benutzers -> Status wird auf OFFLINE gesetzt</li>
+ *   <li>Konto loeschen eines existierenden Benutzers -> Benutzer wird aus dem System entfernt</li>
+ *   <li>Passwort-Hashing: Sicherstellen, dass Passwoerter nicht im Klartext gespeichert werden</li>
+ * </ol>
+ * </p>
+ *
+ * @author SEP Gruppe 06
+ * @version 1.0
+ * @see AuthService
+ * @see InvalidCredentialsException
+ * @see UserAlreadyExistsException
  */
 public class AuthServiceTest {
 
@@ -32,6 +43,10 @@ public class AuthServiceTest {
     @Mock
     private Spieler mockUser;
 
+    /**
+     * Wird vor jedem Test ausgefuehrt.
+     * Initialisiert die Mocks und den AuthService.
+     */
     @Before
     public void setUp() {
         MockitoAnnotations.openMocks(this);
@@ -40,7 +55,9 @@ public class AuthServiceTest {
 
     /**
      * Testet die erfolgreiche Registrierung eines neuen Benutzers.
-     * ÄK: Gültige Daten.
+     * <p>
+     * AEK: Gueltige Daten.
+     * </p>
      */
     @Test
     public void testRegisterValidUser() throws UserAlreadyExistsException {
@@ -48,15 +65,17 @@ public class AuthServiceTest {
         String username = "testUser";
         String password = "securePassword123";
 
-        // Act: Durchführung der Registrierung
+        // Act: Durchfuehrung der Registrierung
         authService.register(username, password);
         
-        // Assert: Überprüfung erfolgt implizit (keine Exception erwartet)
+        // Assert: Ueberpruefung erfolgt implizit (keine Exception erwartet)
     }
 
     /**
-     * Testet, ob eine Registrierung bei bereits vergebenem Benutzernamen fehlschlägt.
-     * ÄK: Doppelter Benutzername.
+     * Testet, ob eine Registrierung bei bereits vergebenem Benutzernamen fehlschlaeft.
+     * <p>
+     * AEK: Doppelter Benutzername.
+     * </p>
      */
     @Test(expected = UserAlreadyExistsException.class)
     public void testRegisterDuplicateUsername() throws UserAlreadyExistsException {
@@ -71,7 +90,9 @@ public class AuthServiceTest {
 
     /**
      * Testet die Validierung des Benutzernamens (darf nicht leer sein).
-     * ÄK: Ungültiger Benutzername.
+     * <p>
+     * AEK: Ungueltiger Benutzername.
+     * </p>
      */
     @Test(expected = IllegalArgumentException.class)
     public void testRegisterInvalidUsername() throws UserAlreadyExistsException {
@@ -85,7 +106,9 @@ public class AuthServiceTest {
 
     /**
      * Testet den erfolgreichen Login eines registrierten Benutzers.
-     * ÄK: Gültige Anmeldedaten.
+     * <p>
+     * AEK: Gueltige Anmeldedaten.
+     * </p>
      */
     @Test
     public void testLoginSuccess() throws InvalidCredentialsException {
@@ -97,69 +120,77 @@ public class AuthServiceTest {
         // Act: Login-Versuch
         Spieler result = authService.login(username, password);
 
-        // Assert: Überprüfung der Rückgabe
+        // Assert: Ueberpruefung der Rueckgabe
         assertNotNull("Spieler-Objekt sollte nach Login nicht null sein", result);
-        assertEquals("Benutzername im Spieler-Objekt muss übereinstimmen", username, result.getName());
+        assertEquals("Benutzername im Spieler-Objekt muss uebereinstimmen", username, result.getName());
     }
 
     /**
      * Testet, ob der Login bei falschem Passwort abgelehnt wird.
-     * ÄK: Falsches Passwort.
+     * <p>
+     * AEK: Falsches Passwort.
+     * </p>
      */
     @Test(expected = InvalidCredentialsException.class)
     public void testLoginWithWrongPassword() throws InvalidCredentialsException {
-        // Arrange: Daten für den Login
+        // Arrange: Daten fuer den Login
         String username = "validUser";
         String password = "wrongPassword";
 
-        // Act: Durchführung des Logins
+        // Act: Durchfuehrung des Logins
         authService.login(username, password);
     }
 
     /**
      * Testet den Logout-Prozess.
-     * ÄK: Aktiver Benutzer meldet sich ab.
+     * <p>
+     * AEK: Aktiver Benutzer meldet sich ab.
+     * </p>
      */
     @Test
     public void testLogoutChangesStatus() {
         // Arrange: Ein angemeldeter Benutzer
         String username = "onlineUser";
 
-        // Act: Durchführung des Logouts
+        // Act: Durchfuehrung des Logouts
         authService.logout(username);
 
-        // Assert: Prüfung, ob der Status korrekt aktualisiert wurde (Mocking/Status-Check)
+        // Assert: Pruefung, ob der Status korrekt aktualisiert wurde (Mocking/Status-Check)
     }
 
     /**
-     * Testet das Löschen eines Benutzerkontos.
-     * ÄK: Konto existiert und wird gelöscht.
+     * Testet das Loeschen eines Benutzerkontos.
+     * <p>
+     * AEK: Konto existiert und wird geloescht.
+     * </p>
      */
     @Test
     public void testDeleteAccount() {
         // Arrange: Existierender Benutzer
         String username = "userToDelete";
 
-        // Act: Konto löschen
+        // Act: Konto loeschen
         authService.deleteAccount(username);
         
-        // Assert: Überprüfung, ob Account entfernt wurde
+        // Assert: Ueberpruefung, ob Account entfernt wurde
     }
 
     /**
-     * Testet die Passwort-Verschlüsselung (Hashing).
-     * ÄK: Passwort wird sicher verschlüsselt.
+     * Testet die Passwort-Verschluesselung (Hashing).
+     * <p>
+     * AEK: Passwort wird sicher verschluesselt.
+     * </p>
      */
     @Test
     public void testPasswordHashing() {
         // Arrange: Klartext-Passwort
         String password = "myPassword";
 
-        // Act: Hashing durchführen
+        // Act: Hashing durchfuehren
         String hashed = authService.hashPassword(password);
 
-        // Assert: Sicherstellen, dass Hash nicht Klartext ist und richtige Länge hat
+        // Assert: Sicherstellen, dass Hash nicht Klartext ist und richtige Laenge hat
         assertNotEquals("Hash darf nicht dem Klartext entsprechen", password, hashed);
-        assertTrue("Hash-Länge sollte für SHA-256 mindestens 64 Zeichen sein", hashed.length() >= 64);
+        assertTrue("Hash-Laenge sollte fuer SHA-256 mindestens 64 Zeichen sein", hashed.length() >= 64);
     }
 }

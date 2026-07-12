@@ -2,16 +2,30 @@ package org.sushi.shared.model;
 
 import org.sushi.shared.enums.KartenTyp;
 import org.sushi.shared.model.karten.*;
-import org.sushi.server.logic.Kartenweitergabe;  // NEU
+import org.sushi.server.logic.Kartenweitergabe;
 
 import java.util.*;
 import java.util.stream.Collectors;
 
 /**
- * Verwaltung einer einzelnen Runde im Sushi Go! Spiel
+ * Verwaltung einer einzelnen Runde im Sushi Go! Spiel.
+ * <p>
+ * Diese Klasse repraesentiert eine Runde im Spiel und verwaltet den
+ * Ablauf der Runde, einschliesslich der Kartenauswahl, der Kartenweitergabe
+ * und der Punkteberechnung am Ende der Runde.
+ * </p>
+ * <p>
+ * Eine Runde besteht aus mehreren Zuegen, in denen die Spieler jeweils
+ * eine Karte auswaehlen. Die Karten werden dann an den linken Nachbarn
+ * weitergegeben, bis alle Karten gespielt sind.
+ * </p>
  *
  * @author SEP Gruppe 06
  * @version 2.0
+ * @see Spieler
+ * @see Karte
+ * @see Kartenweitergabe
+ * @see org.sushi.server.logic.PunkteBerechnung
  */
 public class Runde {
 
@@ -23,7 +37,7 @@ public class Runde {
     private int kartenProSpieler;
 
     /**
-     * Konstruktor für eine neue Runde
+     * Konstruktor fuer eine neue Runde.
      *
      * @param rundenNummer Die Nummer der Runde (1, 2 oder 3)
      * @param spieler Liste der Spieler in dieser Runde
@@ -36,14 +50,16 @@ public class Runde {
         this.aktuellerZug = 0;
         this.kartenProSpieler = getKartenAnzahlProSpieler();
 
-        // Initialisiere die Map für jeden Spieler
+        // Initialisiere die Map fuer jeden Spieler
         for (Spieler s : spieler) {
             ausgespielteKarten.put(s, new ArrayList<>());
         }
     }
 
     /**
-     * Gibt die Anzahl der Karten pro Spieler zurück
+     * Gibt die Anzahl der Karten pro Spieler zurueck.
+     *
+     * @return Die Anzahl der Karten pro Spieler
      */
     private int getKartenAnzahlProSpieler() {
         switch (spieler.size()) {
@@ -56,19 +72,21 @@ public class Runde {
     }
 
     /**
-     * Führt einen Zug in der Runde aus.
-     * Jeder Spieler wählt eine Karte, dann werden die Karten weitergegeben.
+     * Fuehrt einen Zug in der Runde aus.
+     * <p>
+     * Jeder Spieler waehlt eine Karte, dann werden die Karten weitergegeben.
+     * </p>
      *
-     * @param kartenweitergabe Die Instanz für die Kartenweitergabe
+     * @param kartenweitergabe Die Instanz fuer die Kartenweitergabe
      * @return true wenn die Runde beendet ist (keine Karten mehr)
      */
     public boolean spieleZug(Kartenweitergabe kartenweitergabe) {
         System.out.println("\n--- Zug " + (aktuellerZug + 1) + " ---");
 
-        // 1. Jeder Spieler wählt eine Karte (wird vom Client gesteuert)
+        // 1. Jeder Spieler waehlt eine Karte (wird vom Client gesteuert)
         // TODO: Warten auf alle Spieler
 
-        // 2. Karten weitergeben (wenn noch Karten übrig)
+        // 2. Karten weitergeben (wenn noch Karten uebrig)
         if (!istRundeBeendet() && aktuellerZug < kartenProSpieler - 1) {
             kartenweitergabe.gebeKartenWeiter(spieler);
             aktuellerZug++;
@@ -77,7 +95,7 @@ public class Runde {
             aktuellerZug++;
         }
 
-        // Prüfen ob die Runde beendet ist
+        // Pruefen ob die Runde beendet ist
         if (istRundeBeendet()) {
             istBeendet = true;
             System.out.println("Runde " + rundenNummer + " ist beendet!");
@@ -87,9 +105,9 @@ public class Runde {
     }
 
     /**
-     * Prüft ob die Runde beendet ist (alle Karten gespielt).
+     * Prueft ob die Runde beendet ist (alle Karten gespielt).
      *
-     * @return true wenn keine Karten mehr in den Händen
+     * @return true wenn keine Karten mehr in den Haenden
      */
     public boolean istRundeBeendet() {
         for (Spieler s : spieler) {
@@ -101,13 +119,13 @@ public class Runde {
     }
 
     /**
-     * Prüft ob alle Spieler ihre Karte gewählt haben für den aktuellen Zug.
+     * Prueft ob alle Spieler ihre Karte gewaehlt haben fuer den aktuellen Zug.
      *
-     * @return true wenn alle Spieler gewählt haben
+     * @return true wenn alle Spieler gewaehlt haben
      */
     public boolean alleSpielerHabenGewaehlt() {
         for (Spieler s : spieler) {
-            // Prüfen ob der Spieler für diesen Zug eine Karte gespielt hat
+            // Pruefen ob der Spieler fuer diesen Zug eine Karte gespielt hat
             List<Karte> karten = ausgespielteKarten.get(s);
             if (karten.size() <= aktuellerZug) {
                 return false;
@@ -117,7 +135,7 @@ public class Runde {
     }
 
     /**
-     * Fügt die ausgespielte Karte eines Spielers hinzu
+     * Fuegt die ausgespielte Karte eines Spielers hinzu.
      *
      * @param spieler Der Spieler
      * @param karte Die ausgespielte Karte
@@ -131,7 +149,7 @@ public class Runde {
     }
 
     /**
-     * Wertet die Runde aus und berechnet die Punkte
+     * Wertet die Runde aus und berechnet die Punkte.
      */
     public void werteRundeAus() {
         System.out.println("\n=== Wertung Runde " + rundenNummer + " ===");
@@ -149,7 +167,7 @@ public class Runde {
     }
 
     /**
-     * Berechnet Punkte für Tempura (5 Punkte für 2 Karten)
+     * Berechnet Punkte fuer Tempura (5 Punkte fuer 2 Karten).
      */
     private void berechneTempuraPunkte() {
         for (Spieler s : spieler) {
@@ -161,13 +179,13 @@ public class Runde {
             int punkte = (int) (tempuraAnzahl / 2) * 5;
             if (punkte > 0) {
                 s.addPunkte(punkte);
-                System.out.println("  " + s.getBenutzername() + " erhält " + punkte + " Punkte für Tempura");
+                System.out.println("  " + s.getBenutzername() + " erhaelt " + punkte + " Punkte fuer Tempura");
             }
         }
     }
 
     /**
-     * Berechnet Punkte für Sashimi (10 Punkte für 3 Karten)
+     * Berechnet Punkte fuer Sashimi (10 Punkte fuer 3 Karten).
      */
     private void berechneSashimiPunkte() {
         for (Spieler s : spieler) {
@@ -179,13 +197,13 @@ public class Runde {
             int punkte = (int) (sashimiAnzahl / 3) * 10;
             if (punkte > 0) {
                 s.addPunkte(punkte);
-                System.out.println("  " + s.getBenutzername() + " erhält " + punkte + " Punkte für Sashimi");
+                System.out.println("  " + s.getBenutzername() + " erhaelt " + punkte + " Punkte fuer Sashimi");
             }
         }
     }
 
     /**
-     * Berechnet Punkte für Nigiri (mit Wasabi-Bonus)
+     * Berechnet Punkte fuer Nigiri (mit Wasabi-Bonus).
      */
     private void berechneNigiriPunkte() {
         for (Spieler s : spieler) {
@@ -213,13 +231,13 @@ public class Runde {
 
             if (punkte > 0) {
                 s.addPunkte(punkte);
-                System.out.println("  " + s.getBenutzername() + " erhält insgesamt " + punkte + " Punkte für Nigiri");
+                System.out.println("  " + s.getBenutzername() + " erhaelt insgesamt " + punkte + " Punkte fuer Nigiri");
             }
         }
     }
 
     /**
-     * Berechnet Punkte für Teigtaschen (1,3,6,10,15)
+     * Berechnet Punkte fuer Teigtaschen (1,3,6,10,15).
      */
     private void berechneTeigtaschenPunkte() {
         int[] punkteProStufe = {0, 1, 3, 6, 10, 15};
@@ -239,13 +257,13 @@ public class Runde {
 
             if (punkte > 0) {
                 s.addPunkte(punkte);
-                System.out.println("  " + s.getBenutzername() + " erhält " + punkte + " Punkte für " + anzahl + " Teigtasche(n)");
+                System.out.println("  " + s.getBenutzername() + " erhaelt " + punkte + " Punkte fuer " + anzahl + " Teigtasche(n)");
             }
         }
     }
 
     /**
-     * Berechnet Punkte für Maki (6/3 Punkte für meiste/zweitmeiste Rollen)
+     * Berechnet Punkte fuer Maki (6/3 Punkte fuer meiste/zweitmeiste Rollen).
      */
     private void berechneMakiPunkte() {
         // Maki-Rollen pro Spieler sammeln
@@ -282,7 +300,7 @@ public class Runde {
         int punkteErster = 6 / erstePlatz.size();
         for (Spieler s : erstePlatz) {
             s.addPunkte(punkteErster);
-            System.out.println("  " + s.getBenutzername() + " erhält " + punkteErster + " Punkte für Maki (1. Platz mit " + maxRollen + " Rollen)");
+            System.out.println("  " + s.getBenutzername() + " erhaelt " + punkteErster + " Punkte fuer Maki (1. Platz mit " + maxRollen + " Rollen)");
         }
 
         // Zweitmeiste Rollen (nur wenn nicht alle gleich sind)
@@ -296,14 +314,14 @@ public class Runde {
                 int punkteZweiter = 3 / zweitePlatz.size();
                 for (Spieler s : zweitePlatz) {
                     s.addPunkte(punkteZweiter);
-                    System.out.println("  " + s.getBenutzername() + " erhält " + punkteZweiter + " Punkte für Maki (2. Platz mit " + zweiteRollen + " Rollen)");
+                    System.out.println("  " + s.getBenutzername() + " erhaelt " + punkteZweiter + " Punkte fuer Maki (2. Platz mit " + zweiteRollen + " Rollen)");
                 }
             }
         }
     }
 
     /**
-     * Zeigt den aktuellen Punktestand aller Spieler an
+     * Zeigt den aktuellen Punktestand aller Spieler an.
      */
     private void zeigePunktestand() {
         System.out.println("\n--- Punktestand nach Runde " + rundenNummer + " ---");
@@ -313,7 +331,7 @@ public class Runde {
     }
 
     /**
-     * Gibt die ausgespielten Karten eines Spielers zurück
+     * Gibt die ausgespielten Karten eines Spielers zurueck.
      *
      * @param spieler Der Spieler
      * @return Liste der ausgespielten Karten
@@ -323,7 +341,7 @@ public class Runde {
     }
 
     /**
-     * Gibt alle ausgespielten Karten aller Spieler zurück
+     * Gibt alle ausgespielten Karten aller Spieler zurueck.
      *
      * @return Map von Spieler zu ausgespielten Karten
      */
@@ -335,30 +353,63 @@ public class Runde {
         return kopie;
     }
 
+    /**
+     * Prueft, ob die Runde beendet ist.
+     *
+     * @return true, wenn die Runde beendet ist
+     */
     public boolean istBeendet() {
         return istBeendet;
     }
 
+    /**
+     * Gibt die Nummer der Runde zurueck.
+     *
+     * @return Die Runden-Nummer
+     */
     public int getRundenNummer() {
         return rundenNummer;
     }
 
+    /**
+     * Gibt den aktuellen Zug zurueck.
+     *
+     * @return Der aktuelle Zug
+     */
     public int getAktuellerZug() {
         return aktuellerZug;
     }
 
+    /**
+     * Geht zum naechsten Zug ueber.
+     */
     public void naechsterZug() {
         aktuellerZug++;
     }
 
+    /**
+     * Gibt die Anzahl der Karten pro Spieler zurueck.
+     *
+     * @return Die Anzahl der Karten pro Spieler
+     */
     public int getKartenProSpieler() {
         return kartenProSpieler;
     }
 
+    /**
+     * Gibt die Liste der Spieler zurueck.
+     *
+     * @return Eine Kopie der Spielerliste
+     */
     public List<Spieler> getSpieler() {
         return new ArrayList<>(spieler);
     }
 
+    /**
+     * Gibt eine String-Repraesentation der Runde zurueck.
+     *
+     * @return Die String-Repraesentation der Runde
+     */
     @Override
     public String toString() {
         return "Runde " + rundenNummer + " mit " + spieler.size() + " Spielern";

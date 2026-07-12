@@ -12,10 +12,22 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Modellklasse, die einen Spieler im System repräsentiert.
+ * Modellklasse, die einen Spieler im System repraesentiert.
+ * <p>
+ * Diese Klasse enthaelt alle Informationen ueber einen Spieler,
+ * einschliesslich persoenlicher Daten, Spielstatistiken und
+ * spielbezogener Zustandsinformationen (Hand, Punkte, Auslage).
+ * </p>
+ * <p>
+ * Ein Spieler kann ein menschlicher Spieler oder ein Bot sein.
+ * Bots werden durch den Benutzernamen-Praefix "Bot_" erkannt.
+ * </p>
  *
  * @author SEP Gruppe 06
  * @version 11.0
+ * @see SpielerStatus
+ * @see Hand
+ * @see Karte
  */
 public class Spieler {
 
@@ -41,6 +53,16 @@ public class Spieler {
     public static final int MIN_PASSWORT_LAENGE = 6;
     public static final String BOT_AVATAR_PATH = "/images/Avatars/bot.png";
 
+    /**
+     * Konstruktor fuer einen neuen Spieler.
+     *
+     * @param benutzername Der Benutzername (3-20 Zeichen)
+     * @param vorName Der Vorname
+     * @param nachName Der Nachname
+     * @param passwortHash Der gehashte Passwort-Hash
+     * @param email Die E-Mail-Adresse
+     * @throws IllegalArgumentException wenn Benutzername oder Passwort zu kurz sind
+     */
     public Spieler(String benutzername, String vorName, String nachName, String passwortHash, String email) {
         if (benutzername == null || benutzername.length() < MIN_BENUTZERNAME_LAENGE ||
                 benutzername.length() > MAX_BENUTZERNAME_LAENGE) {
@@ -71,6 +93,21 @@ public class Spieler {
         this.avatarPath = null;
     }
 
+    /**
+     * Vollstaendiger Konstruktor fuer einen Spieler mit allen Daten.
+     *
+     * @param id Die eindeutige ID
+     * @param benutzername Der Benutzername
+     * @param vorName Der Vorname
+     * @param nachName Der Nachname
+     * @param passwortHash Der Passwort-Hash
+     * @param email Die E-Mail-Adresse
+     * @param status Der Spielerstatus
+     * @param anzahlGewonneneSpiel Anzahl gewonnener Spiele
+     * @param anzahlGespielteSpiele Anzahl gespielter Spiele
+     * @param token Der Aktivierungstoken
+     * @param activationTokenExpiresAt Ablaufzeit des Tokens
+     */
     public Spieler(
             String id,
             String benutzername,
@@ -101,6 +138,10 @@ public class Spieler {
         this.avatarPath = null;
     }
 
+    // ============================================================
+    // GETTER
+    // ============================================================
+
     public String getId() { return id; }
     public String getBenutzername() { return benutzername; }
     public String getVorName() { return vorName; }
@@ -125,6 +166,10 @@ public class Spieler {
     public Karte getAuswahlTemporaire() { return auswahlTemporaire; }
     public List<Karte> getAuslage() { return auslage; }
 
+    // ============================================================
+    // SETTER
+    // ============================================================
+
     public void setAvatarPath(String avatarPath) { this.avatarPath = avatarPath; }
     public void setStatus(SpielerStatus status) { this.status = status; }
     public void setStatusAsActive() { this.status = SpielerStatus.ACTIVE; }
@@ -140,26 +185,56 @@ public class Spieler {
         }
     }
 
+    // ============================================================
+    // SPIELER-METHODEN
+    // ============================================================
+
     public void erhoeheGewonneneSpiele() { this.anzahlGewonneneSpiel++; }
     public void erhoeheGespielteSpiele() { this.anzahlGespielteSpiele++; }
     public void addPunkte(int punkte) { this.punkte += punkte; }
 
+    /**
+     * Prueft, ob der Spieler ein Bot ist.
+     *
+     * @return true, wenn der Benutzername mit "Bot_" beginnt
+     */
     public boolean istBot() {
         return benutzername != null && benutzername.startsWith("Bot_");
     }
 
+    /**
+     * Prueft, ob der Spieler ein komplexer Bot ist.
+     *
+     * @return true, wenn der Bot den Nachnamen "Komplex" hat
+     */
     public boolean istKomplexerBot() {
         return istBot() && "Komplex".equals(nachName);
     }
 
+    /**
+     * Konvertiert den Spieler in ein SpielerDTO.
+     *
+     * @return Das SpielerDTO
+     */
     public SpielerDTO toDto() {
         return new SpielerDTO(this.benutzername, this.status, this.avatarPath);
     }
 
+    /**
+     * Konvertiert den Spieler in ein BestSpieler-DTO.
+     *
+     * @return Das BestSpieler-DTO
+     */
     public BestSpieler toBestSpieler() {
         return new BestSpieler(this.benutzername, this.anzahlGewonneneSpiel);
     }
 
+    /**
+     * Erstellt einen Spieler aus einem RegisterDTO.
+     *
+     * @param spieler Das RegisterDTO
+     * @return Der erstellte Spieler
+     */
     public static Spieler fromDto(RegisterDTO spieler) {
         return Spieler.builder()
                 .email(spieler.email())
@@ -171,6 +246,13 @@ public class Spieler {
                 .build();
     }
 
+    // ============================================================
+    // BUILDER KLASSEN
+    // ============================================================
+
+    /**
+     * Builder fuer die einfache Erstellung eines Spielers.
+     */
     public static class Builder {
         private String benutzername;
         private String vorName;
@@ -195,6 +277,9 @@ public class Spieler {
 
     public static Builder builder() { return new Builder(); }
 
+    /**
+     * Builder fuer die vollstaendige Erstellung eines Spielers mit allen Daten.
+     */
     public static class AllDataBuilder {
         private String benutzername;
         private String vorName;
@@ -233,6 +318,11 @@ public class Spieler {
 
     public static AllDataBuilder allDataBuilder() { return new AllDataBuilder(); }
 
+    /**
+     * Gibt eine String-Repraesentation des Spielers zurueck.
+     *
+     * @return Die String-Repraesentation des Spielers
+     */
     @Override
     public String toString() {
         return "Spieler{" +
