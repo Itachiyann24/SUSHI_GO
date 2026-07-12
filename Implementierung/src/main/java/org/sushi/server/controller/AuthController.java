@@ -71,7 +71,7 @@ public class AuthController {
 
         } catch (Exception e) {
             System.out.println(e.getMessage());
-            return Json.toJson(new ErrorResponse("Fehler bei der Verarbeitung der Daten (server)"));
+            return Json.toJson(new ErrorResponse("Error: Wrong password"));
         }
     }
 
