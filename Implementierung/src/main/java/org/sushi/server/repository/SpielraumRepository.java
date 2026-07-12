@@ -11,19 +11,25 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Repository für Spielraum-Datenbankzugriffe.
- *
- * Diese Klasse verwaltet die Persistenz von Spielräumen in der Datenbank.
+ * Repository fuer Spielraum-Datenbankzugriffe.
+ * <p>
+ * Diese Klasse verwaltet die Persistenz von Spielraeumen in der Datenbank.
+ * Sie bietet Methoden zum Speichern, Abrufen, Aktualisieren und Loeschen
+ * von Spielraeumen.
+ * </p>
  *
  * @author SEP Gruppe 06
  * @version 1.0
+ * @see Spielraum
+ * @see StatusRaum
+ * @see java.sql.Connection
  */
 public class SpielraumRepository {
 
     private final Connection connection;
 
     /**
-     * Konstruktor für das SpielraumRepository.
+     * Konstruktor fuer das SpielraumRepository.
      *
      * @param connection Die Datenbankverbindung
      */
@@ -32,9 +38,9 @@ public class SpielraumRepository {
     }
 
     /**
-     * Gibt alle Spielräume aus der Datenbank zurück.
+     * Gibt alle Spielraeume aus der Datenbank zurueck.
      *
-     * @return Liste aller Spielräume
+     * @return Liste aller Spielraeume
      * @throws SQLException Bei Datenbankfehlern
      */
     public List<Spielraum> getAllSpielraeume() throws SQLException {
@@ -59,9 +65,9 @@ public class SpielraumRepository {
     }
 
     /**
-     * Löscht einen Spielraum aus der Datenbank.
+     * Loescht einen Spielraum aus der Datenbank.
      *
-     * @param spielraum Der zu löschende Spielraum
+     * @param spielraum Der zu loeschende Spielraum
      * @throws SQLException Bei Datenbankfehlern
      */
     public void delete(Spielraum spielraum) throws SQLException {
@@ -147,7 +153,6 @@ public class SpielraumRepository {
 
     /**
      * Aktualisiert einen existierenden Spielraum in der Datenbank.
-     * // NEU
      *
      * @param spielraum Der zu aktualisierende Spielraum (muss bereits existieren)
      * @throws SQLException Bei Datenbankfehlern
@@ -171,15 +176,25 @@ public class SpielraumRepository {
         stmt.executeUpdate();
     }
 
+    /**
+     * Setzt den Status eines Raums auf "LAUFEND".
+     * <p>
+     * Diese Methode wird verwendet, wenn ein Spiel in einem Raum gestartet wird.
+     * </p>
+     *
+     * @param raumId Die ID des Raums
+     * @throws SQLException Bei Datenbankfehlern
+     */
     public void setStatusOfLaufend(String raumId) throws SQLException {
         PreparedStatement stmt = connection.prepareStatement(
                 """
                 UPDATE Spielraum
-                SET Status = "LAUFEND"
+                SET Status = 'LAUFEND'
                 WHERE raumId = ? 
                 """
         );
 
-        stmt.setString(1,raumId);
+        stmt.setString(1, raumId);
+        stmt.executeUpdate();
     }
 }

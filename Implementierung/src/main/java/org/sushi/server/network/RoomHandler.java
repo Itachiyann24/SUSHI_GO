@@ -16,28 +16,45 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Handler für HTTP-Anfragen bezüglich Spielräumen.
- *
+ * Handler fuer HTTP-Anfragen bezueglich Spielraeumen.
+ * <p>
  * Diese Klasse verarbeitet:
- * - POST /rooms/create   - Erstellen eines neuen Spielraums
- * - POST /rooms/join     - Beitreten zu einem Spielraum
- * - GET  /rooms/list     - Auflisten aller Spielräume
- * - POST /rooms/delete   - Löschen eines Spielraums (nur Host)
- * - POST /rooms/start    - Spiel starten (nur Host)
- * - POST /rooms/addBot   - Bot hinzufügen (nur Host)
- * - POST /rooms/removeBot- Bot entfernen (nur Host)
+ * <ul>
+ *   <li>POST /rooms/create   - Erstellen eines neuen Spielraums</li>
+ *   <li>POST /rooms/join     - Beitreten zu einem Spielraum</li>
+ *   <li>GET  /rooms/list     - Auflisten aller Spielraeume</li>
+ *   <li>POST /rooms/delete   - Loeschen eines Spielraums (nur Host)</li>
+ *   <li>POST /rooms/start    - Spiel starten (nur Host)</li>
+ *   <li>POST /rooms/addBot   - Bot hinzufuegen (nur Host)</li>
+ *   <li>POST /rooms/removeBot - Bot entfernen (nur Host)</li>
+ * </ul>
+ * </p>
  *
  * @author SEP Gruppe 06
  * @version 3.0
+ * @see LobbyService
+ * @see com.sun.net.httpserver.HttpHandler
  */
 public class RoomHandler implements HttpHandler {
 
     private final LobbyService lobbyService;
 
+    /**
+     * Konstruktor fuer den RoomHandler.
+     *
+     * @param lobbyService Der LobbyService fuer die Geschaeftslogik
+     */
     public RoomHandler(LobbyService lobbyService) {
         this.lobbyService = lobbyService;
     }
 
+    /**
+     * Verarbeitet eingehende HTTP-Anfragen und leitet sie an die
+     * entsprechenden Handler-Methoden weiter.
+     *
+     * @param exchange das HttpExchange-Objekt, das Request und Response kapselt
+     * @throws IOException wenn beim Schreiben der Antwort ein Fehler auftritt
+     */
     @Override
     public void handle(HttpExchange exchange) throws IOException {
         String method = exchange.getRequestMethod();
@@ -55,11 +72,11 @@ public class RoomHandler implements HttpHandler {
         else if ("POST".equals(method) && "/rooms/join".equals(path)) {
             handleJoinRoom(exchange);
         }
-        // GET /rooms/list - Räume auflisten
+        // GET /rooms/list - Raeume auflisten
         else if ("GET".equals(method) && "/rooms/list".equals(path)) {
             handleListRooms(exchange);
         }
-        // POST /rooms/delete - Raum löschen
+        // POST /rooms/delete - Raum loeschen
         else if ("POST".equals(method) && "/rooms/delete".equals(path)) {
             handleDeleteRoom(exchange);
         }
@@ -67,11 +84,11 @@ public class RoomHandler implements HttpHandler {
         else if ("POST".equals(method) && "/rooms/start".equals(path)) {
             handleStartGame(exchange);
         }
-        // POST /rooms/addBot - Bot hinzufügen (NEU)
+        // POST /rooms/addBot - Bot hinzufuegen
         else if ("POST".equals(method) && "/rooms/addBot".equals(path)) {
             handleAddBot(exchange);
         }
-        // POST /rooms/removeBot - Bot entfernen (NEU)
+        // POST /rooms/removeBot - Bot entfernen
         else if ("POST".equals(method) && "/rooms/removeBot".equals(path)) {
             handleRemoveBot(exchange);
         }
@@ -80,6 +97,12 @@ public class RoomHandler implements HttpHandler {
         }
     }
 
+    /**
+     * Verarbeitet die Anfrage zum Erstellen eines Raums.
+     *
+     * @param exchange Das HttpExchange-Objekt
+     * @throws IOException wenn beim Schreiben der Antwort ein Fehler auftritt
+     */
     private void handleCreateRoom(HttpExchange exchange) throws IOException {
         System.out.println("=== handleCreateRoom() ===");
         try {
@@ -125,6 +148,12 @@ public class RoomHandler implements HttpHandler {
         }
     }
 
+    /**
+     * Verarbeitet die Anfrage zum Beitreten zu einem Raum.
+     *
+     * @param exchange Das HttpExchange-Objekt
+     * @throws IOException wenn beim Schreiben der Antwort ein Fehler auftritt
+     */
     private void handleJoinRoom(HttpExchange exchange) throws IOException {
         System.out.println("=== handleJoinRoom() ===");
         try {
@@ -160,11 +189,17 @@ public class RoomHandler implements HttpHandler {
         }
     }
 
+    /**
+     * Verarbeitet die Anfrage zum Auflisten aller Raeume.
+     *
+     * @param exchange Das HttpExchange-Objekt
+     * @throws IOException wenn beim Schreiben der Antwort ein Fehler auftritt
+     */
     private void handleListRooms(HttpExchange exchange) throws IOException {
         System.out.println("=== handleListRooms() ===");
         try {
             List<Spielraum> raeume = lobbyService.getAllSpielraeume();
-            System.out.println("Anzahl Räume: " + (raeume != null ? raeume.size() : "null"));
+            System.out.println("Anzahl Raeume: " + (raeume != null ? raeume.size() : "null"));
 
             if (raeume == null) {
                 sendResponse(exchange, "[]", 200);
@@ -214,6 +249,12 @@ public class RoomHandler implements HttpHandler {
         }
     }
 
+    /**
+     * Verarbeitet die Anfrage zum Loeschen eines Raums.
+     *
+     * @param exchange Das HttpExchange-Objekt
+     * @throws IOException wenn beim Schreiben der Antwort ein Fehler auftritt
+     */
     private void handleDeleteRoom(HttpExchange exchange) throws IOException {
         System.out.println("=== handleDeleteRoom() ===");
         try {
@@ -237,6 +278,12 @@ public class RoomHandler implements HttpHandler {
         }
     }
 
+    /**
+     * Verarbeitet die Anfrage zum Starten eines Spiels.
+     *
+     * @param exchange Das HttpExchange-Objekt
+     * @throws IOException wenn beim Schreiben der Antwort ein Fehler auftritt
+     */
     private void handleStartGame(HttpExchange exchange) throws IOException {
         System.out.println("=== handleStartGame() ===");
         try {
@@ -263,12 +310,17 @@ public class RoomHandler implements HttpHandler {
     }
 
     // ============================================================
-    // NEUE METHODEN FÜR BOTS
+    // NEUE METHODEN FUER BOTS
     // ============================================================
 
     /**
-     * Verarbeitet die Anfrage zum Hinzufügen eines Bots.
-     * Nur der Host darf Bots hinzufügen.
+     * Verarbeitet die Anfrage zum Hinzufuegen eines Bots.
+     * <p>
+     * Nur der Host darf Bots hinzufuegen.
+     * </p>
+     *
+     * @param exchange Das HttpExchange-Objekt
+     * @throws IOException wenn beim Schreiben der Antwort ein Fehler auftritt
      */
     private void handleAddBot(HttpExchange exchange) throws IOException {
         System.out.println("=== handleAddBot() ===");
@@ -279,7 +331,7 @@ public class RoomHandler implements HttpHandler {
             AddBotDTO dto = Json.fromJson(body, AddBotDTO.class);
 
             if (dto == null || dto.raumName() == null || dto.host() == null) {
-                sendError(exchange, "Ungültige Anfrage", 400);
+                sendError(exchange, "Ungueltige Anfrage", 400);
                 return;
             }
 
@@ -288,7 +340,7 @@ public class RoomHandler implements HttpHandler {
             String response = "{\"status\":\"bot_added\", \"botName\":\"" + bot.getBenutzername() + "\"}";
             sendResponse(exchange, response, 200);
 
-            System.out.println("Bot " + bot.getBenutzername() + " hinzugefügt zu Raum: " + dto.raumName());
+            System.out.println("Bot " + bot.getBenutzername() + " hinzugefuegt zu Raum: " + dto.raumName());
 
         } catch (IllegalArgumentException e) {
             sendError(exchange, e.getMessage(), 400);
@@ -300,7 +352,12 @@ public class RoomHandler implements HttpHandler {
 
     /**
      * Verarbeitet die Anfrage zum Entfernen eines Bots.
+     * <p>
      * Nur der Host darf Bots entfernen.
+     * </p>
+     *
+     * @param exchange Das HttpExchange-Objekt
+     * @throws IOException wenn beim Schreiben der Antwort ein Fehler auftritt
      */
     private void handleRemoveBot(HttpExchange exchange) throws IOException {
         System.out.println("=== handleRemoveBot() ===");
@@ -311,7 +368,7 @@ public class RoomHandler implements HttpHandler {
             RemoveBotDTO dto = Json.fromJson(body, RemoveBotDTO.class);
 
             if (dto == null || dto.raumName() == null || dto.host() == null || dto.botName() == null) {
-                sendError(exchange, "Ungültige Anfrage", 400);
+                sendError(exchange, "Ungueltige Anfrage", 400);
                 return;
             }
 
@@ -337,6 +394,14 @@ public class RoomHandler implements HttpHandler {
     // HILFSMETHODEN
     // ============================================================
 
+    /**
+     * Sendet eine erfolgreiche HTTP-Antwort an den Client.
+     *
+     * @param exchange Das HttpExchange-Objekt
+     * @param response Der Antwort-String
+     * @param statusCode Der HTTP-Statuscode
+     * @throws IOException wenn beim Schreiben der Antwort ein Fehler auftritt
+     */
     private void sendResponse(HttpExchange exchange, String response, int statusCode) throws IOException {
         exchange.getResponseHeaders().set("Content-Type", "application/json");
         exchange.sendResponseHeaders(statusCode, response.getBytes().length);
@@ -345,6 +410,14 @@ public class RoomHandler implements HttpHandler {
         os.close();
     }
 
+    /**
+     * Sendet eine Fehlerantwort an den Client.
+     *
+     * @param exchange Das HttpExchange-Objekt
+     * @param message Die Fehlermeldung
+     * @param statusCode Der HTTP-Statuscode
+     * @throws IOException wenn beim Schreiben der Antwort ein Fehler auftritt
+     */
     private void sendError(HttpExchange exchange, String message, int statusCode) throws IOException {
         String error = String.format("{\"error\":\"%s\"}", message);
         sendResponse(exchange, error, statusCode);

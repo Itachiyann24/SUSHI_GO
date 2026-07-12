@@ -9,9 +9,28 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Repository fuer die Verwaltung der Beziehungen zwischen Spielern und Raeumen.
+ * <p>
+ * Diese Klasse ist verantwortlich fuer die Datenbankoperationen, die
+ * die Zuordnung von Spielern zu Raeumen betreffen. Sie bietet Methoden
+ * zum Speichern, Loeschen und Abrufen von Spieler-Raum-Zuordnungen.
+ * </p>
+ *
+ * @author SEP Gruppe 06
+ * @version 1.0
+ * @see Spielraum
+ * @see java.sql.Connection
+ */
 public class SpielerRaumRepository {
+
     private final Connection connection;
 
+    /**
+     * Konstruktor fuer das SpielerRaumRepository.
+     *
+     * @param connection Die Datenbankverbindung
+     */
     public SpielerRaumRepository(Connection connection) {
         this.connection = connection;
     }
@@ -34,7 +53,7 @@ public class SpielerRaumRepository {
     }
 
     /**
-     * Löscht einen Spieler aus einem Raum.
+     * Loescht einen Spieler aus einem Raum.
      *
      * @param spielerId Die ID des Spielers
      * @throws SQLException Bei Datenbankfehlern
@@ -48,7 +67,7 @@ public class SpielerRaumRepository {
     }
 
     /**
-     * Löscht alle Spieler aus einem Raum (löscht den Raum).
+     * Loescht alle Spieler aus einem Raum (loescht die Raum-Zuordnungen).
      *
      * @param raumId Die ID des Raums
      * @throws SQLException Bei Datenbankfehlern
@@ -62,7 +81,7 @@ public class SpielerRaumRepository {
     }
 
     /**
-     * Gibt alle Mitglieder eines Raums zurück.
+     * Gibt alle Mitglieder eines Raums zurueck.
      *
      * @param raumId Die ID des Raums
      * @return Liste der Spieler-IDs
@@ -81,8 +100,13 @@ public class SpielerRaumRepository {
         }
         return list;
     }
+
     /**
      * Aktualisiert einen existierenden Spielraum.
+     * <p>
+     * Diese Methode aktualisiert die Raumdaten in der Datenbank, einschliesslich
+     * Name, maximale Spielerzahl, Privatstatus, Passwort, Host, Status und Timer.
+     * </p>
      *
      * @param spielraum Der zu aktualisierende Spielraum
      * @throws SQLException Bei Datenbankfehlern

@@ -11,23 +11,38 @@ import java.io.OutputStream;
 import java.util.List;
 
 /**
- * Handler für HTTP-Anfragen bezüglich der Bestenliste (Top 10 Spieler).
- *
+ * Handler fuer HTTP-Anfragen bezueglich der Bestenliste (Top 10 Spieler).
+ * <p>
  * Diese Klasse verarbeitet:
- * - GET /bestspieler - Auflisten der Top 10 Spieler nach Siegen
+ * <ul>
+ *   <li>GET /bestspieler - Auflisten der Top 10 Spieler nach Siegen</li>
+ * </ul>
+ * </p>
+ * <p>
+ * Verantwortlichkeiten:
+ * <ul>
+ *   <li>Validierung der HTTP-Methode und des Pfads</li>
+ *   <li>Abrufen der Bestenliste vom LobbyService</li>
+ *   <li>Konvertierung der Daten in JSON</li>
+ *   <li>Rueckgabe der JSON-Antwort an den Client</li>
+ * </ul>
+ * </p>
  *
  * @author SEP Gruppe 06
  * @version 2.0
+ * @see LobbyService
+ * @see BestSpieler
+ * @see com.sun.net.httpserver.HttpHandler
  */
 public class BestSpielerHandler implements HttpHandler {
 
-    /** Service für die Lobby-Logik (zentral) */
+    /** Service fuer die Lobby-Logik (zentral) */
     private final LobbyService lobbyService;
 
     /**
-     * Konstruktor für den BestSpielerHandler.
+     * Konstruktor fuer den BestSpielerHandler.
      *
-     * @param lobbyService Der LobbyService für die Geschäftslogik
+     * @param lobbyService Der LobbyService fuer die Geschaeftslogik
      */
     public BestSpielerHandler(LobbyService lobbyService) {
         this.lobbyService = lobbyService;
@@ -35,6 +50,12 @@ public class BestSpielerHandler implements HttpHandler {
 
     /**
      * Verarbeitet eingehende HTTP-Anfragen.
+     * <p>
+     * Unterstuetzt werden:
+     * <ul>
+     *   <li>GET /bestspieler - Bestenliste abrufen</li>
+     * </ul>
+     * </p>
      *
      * @param exchange Die HTTP-Anfrage vom Client
      * @throws IOException Bei Fehlern beim Lesen/Schreiben
@@ -55,6 +76,10 @@ public class BestSpielerHandler implements HttpHandler {
 
     /**
      * Verarbeitet die Anfrage zum Abrufen der Bestenliste.
+     * <p>
+     * Ruft die Top 10 Spieler vom LobbyService ab, konvertiert sie in JSON
+     * und sendet die Antwort an den Client.
+     * </p>
      *
      * @param exchange Die HTTP-Anfrage vom Client
      * @throws IOException Bei Fehlern beim Lesen/Schreiben

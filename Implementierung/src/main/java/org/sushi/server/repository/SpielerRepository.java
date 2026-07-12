@@ -9,24 +9,30 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Repository zur Persistierung und Abfrage von {@link Spieler}-Objekten über JDBC.
- *
- * Diese Klasse ist verantwortlich für alle Datenbankoperationen, die Spieler betreffen:
- * - Speichern neuer Spieler
- - - Abfragen von Spielern (nach ID, Benutzername, Token)
- - - Löschen von Spielern
- - - Abfragen der Bestenliste
+ * Repository zur Persistierung und Abfrage von {@link Spieler}-Objekten ueber JDBC.
+ * <p>
+ * Diese Klasse ist verantwortlich fuer alle Datenbankoperationen, die Spieler betreffen:
+ * <ul>
+ *   <li>Speichern neuer Spieler</li>
+ *   <li>Abfragen von Spielern (nach ID, Benutzername, Token)</li>
+ *   <li>Loeschen von Spielern</li>
+ *   <li>Abfragen der Bestenliste</li>
+ * </ul>
+ * </p>
  *
  * @author Michel Ange Nji-Le
  * @version 2.0
+ * @see Spieler
+ * @see BestSpieler
+ * @see java.sql.Connection
  */
 public class SpielerRepository {
 
-    /** Datenbankverbindung für JDBC-Operationen */
+    /** Datenbankverbindung fuer JDBC-Operationen */
     private final Connection connection;
 
     /**
-     * Konstruktor für das SpielerRepository.
+     * Konstruktor fuer das SpielerRepository.
      *
      * @param connection Die Datenbankverbindung
      */
@@ -55,7 +61,9 @@ public class SpielerRepository {
 
     /**
      * Sucht einen Spieler anhand seines Benutzernamens.
+     * <p>
      * Der Benutzername ist eindeutig in der Datenbank.
+     * </p>
      *
      * @param name Der Benutzername des Spielers
      * @return Der gefundene Spieler oder null, falls nicht vorhanden
@@ -71,7 +79,9 @@ public class SpielerRepository {
 
     /**
      * Sucht einen Spieler anhand seines Aktivierungstokens.
-     * Wird für die Kontoaktivierung verwendet.
+     * <p>
+     * Wird fuer die Kontoaktivierung verwendet.
+     * </p>
      *
      * @param token Der Aktivierungstoken
      * @return Der gefundene Spieler oder null, falls nicht vorhanden
@@ -86,9 +96,9 @@ public class SpielerRepository {
     }
 
     /**
-     * Prüft, ob ein Benutzername bereits in der Datenbank existiert.
+     * Prueft, ob ein Benutzername bereits in der Datenbank existiert.
      *
-     * @param name Der zu prüfende Benutzername
+     * @param name Der zu pruefende Benutzername
      * @return true, wenn der Benutzername bereits vergeben ist
      * @throws SQLException Bei Datenbankfehlern
      */
@@ -104,8 +114,10 @@ public class SpielerRepository {
     // ============================================================
 
     /**
-     * Gibt alle Spieler sortiert nach Anzahl der gewonnenen Spiele zurück.
-     * Wird für die Bestenliste verwendet.
+     * Gibt alle Spieler sortiert nach Anzahl der gewonnenen Spiele zurueck.
+     * <p>
+     * Wird fuer die Bestenliste verwendet.
+     * </p>
      *
      * @return Liste aller Spieler, sortiert nach Siegen (absteigend)
      * @throws SQLException Bei Datenbankfehlern
@@ -124,8 +136,10 @@ public class SpielerRepository {
     }
 
     /**
-     * Gibt die Top 10 Spieler (nach Anzahl der gewonnenen Spiele) zurück.
-     * Wird für die Anzeige der Bestenliste in der Lobby verwendet.
+     * Gibt die Top 10 Spieler (nach Anzahl der gewonnenen Spiele) zurueck.
+     * <p>
+     * Wird fuer die Anzeige der Bestenliste in der Lobby verwendet.
+     * </p>
      *
      * @return Liste der besten 10 Spieler als DTOs
      * @throws SQLException Bei Datenbankfehlern
@@ -151,7 +165,9 @@ public class SpielerRepository {
 
     /**
      * Speichert einen neuen Spieler in der Datenbank.
+     * <p>
      * Der Avatar-Pfad wird zusammen mit allen anderen Daten gespeichert.
+     * </p>
      *
      * @param spieler Der zu speichernde Spieler
      * @throws SQLException Bei Datenbankfehlern
@@ -179,9 +195,9 @@ public class SpielerRepository {
     }
 
     /**
-     * Löscht einen Spieler aus der Datenbank.
+     * Loescht einen Spieler aus der Datenbank.
      *
-     * @param spieler Der zu löschende Spieler
+     * @param spieler Der zu loeschende Spieler
      * @throws SQLException Bei Datenbankfehlern
      */
     public void delete(Spieler spieler) throws SQLException {
@@ -196,8 +212,10 @@ public class SpielerRepository {
 
     /**
      * Hilfsmethode zum Erstellen eines Spieler-Objekts aus einem ResultSet.
-     * Liest alle Felder aus der Datenbank, einschließlich des Avatar-Pfads.
+     * <p>
+     * Liest alle Felder aus der Datenbank, einschliesslich des Avatar-Pfads.
      * Wird von allen Abfragemethoden verwendet.
+     * </p>
      *
      * @param rs Das ResultSet mit den Spielerdaten
      * @return Der erstellte Spieler mit allen Daten

@@ -8,23 +8,38 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 
 /**
- * HTTP-Handler für Spiel-bezogene Anfragen.
- *
- * Verarbeitet:
- * - POST /spiel/waehleKarte - Kartenwahl eines Spielers
- * - GET /spiel/status - Abfrage des aktuellen Spielstatus
+ * HTTP-Handler fuer Spiel-bezogene Anfragen.
+ * <p>
+ * Diese Klasse verarbeitet:
+ * <ul>
+ *   <li>POST /spiel/waehleKarte - Kartenwahl eines Spielers</li>
+ *   <li>GET /spiel/status - Abfrage des aktuellen Spielstatus</li>
+ * </ul>
+ * </p>
+ * <p>
+ * Verantwortlichkeiten:
+ * <ul>
+ *     <li>Validierung der HTTP-Methode und des Pfads</li>
+ *     <li>Auslesen des Request-Bodys fuer POST-Anfragen</li>
+ *     <li>Auslesen der Query-Parameter fuer GET-Anfragen</li>
+ *     <li>Weiterleitung der Anfragen an den SpielController</li>
+ *     <li>Rueckgabe der JSON-Antwort an den Client</li>
+ * </ul>
+ * </p>
  *
  * @author SEP Gruppe 06
  * @version 1.0
+ * @see SpielController
+ * @see com.sun.net.httpserver.HttpHandler
  */
 public class SpielHandler implements HttpHandler {
 
     private final SpielController controller;
 
     /**
-     * Konstruktor für den SpielHandler.
+     * Konstruktor fuer den SpielHandler.
      *
-     * @param controller Der SpielController für die Verarbeitung
+     * @param controller Der SpielController fuer die Verarbeitung
      */
     public SpielHandler(SpielController controller) {
         this.controller = controller;
@@ -32,6 +47,13 @@ public class SpielHandler implements HttpHandler {
 
     /**
      * Verarbeitet eingehende HTTP-Anfragen.
+     * <p>
+     * Unterstuetzt werden:
+     * <ul>
+     *   <li>POST /spiel/waehleKarte - Kartenwahl</li>
+     *   <li>GET /spiel/status - Spielstatus abrufen</li>
+     * </ul>
+     * </p>
      *
      * @param exchange Die HTTP-Anfrage vom Client
      * @throws IOException Bei Fehlern beim Lesen/Schreiben
@@ -59,6 +81,10 @@ public class SpielHandler implements HttpHandler {
 
     /**
      * Verarbeitet die Kartenwahl eines Spielers (POST /spiel/waehleKarte).
+     * <p>
+     * Liest den Request-Body als UTF-8-String und leitet ihn an den
+     * {@link SpielController#waehleKarte(String)} weiter.
+     * </p>
      *
      * @param exchange Die HTTP-Anfrage vom Client
      * @throws IOException Bei Fehlern beim Lesen/Schreiben
@@ -87,6 +113,10 @@ public class SpielHandler implements HttpHandler {
 
     /**
      * Verarbeitet die Abfrage des Spielstatus (GET /spiel/status).
+     * <p>
+     * Liest den Query-Parameter "raum" aus und leitet die Anfrage an den
+     * {@link SpielController#getSpielStatus(String)} weiter.
+     * </p>
      *
      * @param exchange Die HTTP-Anfrage vom Client
      * @throws IOException Bei Fehlern beim Lesen/Schreiben
@@ -105,7 +135,7 @@ public class SpielHandler implements HttpHandler {
                 }
             }
 
-            System.out.println("SpielHandler - Status Request für Raum: " + raumName);
+            System.out.println("SpielHandler - Status Request fuer Raum: " + raumName);
 
             // Anfrage an Controller weiterleiten
             String response = controller.getSpielStatus(raumName);
