@@ -7,12 +7,11 @@ import org.sushi.util.Json;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.UUID;
 
 public class ChatClientService {
     private final ClientVerbindung verbindung;
-    private String lastTimestamp = null;
-    private String lastText = null;
-    private String lastSender = null;
+    private UUID lastId;
     private final String raumName;
     private ChatListener listener;
 
@@ -28,6 +27,7 @@ public class ChatClientService {
 
     public void sendMessage(Message message) {
         verbindung.post("/chat/send", Json.toJson(message));
+        this.lastId = message.getId();
     }
 
     public void fetchLastMessage() {
@@ -40,21 +40,13 @@ public class ChatClientService {
             return ;
         }
 
-        if (msg.getSender().equals(lastSender) && msg.getText().equals(lastText)) {
-            return;
-        }
-
-        if (msg.getTimestamp().equals(lastTimestamp)) {
-            return ;
-        }
-
-        lastTimestamp = msg.getTimestamp();
-        lastSender = msg.getSender();
-        lastText = msg.getText();
+        if(msg.getId().equals(lastId)) {return;}
 
         if (listener != null) {
             listener.onChatMessageReceived(msg);
         }
+
+        lastId = msg.getId();
     }
 
 

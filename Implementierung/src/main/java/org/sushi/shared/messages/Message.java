@@ -2,8 +2,10 @@ package org.sushi.shared.messages;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.UUID;
 
 public class Message {
+    private UUID id;
     private String sender;
     private String text;
     private String timestamp;
@@ -14,6 +16,7 @@ public class Message {
     }
 
     public Message(String sender, String text, LocalDateTime timestamp, String raumName) {
+        this.id = UUID.randomUUID();
         this.sender = sender;
         this.text = text;
         this.timestamp = timestamp.toString();
@@ -31,6 +34,12 @@ public class Message {
 
     public String getRaumName() { return raumName; }
     public void setRaumName(String raumName) { this.raumName = raumName; }
+
+    public UUID getId(){
+        return id;
+    }
+
+    public void setId(UUID id){ this.id = id; }
 
     @Override
     public String toString() {
