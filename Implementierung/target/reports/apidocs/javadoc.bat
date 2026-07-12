@@ -1,1 +1,0 @@
-cmd.exe /X /D /C "C:\Users\nague_pc\AppData\Roaming\Code\User\globalStorage\pleiades.java-extension-pack-jdk\java\25\bin\javadoc.exe -J-Duser.language= -J-Duser.country= @options @packages"
