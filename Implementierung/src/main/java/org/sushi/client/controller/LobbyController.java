@@ -6,8 +6,6 @@ import javafx.scene.control.*;
 import javafx.scene.layout.GridPane;
 import javafx.stage.Stage;
 import org.sushi.client.event.ChatListener;
-import org.sushi.client.gui.VorraumView;
-import org.sushi.client.controller.VorraumController;
 import org.sushi.client.gui.LobbyView;
 import org.sushi.client.gui.WarteraumView;
 import org.sushi.client.network.ClientVerbindung;
@@ -108,7 +106,7 @@ public class LobbyController implements ChatListener {
         //  NEU: Chat-Polling starten
         startChatPolling();
 
-        System.out.println("LobbyController initialisiert für Spieler: " + spieler.benutzername());
+        System.out.println(" LobbyController initialisiert für Spieler: " + spieler.benutzername());
     }
 
     // ============================================================
@@ -125,7 +123,7 @@ public class LobbyController implements ChatListener {
         this.view = view;
         if (view != null) {
             // System-Nachricht im Chat anzeigen
-            view.addSystemMessage("Willkommen in der Lobby, " + aktuellerSpieler.benutzername() + "!");
+            view.addSystemMessage("Willkommen in der Lobby, " + aktuellerSpieler.benutzername() + "! 👋");
             view.addSystemMessage("Hier kannst du Räume erstellen oder beitreten.");
         }
     }
@@ -156,10 +154,7 @@ public class LobbyController implements ChatListener {
         stopChatPolling();
         if (view != null) {
             Stage stage = view.getStage();
-            // Zurück zum Vorraum (Login)
-            VorraumView vorraumView = new VorraumView(stage);
-            new VorraumController(vorraumView, verbindung, null, new org.sushi.client.event.ClientEventBus());
-            vorraumView.show();
+            stage.close();
         }
     }
 
@@ -169,25 +164,10 @@ public class LobbyController implements ChatListener {
     public void logout() {
         System.out.println("Abmelden...");
         stopChatPolling();
-        
-        // Server benachrichtigen
-        if (verbindung != null && aktuellerSpieler != null) {
-            new Thread(() -> {
-                try {
-                    String logoutJson = String.format("{\"benutzername\":\"%s\"}", aktuellerSpieler.benutzername());
-                    verbindung.post("/auth/logout", logoutJson);
-                } catch (Exception e) {
-                    System.err.println("Fehler beim Logout-Request: " + e.getMessage());
-                }
-            }).start();
-        }
-
         if (view != null) {
+            view.addSystemMessage("👋 " + aktuellerSpieler.benutzername() + " hat die Lobby verlassen.");
             Stage stage = view.getStage();
-            // Zurück zum Vorraum (Login)
-            VorraumView vorraumView = new VorraumView(stage);
-            new VorraumController(vorraumView, verbindung, null, new org.sushi.client.event.ClientEventBus());
-            vorraumView.show();
+            stage.close();
         }
     }
 
@@ -288,7 +268,7 @@ public class LobbyController implements ChatListener {
                 Platform.runLater(() -> {
                     if (neuerRaum != null && neuerRaum.name() != null) {
                         view.showInfo("Raum '" + neuerRaum.name() + "' wurde erfolgreich erstellt!");
-                        view.addSystemMessage("Raum '" + neuerRaum.name() + "' wurde von " +
+                        view.addSystemMessage("🏠 Raum '" + neuerRaum.name() + "' wurde von " +
                                 aktuellerSpieler.benutzername() + " erstellt!");
                         loadRoomsFromServer();
                     } else {
@@ -329,7 +309,7 @@ public class LobbyController implements ChatListener {
 
                 Platform.runLater(() -> {
                     view.showInfo("Du bist dem Raum '" + raumName + "' beigetreten!");
-                    view.addSystemMessage(aktuellerSpieler.benutzername() + " ist dem Raum '" +
+                    view.addSystemMessage("👤 " + aktuellerSpieler.benutzername() + " ist dem Raum '" +
                             raumName + "' beigetreten.");
 
                     // Prüfen ob der Spieler der Host ist
@@ -402,7 +382,7 @@ public class LobbyController implements ChatListener {
 
                 Platform.runLater(() -> {
                     view.showInfo("Raum '" + raumName + "' wurde gelöscht!");
-                    view.addSystemMessage("Raum '" + raumName + "' wurde gelöscht.");
+                    view.addSystemMessage("🗑️ Raum '" + raumName + "' wurde gelöscht.");
                     loadRoomsFromServer();
                 });
             } catch (Exception e) {
@@ -445,7 +425,7 @@ public class LobbyController implements ChatListener {
 
                 Platform.runLater(() -> {
                     view.showInfo("Spiel in Raum '" + raumName + "' wird gestartet!");
-                    view.addSystemMessage("Spiel in Raum '" + raumName + "' wurde gestartet!");
+                    view.addSystemMessage("🎮 Spiel in Raum '" + raumName + "' wurde gestartet!");
                 });
             } catch (Exception e) {
                 Platform.runLater(() -> {
@@ -553,12 +533,12 @@ public class LobbyController implements ChatListener {
     private void loadTestData() {
         if (view == null) return;
 
-        view.addRoomCard("Sushi Masters", "Chef_Takeshi", 2, 4, "offen", false, false, null);
-        view.addRoomCard("Beginner's Table", "Noob_Ninja", 4, 5, "voll", false, false, null);
-        view.addRoomCard("Pro League", "Wasabi_King", 3, 5, "im spiel", false, false, null);
-        view.addRoomCard("Chef_Takeshi", "Makii_Roll", 1, 4, "offen", true, false, null);
-        view.addRoomCard("Tempura Palace", "TempuraMaster", 2, 3, "offen", false, false, null);
-        view.addRoomCard("Sashimi House", "SashimiChef", 5, 5, "voll", true, false, null);
+        view.addRoomCard("🍣 Sushi Masters", "Chef_Takeshi", 2, 4, "offen", false, false, null);
+        view.addRoomCard("🍱 Beginner's Table", "Noob_Ninja", 4, 5, "voll", false, false, null);
+        view.addRoomCard("🥢 Pro League", "Wasabi_King", 3, 5, "im spiel", false, false, null);
+        view.addRoomCard("👨‍🍳 Chef_Takeshi", "Makii_Roll", 1, 4, "offen", true, false, null);
+        view.addRoomCard("🍤 Tempura Palace", "TempuraMaster", 2, 3, "offen", false, false, null);
+        view.addRoomCard("🐟 Sashimi House", "SashimiChef", 5, 5, "voll", true, false, null);
     }
 
     // ============================================================
@@ -624,7 +604,20 @@ public class LobbyController implements ChatListener {
 
         for (int i = 0; i < top10.size(); i++) {
             BestSpieler spieler = top10.get(i);
-            String medal = (i + 1) + ". ";
+            String medal;
+            switch (i) {
+                case 0:
+                    medal = "🥇 ";
+                    break;
+                case 1:
+                    medal = "🥈 ";
+                    break;
+                case 2:
+                    medal = "🥉 ";
+                    break;
+                default:
+                    medal = (i + 1) + ". ";
+            }
             rankings.add(medal + spieler.benutzerName() + " - " +
                     spieler.anzahlGewonneneSpiele() + " Siege");
         }
@@ -637,9 +630,9 @@ public class LobbyController implements ChatListener {
      */
     private void loadTestDataTop10() {
         List<String> rankings = List.of(
-                "1. Wasabi_King - 2450 Siege",
-                "2. Chef_Takeshi - 2380 Siege",
-                "3. Sushi_Master - 2210 Siege",
+                "🥇 Wasabi_King - 2450 Siege",
+                "🥈 Chef_Takeshi - 2380 Siege",
+                "🥉 Sushi_Master - 2210 Siege",
                 "4. Makii_Roll - 2100 Siege",
                 "5. Tempura_Lover - 1980 Siege"
         );
@@ -671,7 +664,7 @@ public class LobbyController implements ChatListener {
         });
         chatPollingThread.setDaemon(true);
         chatPollingThread.start();
-        System.out.println("Chat-Polling gestartet für Lobby");
+        System.out.println("📊 Chat-Polling gestartet für Lobby");
     }
 
     /**
@@ -687,7 +680,7 @@ public class LobbyController implements ChatListener {
                 Thread.currentThread().interrupt();
             }
         }
-        System.out.println("Chat-Polling gestoppt");
+        System.out.println("📊 Chat-Polling gestoppt");
     }
 
     /**
