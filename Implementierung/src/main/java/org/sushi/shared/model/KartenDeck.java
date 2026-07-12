@@ -1,181 +1,128 @@
 package org.sushi.shared.model;
 
+import org.sushi.shared.enums.KartenTyp;
+
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /**
- * Erzeugt die Karten fuer ein Spiel Sushi Go!.
- *
- * Diese Klasse stellt die Karten fuer eine Partie Sushi Go! bereit.
- * Die Karten werden entsprechend der offiziellen Regeln erzeugt.
+ * Erzeugt und verwaltet den Kartenstapel für Sushi Go!
  *
  * @author SEP Gruppe 06
- * @version 2.0
+ * @version 11.0
  */
 public class KartenDeck {
 
-    /**
-     * Erzeugt die Karten fuer ein Spiel Sushi Go!.
-     *
-     * @return Liste der Kartennamen
-     */
-    public static List<String> erzeugeKartenNamen() {
-        List<String> karten = new ArrayList<>();
-
-        // ---- MAKI ----
-        karten.add("Maki (1 Rollen)");
-        karten.add("Maki (1 Rollen)");
-        karten.add("Maki (1 Rollen)");
-        karten.add("Maki (1 Rollen)");
-        karten.add("Maki (1 Rollen)");
-        karten.add("Maki (1 Rollen)");
-
-        karten.add("Maki (2 Rollen)");
-        karten.add("Maki (2 Rollen)");
-        karten.add("Maki (2 Rollen)");
-        karten.add("Maki (2 Rollen)");
-
-        karten.add("Maki (3 Rollen)");
-        karten.add("Maki (3 Rollen)");
-        karten.add("Maki (3 Rollen)");
-
-        // ---- TEMPURA ----
-        karten.add("Tempura");
-        karten.add("Tempura");
-        karten.add("Tempura");
-        karten.add("Tempura");
-        karten.add("Tempura");
-        karten.add("Tempura");
-        karten.add("Tempura");
-        karten.add("Tempura");
-        karten.add("Tempura");
-        karten.add("Tempura");
-        karten.add("Tempura");
-        karten.add("Tempura");
-        karten.add("Tempura");
-        karten.add("Tempura");
-
-        // ---- SASHIMI ----
-        karten.add("Sashimi");
-        karten.add("Sashimi");
-        karten.add("Sashimi");
-        karten.add("Sashimi");
-        karten.add("Sashimi");
-        karten.add("Sashimi");
-        karten.add("Sashimi");
-        karten.add("Sashimi");
-        karten.add("Sashimi");
-        karten.add("Sashimi");
-        karten.add("Sashimi");
-        karten.add("Sashimi");
-        karten.add("Sashimi");
-        karten.add("Sashimi");
-
-        // ---- NIGIRI ----
-        // Lachs (2 Punkte)
-        karten.add("Nigiri (LACHS)");
-        karten.add("Nigiri (LACHS)");
-        karten.add("Nigiri (LACHS)");
-        karten.add("Nigiri (LACHS)");
-        karten.add("Nigiri (LACHS)");
-        karten.add("Nigiri (LACHS)");
-        karten.add("Nigiri (LACHS)");
-        karten.add("Nigiri (LACHS)");
-        karten.add("Nigiri (LACHS)");
-        karten.add("Nigiri (LACHS)");
-
-        // Thunfisch (3 Punkte)
-        karten.add("Nigiri (THUNFISCH)");
-        karten.add("Nigiri (THUNFISCH)");
-        karten.add("Nigiri (THUNFISCH)");
-        karten.add("Nigiri (THUNFISCH)");
-        karten.add("Nigiri (THUNFISCH)");
-
-        // Ei (1 Punkt)
-        karten.add("Nigiri (EI)");
-        karten.add("Nigiri (EI)");
-        karten.add("Nigiri (EI)");
-        karten.add("Nigiri (EI)");
-        karten.add("Nigiri (EI)");
-
-        // ---- WASABI ----
-        karten.add("Wasabi");
-        karten.add("Wasabi");
-        karten.add("Wasabi");
-        karten.add("Wasabi");
-        karten.add("Wasabi");
-        karten.add("Wasabi");
-
-        // ---- PUDDING ----
-        karten.add("Pudding");
-        karten.add("Pudding");
-        karten.add("Pudding");
-        karten.add("Pudding");
-        karten.add("Pudding");
-        karten.add("Pudding");
-        karten.add("Pudding");
-        karten.add("Pudding");
-        karten.add("Pudding");
-        karten.add("Pudding");
-
-        // ---- STAEBCHEN ----
-        karten.add("Stäbchen");
-        karten.add("Stäbchen");
-        karten.add("Stäbchen");
-        karten.add("Stäbchen");
-
-        // ---- TEIGTASCHE ----
-        karten.add("Teigtasche");
-        karten.add("Teigtasche");
-        karten.add("Teigtasche");
-        karten.add("Teigtasche");
-        karten.add("Teigtasche");
-        karten.add("Teigtasche");
-        karten.add("Teigtasche");
-        karten.add("Teigtasche");
-        karten.add("Teigtasche");
-        karten.add("Teigtasche");
-        karten.add("Teigtasche");
-        karten.add("Teigtasche");
-        karten.add("Teigtasche");
-        karten.add("Teigtasche");
-
-        return karten;
-    }
-
-    /**
-     * Erzeugt die Karten als Karte-Objekte.
-     *
-     * @return Liste der Karte-Objekte
-     */
-    public static List<Karte> erzeugeKarten() {
-        List<Karte> karten = new ArrayList<>();
-        List<String> namen = erzeugeKartenNamen();
-
-        for (String name : namen) {
-            String typ = getKartenTyp(name);
-            karten.add(new DummyKarte(name, typ));
+    public static List<Karte> erstelleDeck(int spielerAnzahl) {
+        if (spielerAnzahl < 2 || spielerAnzahl > 5) {
+            throw new IllegalArgumentException("Spieleranzahl muss zwischen 2 und 5 liegen! (gemäß /LB60/)");
         }
 
-        return karten;
+        List<Karte> deck = new ArrayList<>();
+
+        // MAKI - 8-16 Karten
+        int makiAnzahl = 8 + (spielerAnzahl - 2) * 2;
+        for (int i = 0; i < makiAnzahl; i++) {
+            int rollen = (i % 3 == 0) ? 3 : (i % 3 == 1) ? 2 : 1;
+            deck.add(new DummyKarte("Maki (" + rollen + " Rollen)", KartenTyp.MAKI));
+        }
+
+        // TEMPURA - 8-10 Karten
+        int tempuraAnzahl = (spielerAnzahl <= 3) ? 8 : 10;
+        for (int i = 0; i < tempuraAnzahl; i++) {
+            deck.add(new DummyKarte("Tempura", KartenTyp.TEMPURA));
+        }
+
+        // SASHIMI - 6-8 Karten
+        int sashimiAnzahl = (spielerAnzahl <= 3) ? 6 : 8;
+        for (int i = 0; i < sashimiAnzahl; i++) {
+            deck.add(new DummyKarte("Sashimi", KartenTyp.SASHIMI));
+        }
+
+        // NIGIRI - 8-10 Karten
+        int nigiriAnzahl = (spielerAnzahl <= 3) ? 8 : 10;
+        for (int i = 0; i < nigiriAnzahl; i++) {
+            if (i % 3 == 0) {
+                deck.add(new DummyKarte("Nigiri (EI)", KartenTyp.NIGIRI, 1));
+            } else if (i % 3 == 1) {
+                deck.add(new DummyKarte("Nigiri (LACHS)", KartenTyp.NIGIRI, 2));
+            } else {
+                deck.add(new DummyKarte("Nigiri (THUNFISCH)", KartenTyp.NIGIRI, 3));
+            }
+        }
+
+        // WASABI - 4-6 Karten
+        int wasabiAnzahl = (spielerAnzahl <= 3) ? 4 : 6;
+        for (int i = 0; i < wasabiAnzahl; i++) {
+            deck.add(new DummyKarte("Wasabi", KartenTyp.WASABI));
+        }
+
+        // PUDDING - 6-8 Karten
+        int puddingAnzahl = (spielerAnzahl <= 3) ? 6 : 8;
+        for (int i = 0; i < puddingAnzahl; i++) {
+            deck.add(new DummyKarte("Pudding", KartenTyp.PUDDING));
+        }
+
+        // TEIGTASCHE - 6-8 Karten
+        int teigtascheAnzahl = (spielerAnzahl <= 3) ? 6 : 8;
+        for (int i = 0; i < teigtascheAnzahl; i++) {
+            deck.add(new DummyKarte("Teigtasche", KartenTyp.TEIGTASCHE));
+        }
+
+        // STÄBCHEN - 4-6 Karten
+        int staebchenAnzahl = (spielerAnzahl <= 3) ? 4 : 6;
+        for (int i = 0; i < staebchenAnzahl; i++) {
+            deck.add(new DummyKarte("Stäbchen", KartenTyp.STAEBCHE));
+        }
+
+        Collections.shuffle(deck);
+
+        System.out.println("📊 [KartenDeck] " + deck.size() + " Karten für " + spielerAnzahl + " Spieler erstellt");
+        return deck;
     }
 
-    /**
-     * Bestimmt den Kartentyp aus dem Namen.
-     *
-     * @param kartenName Der Name der Karte
-     * @return Der Kartentyp
-     */
-    private static String getKartenTyp(String kartenName) {
-        String name = kartenName.toLowerCase();
-        if (name.contains("maki")) return "maki";
-        if (name.contains("tempura")) return "tempura";
-        if (name.contains("sashimi")) return "sashimi";
-        if (name.contains("nigiri")) return "nigiri";
-        if (name.contains("wasabi")) return "wasabi";
-        if (name.contains("pudding")) return "pudding";
-        if (name.contains("staebchen") || name.contains("stäbchen")) return "staebchen";
-        if (name.contains("teigtasche") || name.contains("dumpling")) return "teigtasche";
-        return "karte";
+    public static List<List<Karte>> verteileKarten(List<Karte> deck, int spielerAnzahl) {
+        if (deck == null || deck.isEmpty()) {
+            throw new IllegalArgumentException("Deck darf nicht leer sein!");
+        }
+
+        int kartenProSpieler = getKartenProSpieler(spielerAnzahl);
+        int gesamtKarten = spielerAnzahl * kartenProSpieler;
+
+        if (deck.size() < gesamtKarten) {
+            System.err.println("⚠️ [KartenDeck] Nicht genug Karten im Deck: " + deck.size() + " < " + gesamtKarten);
+            while (deck.size() < gesamtKarten) {
+                deck.add(new DummyKarte("Dummy", KartenTyp.MAKI));
+            }
+        }
+
+        List<List<Karte>> haende = new ArrayList<>();
+        int index = 0;
+
+        for (int i = 0; i < spielerAnzahl; i++) {
+            List<Karte> hand = new ArrayList<>();
+            for (int j = 0; j < kartenProSpieler && index < deck.size(); j++) {
+                hand.add(deck.get(index++));
+            }
+            haende.add(hand);
+        }
+
+        System.out.println("📊 [KartenDeck] " + kartenProSpieler + " Karten pro Spieler verteilt");
+        return haende;
+    }
+
+    public static int getKartenProSpieler(int spielerAnzahl) {
+        switch (spielerAnzahl) {
+            case 2: return 10;
+            case 3: return 9;
+            case 4: return 8;
+            case 5: return 7;
+            default: throw new IllegalArgumentException("Ungültige Spieleranzahl: " + spielerAnzahl);
+        }
+    }
+
+    public static int getGesamtKartenAnzahl(int spielerAnzahl) {
+        return spielerAnzahl * getKartenProSpieler(spielerAnzahl);
     }
 }

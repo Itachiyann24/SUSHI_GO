@@ -2,6 +2,7 @@ package org.sushi.client.controller;
 
 import javafx.application.Platform;
 import javafx.stage.Stage;
+import org.sushi.client.event.ClientEventBus;
 import org.sushi.client.gui.LobbyView;
 import org.sushi.client.gui.SpielView;
 import org.sushi.client.gui.WarteraumView;
@@ -17,7 +18,20 @@ import org.sushi.util.Json;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Controller fuer den Warteraum.
+ * Verantwortlich fuer die Anzeige der Spielerliste und den Start des Spiels.
+ *
+ * Nach dem Start des Spiels wird die SpielView geoeffnet.
+ *
+ * @author SEP Gruppe 06
+ * @version 3.0 - Mit SpielView statt SpielRaumView
+ */
 public class WarteraumController {
+
+    // ============================================================
+    // FELDER
+    // ============================================================
 
     private final ClientVerbindung verbindung;
     private final SpielerDTO aktuellerSpieler;
@@ -33,6 +47,10 @@ public class WarteraumController {
     /** Flag pour éviter la double ouverture de SpielView */
     private boolean spielViewOpened = false;
 
+    // ============================================================
+    // KONSTRUKTOR
+    // ============================================================
+
     public WarteraumController(ClientVerbindung verbindung, SpielerDTO spieler, String raumName,
                                boolean isHost, LobbyService lobbyService, ClientSession session) {
         this.verbindung = verbindung;
@@ -42,11 +60,24 @@ public class WarteraumController {
         this.lobbyService = lobbyService;
         this.session = session;
         this.spielViewOpened = false;
+
+        System.out.println("=== [Warteraum] WarteraumController INIT ===");
+        System.out.println("📌 Spieler: " + spieler.benutzername());
+        System.out.println("📌 Raum: " + raumName);
+        System.out.println("📌 isHost: " + isHost);
     }
+
+    // ============================================================
+    // SETTER
+    // ============================================================
 
     public void setView(WarteraumView view) {
         this.view = view;
     }
+
+    // ============================================================
+    // POLLING
+    // ============================================================
 
     public void startPolling() {
         startRoomPolling();
@@ -73,7 +104,7 @@ public class WarteraumController {
                 } catch (InterruptedException e) {
                     break;
                 } catch (Exception e) {
-                    System.err.println("Room Polling Fehler: " + e.getMessage());
+                    System.err.println("❌ [Warteraum] Room Polling Fehler: " + e.getMessage());
                 }
             }
         });
@@ -125,40 +156,35 @@ public class WarteraumController {
                 try {
                     String url = "/spiel/status?raumName=" + raumName;
                     String response = verbindung.get(url);
-                    System.out.println("GameStatus Polling Response: " + response);
+                    System.out.println("📊 [Warteraum] GameStatus Polling Response: " + response);
 
                     if (response != null && !response.isEmpty()) {
                         try {
                             SpielStatusDTO status = Json.fromJson(response, SpielStatusDTO.class);
                             if (status != null) {
                                 String stat = status.status();
-                                System.out.println("Status reçu: " + stat);
+                                System.out.println("📊 [Warteraum] Status reçu: " + stat);
 
-                                // ⬇️ SI LE JEU EST EN COURS ET QUE LA VUE N'EST PAS ENCORE OUVERTE
                                 if (!"NO_GAME".equals(stat) && stat != null && !spielViewOpened) {
-                                    // Vérifier que c'est bien un statut de jeu
                                     if ("WAITING".equals(stat) || "REVEAL".equals(stat) ||
                                             "NEW_ROUND".equals(stat) || "GAME_END".equals(stat)) {
 
-                                        System.out.println("Spiel erkannt! Öffne Spielansicht...");
-                                        // ⬇️ IMPORTANT : Ouvrir la vue sur le FX Thread
+                                        System.out.println("🎮 [Warteraum] Spiel erkannt! Oeffne SpielView...");
                                         Platform.runLater(() -> {
                                             openSpielView();
                                         });
-                                        // ⬇️ Arrêter le polling après avoir trouvé le jeu
                                         running = false;
                                         break;
                                     }
                                 }
                             }
                         } catch (Exception e) {
-                            // Si le parsing échoue, vérifier si la réponse contient un status
                             if (!spielViewOpened &&
                                     (response.contains("\"status\":\"WAITING\"") ||
                                             response.contains("\"status\":\"REVEAL\"") ||
                                             response.contains("\"status\":\"NEW_ROUND\"") ||
                                             response.contains("\"status\":\"GAME_END\""))) {
-                                System.out.println("Spiel erkannt! Öffne Spielansicht...");
+                                System.out.println("🎮 [Warteraum] Spiel erkannt! Oeffne SpielView...");
                                 Platform.runLater(() -> {
                                     openSpielView();
                                 });
@@ -171,10 +197,10 @@ public class WarteraumController {
                     Thread.sleep(2000);
 
                 } catch (InterruptedException e) {
-                    System.out.println("Game-Status-Polling gestoppt");
+                    System.out.println("📊 [Warteraum] Game-Status-Polling gestoppt");
                     break;
                 } catch (Exception e) {
-                    System.err.println("Game-Status-Polling Fehler: " + e.getMessage());
+                    System.err.println("❌ [Warteraum] Game-Status-Polling Fehler: " + e.getMessage());
                 }
             }
         });
@@ -182,38 +208,49 @@ public class WarteraumController {
         statusThread.start();
     }
 
+    // ============================================================
+    // OUVRIR SPIELVIEW
+    // ============================================================
+
     /**
-     * Ouvre la SpielView et ferme le Warteraum.
-     * Vérifie que la vue n'est pas déjà ouverte.
+     * Oeffnet die SpielView und schliesst den Warteraum.
+     * Mit erweiterten Debug-Logs.
      */
     private void openSpielView() {
-        // ⬇️ Vérification plus stricte
+        System.out.println("🎮 [Warteraum] openSpielView() AUFGERUFEN !!!");
+        System.out.println("📌 [Warteraum] spielViewOpened = " + spielViewOpened);
+        System.out.println("📌 [Warteraum] view = " + (view != null ? "non null" : "NULL"));
+        System.out.println("📌 [Warteraum] aktuellerSpieler = " + (aktuellerSpieler != null ? aktuellerSpieler.benutzername() : "NULL"));
+        System.out.println("📌 [Warteraum] raumName = " + raumName);
+
         if (spielViewOpened) {
-            System.out.println("⚠️ SpielView déjà ouverte, ignore...");
+            System.out.println("⚠️ [Warteraum] SpielView bereits geoeffnet, Abbruch...");
             return;
         }
 
         if (view == null) {
-            System.err.println("⚠️ view est null, impossible d'ouvrir SpielView");
+            System.err.println("❌ [Warteraum] view ist null, impossible d'ouvrir SpielView");
             return;
         }
 
-        System.out.println("🎮 Öffne SpielView für: " + aktuellerSpieler.benutzername());
+        System.out.println("✅ [Warteraum] Oeffne SpielView fuer: " + aktuellerSpieler.benutzername());
         spielViewOpened = true;
 
-        // ⬇️ Récupérer le Stage du Warteraum
+        // Fermer le Warteraum
         Stage warteraumStage = view.getStage();
         if (warteraumStage != null) {
-            System.out.println("Ferme le Warteraum...");
+            System.out.println("📌 [Warteraum] Schliesse Warteraum...");
             warteraumStage.close();
         } else {
-            System.err.println("⚠️ warteraumStage est null, impossible de fermer");
+            System.err.println("⚠️ [Warteraum] warteraumStage ist null, impossible de fermer");
         }
 
-        // ⬇️ Ouvrir la SpielView
-        System.out.println("Ouvre la SpielView...");
+        System.out.println("📌 [Warteraum] Oeffne SpielView...");
+
+        // ✅ CRÉER SpielView AU LIEU DE SpielRaumView
         ChatClientService chatClientService = new ChatClientService(verbindung, raumName);
         SpielController controller = new SpielController();
+
         SpielView spielView = new SpielView(
                 new Stage(),
                 verbindung,
@@ -223,9 +260,14 @@ public class WarteraumController {
                 controller,
                 chatClientService
         );
+
         spielView.show();
-        System.out.println("✅ SpielView ouverte !");
+        System.out.println("✅ [Warteraum] SpielView erfolgreich geoeffnet !");
     }
+
+    // ============================================================
+    // SPIEL STARTEN
+    // ============================================================
 
     public void startGame() {
         if (!isHost) {
@@ -237,19 +279,17 @@ public class WarteraumController {
             return;
         }
 
-        System.out.println("🎮 Starte Spiel in Raum: " + raumName);
+        System.out.println("🎮 [Warteraum] Starte Spiel in Raum: " + raumName);
 
         new Thread(() -> {
             try {
                 String jsonRequest = "{\"raumName\":\"" + raumName + "\", \"host\":\"" + aktuellerSpieler.benutzername() + "\"}";
                 String response = verbindung.post("/rooms/start", jsonRequest);
-                System.out.println("StartGame Antwort: " + response);
+                System.out.println("📊 [Warteraum] StartGame Antwort: " + response);
 
                 Platform.runLater(() -> {
                     if (view != null) {
                         view.showInfo("Spiel wird gestartet!");
-                        // ⬇️ NE PAS OUVRIR ICI - le polling le fera
-                        // openSpielView();
                     }
                 });
             } catch (Exception e) {
@@ -262,8 +302,12 @@ public class WarteraumController {
         }).start();
     }
 
+    // ============================================================
+    // RAUM VERLASSEN
+    // ============================================================
+
     public void leaveRoom() {
-        System.out.println("Verlasse Raum: " + raumName);
+        System.out.println("🚪 [Warteraum] Verlasse Raum: " + raumName);
         stopPolling();
         Platform.runLater(() -> {
             if (view != null) {
@@ -281,6 +325,10 @@ public class WarteraumController {
             }
         });
     }
+
+    // ============================================================
+    // POLLING-STEUERUNG
+    // ============================================================
 
     public void stopPolling() {
         running = false;
@@ -300,6 +348,10 @@ public class WarteraumController {
         return isHost;
     }
 
+    // ============================================================
+    // BOT-VERWALTUNG
+    // ============================================================
+
     public void addBot(String botType) {
         if (!isHost) {
             Platform.runLater(() -> {
@@ -308,7 +360,7 @@ public class WarteraumController {
             return;
         }
 
-        System.out.println("Fuege Bot hinzu (Typ: " + botType + ") im Raum: " + raumName);
+        System.out.println("🤖 [Warteraum] Fuege Bot hinzu (Typ: " + botType + ") im Raum: " + raumName);
 
         new Thread(() -> {
             try {
@@ -319,7 +371,7 @@ public class WarteraumController {
                         botType
                 );
                 String response = verbindung.post("/rooms/addBot", jsonRequest);
-                System.out.println("AddBot Antwort: " + response);
+                System.out.println("📊 [Warteraum] AddBot Antwort: " + response);
                 Platform.runLater(() -> {
                     if (view != null) view.showInfo("Bot wurde hinzugefuegt!");
                 });
@@ -339,7 +391,7 @@ public class WarteraumController {
             return;
         }
 
-        System.out.println("Entferne Bot: " + botName + " aus Raum: " + raumName);
+        System.out.println("🗑️ [Warteraum] Entferne Bot: " + botName + " aus Raum: " + raumName);
 
         new Thread(() -> {
             try {
@@ -350,7 +402,7 @@ public class WarteraumController {
                         botName
                 );
                 String response = verbindung.post("/rooms/removeBot", jsonRequest);
-                System.out.println("RemoveBot Antwort: " + response);
+                System.out.println("📊 [Warteraum] RemoveBot Antwort: " + response);
                 Platform.runLater(() -> {
                     if (view != null) view.showInfo("Bot " + botName + " wurde entfernt!");
                 });

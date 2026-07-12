@@ -11,56 +11,86 @@ import org.sushi.util.Json;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Controller fuer Spiel-bezogene Anfragen auf dem Server.
  *
- * Diese Klasse verarbeitet:
- * - Kartenwahl eines Spielers (POST /spiel/waehleKarte)
- * - Abfrage des Spielstatus (GET /spiel/status)
- * - Fortsetzung des Spiels nach REVEAL (POST /spiel/continue)
- * - Beenden des Spiels (POST /spiel/ende)
- *
  * @author SEP Gruppe 06
- * @version 3.0
+ * @version 4.2 - Mit erweiterten Debug-Logs
  */
 public class SpielController {
 
-    /** Service fuer die Spiel-Logik */
     private final SpielService spielService;
 
-    /**
-     * Konstruktor fuer den SpielController.
-     *
-     * @param spielService Der SpielService fuer die Geschaeftslogik
-     */
     public SpielController(SpielService spielService) {
         this.spielService = spielService;
+        System.out.println("✅ SpielController initialisiert");
     }
 
     // ============================================================
-    // 1. KARTENWAHL
+    // 1. KARTENWAHL - AVEC LOGS DÉTAILLÉS
     // ============================================================
 
-    /**
-     * Verarbeitet die Kartenwahl eines Spielers.
-     * Wenn alle Spieler gewaehlt haben, wird der Status auf REVEAL gesetzt.
-     *
-     * @param requestBody JSON-String mit den Wahldaten
-     * @return JSON-Antwort mit Erfolgs- oder Fehlermeldung
-     */
     public String waehleKarte(String requestBody) {
+        // 🔥 LOG CRITIQUE
+        System.out.println("🔥🔥🔥 [SERVER] SpielController.waehleKarte() A ETE APPELE !!! 🔥🔥🔥");
+        System.out.println("📦 [SERVER] Request Body: " + requestBody);
+
         try {
-            System.out.println("=== waehleKarte ===");
-            System.out.println("Request: " + requestBody);
-
             KartenWahlDTO dto = Json.fromJson(requestBody, KartenWahlDTO.class);
+            System.out.println("📊 [SERVER] DTO: " + (dto != null ? "OK" : "NULL"));
 
-            if (dto == null || dto.spielerName() == null || dto.kartenName() == null) {
-                return Json.toJson(new ErrorResponse("Ungueltige Kartenwahl"));
+            if (dto == null) {
+                System.err.println("❌ [SERVER] DTO ist null!");
+                return Json.toJson(new ErrorResponse("DTO null"));
             }
 
-            boolean success = spielService.waehleKarte(
+            System.out.println("📌 [SERVER] RaumName vom Client: '" + dto.raumName() + "'");
+            System.out.println("👤 [SERVER] Spieler: " + dto.spielerName());
+            System.out.println("🃏 [SERVER] Karte: " + dto.kartenName());
+            System.out.println("🔄 [SERVER] Runde: " + dto.runde() + ", Zug: " + dto.zug());
+
+            // Afficher toutes les sessions disponibles
+            System.out.println("📊 [SERVER] SESSIONS DISPONIBLES (" + spielService.getAktiveSessions().size() + "):");
+            for (SpielSession s : spielService.getAktiveSessions()) {
+                System.out.println("   - RaumName: '" + s.getRaumName() + "' (ID: " + s.getRaumId() + ")");
+                System.out.println("     Runde: " + s.getAktuelleRunde() + ", Zug: " + s.getAktuellerZug());
+                System.out.println("     Status: " + s.getSpielStatus());
+                System.out.println("     Spieler: " + s.getSpielerAnzahl());
+            }
+
+            // 1. Session finden
+            SpielSession session = spielService.getSessionByName(dto.raumName());
+            if (session == null) {
+                System.err.println("❌ [SERVER] SESSION NICHT GEFUNDEN fuer RaumName: '" + dto.raumName() + "'");
+                return Json.toJson(new ErrorResponse("Session nicht gefunden für: " + dto.raumName()));
+            }
+            System.out.println("✅ [SERVER] SESSION GEFUNDEN: " + session.getRaumName());
+
+            // 2. Spieler-ID finden
+            String spielerId = null;
+            for (Map.Entry<String, Spieler> entry : session.getSpieler().entrySet()) {
+                if (entry.getValue().getBenutzername().equals(dto.spielerName())) {
+                    spielerId = entry.getKey();
+                    break;
+                }
+            }
+
+            if (spielerId == null) {
+                System.err.println("❌ [SERVER] SPIELER NICHT GEFUNDEN: " + dto.spielerName());
+                return Json.toJson(new ErrorResponse("Spieler nicht gefunden: " + dto.spielerName()));
+            }
+            System.out.println("✅ [SERVER] SPIELER ID: " + spielerId);
+
+            // ✅ AJOUTER CE LOG CRITIQUE
+            System.out.println("🔥🔥🔥 [SpielController] Rufe spielService.waehleKarte() auf...");
+            System.out.println("   📌 raumName: " + dto.raumName());
+            System.out.println("   📌 spielerName: " + dto.spielerName());
+            System.out.println("   📌 kartenName: " + dto.kartenName());
+            System.out.println("   📌 runde: " + dto.runde() + ", zug: " + dto.zug());
+
+            boolean result = spielService.waehleKarte(
                     dto.raumName(),
                     dto.spielerName(),
                     dto.kartenName(),
@@ -68,14 +98,18 @@ public class SpielController {
                     dto.zug()
             );
 
-            if (!success) {
-                return Json.toJson(new ErrorResponse("Fehler bei der Kartenwahl"));
+            System.out.println("🔥🔥🔥 [SpielController] spielService.waehleKarte() retourné: " + result);
+
+            if (result) {
+                System.out.println("✅ [SERVER] waehleKarte erfolgreich");
+                return Json.toJson(new SuccessResponse("Karte gewaehlt"));
+            } else {
+                System.err.println("❌ [SERVER] waehleKarte fehlgeschlagen");
+                return Json.toJson(new ErrorResponse("Fehler beim Wählen der Karte"));
             }
 
-            return Json.toJson(new SuccessResponse("Karte gewaehlt"));
-
         } catch (Exception e) {
-            System.err.println("Fehler in waehleKarte: " + e.getMessage());
+            System.err.println("❌ [SERVER] EXCEPTION: " + e.getMessage());
             e.printStackTrace();
             return Json.toJson(new ErrorResponse("Fehler: " + e.getMessage()));
         }
@@ -85,25 +119,22 @@ public class SpielController {
     // 2. SPIELSTATUS
     // ============================================================
 
-    /**
-     * Gibt den aktuellen Spielstatus fuer einen Spieler zurueck.
-     * Fuehrt zuerst Bot-Zuege aus und wechselt gegebenenfalls zu REVEAL.
-     *
-     * @param raumName Der Name des Raums
-     * @param spielerName Der Name des Spielers
-     * @return JSON-Antwort mit dem Spielstatus
-     */
     public String getSpielStatus(String raumName, String spielerName) {
         try {
-            System.out.println("=== getSpielStatus ===");
-            System.out.println("RaumName: " + raumName);
-            System.out.println("SpielerName: " + spielerName);
+            System.out.println("=== 📊 [SERVER] getSpielStatus ===");
+            System.out.println("📌 [SERVER] RaumName: '" + raumName + "'");
+            System.out.println("👤 [SERVER] SpielerName: " + spielerName);
 
             if (raumName == null || raumName.isEmpty()) {
                 return Json.toJson(new ErrorResponse("Raumname fehlt"));
             }
 
+            if (spielService == null) {
+                return Json.toJson(new ErrorResponse("Interner Fehler"));
+            }
+
             if (!spielService.isSessionActive(raumName)) {
+                System.out.println("⚠️ [SERVER] Keine aktive Session");
                 SpielStatusDTO statusDTO = new SpielStatusDTO(
                         "NO_GAME",
                         0,
@@ -119,65 +150,50 @@ public class SpielController {
 
             SpielSession session = spielService.getSessionByName(raumName);
             if (session == null) {
+                System.err.println("❌ [SERVER] Session nicht gefunden");
                 return Json.toJson(new ErrorResponse("Session nicht gefunden"));
             }
 
-            // ============================================================
-            // Force les bots à jouer à chaque appel de status
-            // ============================================================
             if ("WAITING".equals(session.getSpielStatus())) {
-                System.out.println("Status WAITING - Force les bots à jouer");
-                int botZuege = spielService.fuehreBotZuegeAus(raumName);
-                System.out.println("Bots ont joué: " + botZuege + " tours");
+                int zug = session.getAktuellerZug();
+                int anzahlGewaehlt = session.getAnzahlGewaehlt(zug);
+                int spielerAnzahl = session.getSpielerAnzahl();
+                System.out.println("📊 [SERVER] gewaehlteKarten für Zug " + zug + ": " + session.getKartenFuerZug(zug));
+                System.out.println("📊 [SERVER] " + anzahlGewaehlt + "/" + spielerAnzahl + " Spieler haben gewählt");
+
+                if (anzahlGewaehlt >= spielerAnzahl) {
+                    System.out.println("🎉 [SERVER] ALLE HABEN GEWÄHLT - REVEAL");
+                    session.setSpielStatus("REVEAL");
+                    Map<String, String> karten = session.getAktuelleKartenMitNamen();
+                    session.setGewaehlteKartenFuerEnthuellung(karten);
+                    session.setTimerSekunden(0);
+                    spielService.continueSpiel(raumName);
+                }
             }
 
-            // ============================================================
-            // Verifier si tous les joueurs ont choisi
-            // ============================================================
+            if (spielerName != null && !spielerName.isEmpty()) {
+                return Json.toJson(spielService.getSpielStatus(raumName, spielerName));
+            }
+
+            String status = session.getSpielStatus();
+            int runde = session.getAktuelleRunde();
             int zug = session.getAktuellerZug();
-            System.out.println("=== VERIFICATION ALLE GEWAEHLT ===");
-            System.out.println("Zug: " + zug);
-            System.out.println("Status avant: " + session.getSpielStatus());
-            System.out.println("Alle gewaehlt? " + session.alleSpielerHabenGewaehlt(zug));
-            System.out.println("Anzahl gewaehlt: " + session.getAnzahlGewaehlt(zug));
-            System.out.println("Spieleranzahl: " + session.getSpielerAnzahl());
+            Map<String, String> karten = session.getGewaehlteKartenFuerEnthuellung();
+            if (karten == null) karten = Map.of();
+            int timerSekunden = Math.max(0, session.getTimerSekunden());
 
-            if ("WAITING".equals(session.getSpielStatus()) && session.alleSpielerHabenGewaehlt(zug)) {
-                System.out.println(">>> ALLE SPIELER HABEN GEWAEHLT - Wechsel zu REVEAL <<<");
-                session.setSpielStatus("REVEAL");
-                Map<String, String> karten = session.getAktuelleKartenMitNamen();
-                System.out.println("Karten: " + karten);
-                session.setGewaehlteKartenFuerEnthuellung(karten);
-                session.setTimerSekunden(0);
+            SpielStatusDTO statusDTO = new SpielStatusDTO(
+                    status, runde, zug, 0, karten, null, null, timerSekunden
+            );
 
-                // Appeler continueSpiel pour faire avancer le jeu
-                System.out.println("Rufe continueSpiel auf...");
-                boolean result = spielService.continueSpiel(raumName);
-                System.out.println("continueSpiel retourne: " + result);
-            }
-
-            // Status synchronisieren
-            spielService.synchronisiereStatus(raumName);
-
-            // Spielstatus abrufen
-            SpielStatusDTO dto = spielService.getSpielStatus(raumName, spielerName);
-            String jsonResponse = Json.toJson(dto);
-            System.out.println("Antwort: " + jsonResponse);
-            return jsonResponse;
+            return Json.toJson(statusDTO);
 
         } catch (Exception e) {
-            System.err.println("Fehler in getSpielStatus: " + e.getMessage());
             e.printStackTrace();
             return Json.toJson(new ErrorResponse("Fehler: " + e.getMessage()));
         }
     }
 
-    /**
-     * Gibt den aktuellen Spielstatus zurueck (ohne Spieler-spezifische Daten).
-     *
-     * @param raumName Der Name des Raums
-     * @return JSON-Antwort mit dem Spielstatus
-     */
     public String getSpielStatus(String raumName) {
         return getSpielStatus(raumName, null);
     }
@@ -186,61 +202,30 @@ public class SpielController {
     // 3. CONTINUE SPIEL
     // ============================================================
 
-    /**
-     * Verarbeitet die Anfrage zum Fortsetzen des Spiels nach der REVEAL-Phase.
-     *
-     * @param requestBody JSON-String mit raumName und spielerName
-     * @return JSON-Antwort mit Erfolgs- oder Fehlermeldung
-     */
     public String continueSpiel(String requestBody) {
         try {
-            System.out.println("=== continueSpiel (Controller) ===");
-            System.out.println("Request: " + requestBody);
-
+            System.out.println("=== 🔄 [SERVER] continueSpiel ===");
             Map<String, String> data = Json.fromJson(requestBody, Map.class);
             if (data == null) {
-                return Json.toJson(new ErrorResponse("Ungueltige Anfrage"));
+                return Json.toJson(new ErrorResponse("Ungültige Anfrage"));
             }
 
             String raumName = data.get("raumName");
-            String spielerName = data.get("spielerName");
-
             if (raumName == null || raumName.isEmpty()) {
                 return Json.toJson(new ErrorResponse("Raumname fehlt"));
             }
 
-            if (spielerName == null || spielerName.isEmpty()) {
-                return Json.toJson(new ErrorResponse("Spielername fehlt"));
-            }
-
-            SpielSession session = spielService.getSessionByName(raumName);
-            if (session == null) {
-                return Json.toJson(new ErrorResponse("Session nicht gefunden"));
-            }
-
-            boolean isInSession = false;
-            for (Spieler s : session.getSpieler().values()) {
-                if (s.getBenutzername().equals(spielerName)) {
-                    isInSession = true;
-                    break;
-                }
-            }
-
-            if (!isInSession) {
-                return Json.toJson(new ErrorResponse("Spieler nicht in der Session"));
-            }
-
+            System.out.println("📌 [SERVER] continueSpiel für Raum: " + raumName);
             boolean success = spielService.continueSpiel(raumName);
+            System.out.println("📊 [SERVER] continueSpiel Ergebnis: " + success);
 
             if (success) {
-                System.out.println("Spiel erfolgreich fortgesetzt fuer Raum: " + raumName);
                 return Json.toJson(new SuccessResponse("Spiel fortgesetzt"));
             } else {
-                return Json.toJson(new ErrorResponse("Fehler beim Fortsetzen des Spiels"));
+                return Json.toJson(new ErrorResponse("Fehler beim Fortsetzen"));
             }
 
         } catch (Exception e) {
-            System.err.println("Fehler in continueSpiel: " + e.getMessage());
             e.printStackTrace();
             return Json.toJson(new ErrorResponse("Fehler: " + e.getMessage()));
         }
@@ -250,20 +235,12 @@ public class SpielController {
     // 4. SPIEL BEENDEN
     // ============================================================
 
-    /**
-     * Beendet das Spiel und gibt den Gewinner zurueck.
-     *
-     * @param requestBody JSON mit raumName
-     * @return JSON mit Gewinner und Punktestaenden
-     */
     public String beendeSpiel(String requestBody) {
         try {
-            System.out.println("=== beendeSpiel (Controller) ===");
-            System.out.println("Request: " + requestBody);
-
+            System.out.println("=== 🏆 [SERVER] beendeSpiel ===");
             Map<String, String> data = Json.fromJson(requestBody, Map.class);
             if (data == null) {
-                return Json.toJson(new ErrorResponse("Ungueltige Anfrage"));
+                return Json.toJson(new ErrorResponse("Ungültige Anfrage"));
             }
 
             String raumName = data.get("raumName");
@@ -279,11 +256,9 @@ public class SpielController {
             response.put("punktestaende", punktestaende != null ? punktestaende : Map.of());
             response.put("success", true);
 
-            System.out.println("Spiel beendet. Gewinner: " + gewinner);
             return Json.toJson(response);
 
         } catch (Exception e) {
-            System.err.println("Fehler in beendeSpiel: " + e.getMessage());
             e.printStackTrace();
             return Json.toJson(new ErrorResponse("Fehler: " + e.getMessage()));
         }
@@ -294,14 +269,17 @@ public class SpielController {
     // ============================================================
 
     public boolean isSessionActive(String raumName) {
+        if (spielService == null) return false;
         return spielService.isSessionActive(raumName);
     }
 
     public SpielSession getSession(String raumName) {
+        if (spielService == null) return null;
         return spielService.getSessionByName(raumName);
     }
 
     public int fuehreBotZuegeAus(String raumName) {
+        if (spielService == null) return 0;
         return spielService.fuehreBotZuegeAus(raumName);
     }
 }

@@ -5,25 +5,24 @@ import org.sushi.shared.model.Karte;
 import org.sushi.shared.model.Runde;
 import org.sushi.shared.model.Spieler;
 import org.sushi.shared.model.karten.Maki;
-import org.sushi.shared.model.karten.Nigiri;
 
 import java.util.*;
 import java.util.stream.Collectors;
 
 /**
  * Berechnung der Punkte für eine Runde und das gesamte Spiel.
- * 
+ *
  * Diese Klasse enthält die gesamte Logik zur Punkteberechnung
  * für alle Kartentypen in Sushi Go!
- * 
+ *
  * @author SEP Gruppe 06
- * @version 1.0
+ * @version 2.0 - Vollständige Implementierung
  */
 public class PunkteBerechnung {
 
     /**
      * Wertet eine Runde aus und berechnet die Punkte für alle Spieler.
-     * 
+     *
      * @param runde Die auszuwertende Runde
      */
     public void werteRundeAus(Runde runde) {
@@ -32,6 +31,11 @@ public class PunkteBerechnung {
         }
 
         List<Spieler> spieler = runde.getSpieler();
+        if (spieler == null || spieler.isEmpty()) {
+            System.err.println("⚠️ Keine Spieler in der Runde!");
+            return;
+        }
+
         System.out.println("\n=== Wertung Runde " + runde.getRundenNummer() + " ===");
 
         berechneTempuraPunkte(runde, spieler);
@@ -40,14 +44,14 @@ public class PunkteBerechnung {
         berechneTeigtaschenPunkte(runde, spieler);
         berechneMakiPunkte(runde, spieler);
 
+        // Zeige Punktestand nach der Runde
+        zeigePunktestand(spieler);
+
         System.out.println("=== Wertung Runde " + runde.getRundenNummer() + " abgeschlossen ===\n");
     }
 
     /**
      * Berechnet Punkte für Tempura (5 Punkte für 2 Karten).
-     * 
-     * @param runde Die aktuelle Runde
-     * @param spieler Liste aller Spieler
      */
     private void berechneTempuraPunkte(Runde runde, List<Spieler> spieler) {
         for (Spieler s : spieler) {
@@ -59,17 +63,14 @@ public class PunkteBerechnung {
             int punkte = (int) (tempuraAnzahl / 2) * 5;
             if (punkte > 0) {
                 s.addPunkte(punkte);
-                System.out.println("  " + s.getBenutzername() + " erhält " + punkte + 
-                                 " Punkte für " + tempuraAnzahl + " Tempura");
+                System.out.println("  " + s.getBenutzername() + " erhält " + punkte +
+                        " Punkte für " + tempuraAnzahl + " Tempura");
             }
         }
     }
 
     /**
      * Berechnet Punkte für Sashimi (10 Punkte für 3 Karten).
-     * 
-     * @param runde Die aktuelle Runde
-     * @param spieler Liste aller Spieler
      */
     private void berechneSashimiPunkte(Runde runde, List<Spieler> spieler) {
         for (Spieler s : spieler) {
@@ -81,17 +82,14 @@ public class PunkteBerechnung {
             int punkte = (int) (sashimiAnzahl / 3) * 10;
             if (punkte > 0) {
                 s.addPunkte(punkte);
-                System.out.println("  " + s.getBenutzername() + " erhält " + punkte + 
-                                 " Punkte für " + sashimiAnzahl + " Sashimi");
+                System.out.println("  " + s.getBenutzername() + " erhält " + punkte +
+                        " Punkte für " + sashimiAnzahl + " Sashimi");
             }
         }
     }
 
     /**
      * Berechnet Punkte für Nigiri (mit Wasabi-Bonus).
-     * 
-     * @param runde Die aktuelle Runde
-     * @param spieler Liste aller Spieler
      */
     private void berechneNigiriPunkte(Runde runde, List<Spieler> spieler) {
         for (Spieler s : spieler) {
@@ -104,16 +102,15 @@ public class PunkteBerechnung {
                     wasabiAktiv = true;
                     System.out.println("  " + s.getBenutzername() + " aktiviert Wasabi");
                 } else if (karte.getTyp() == KartenTyp.NIGIRI) {
-                    Nigiri nigiri = (Nigiri) karte;
-                    int nigiriPunkte = nigiri.getWert();
+                    int nigiriPunkte = karte.getWert();
                     if (wasabiAktiv) {
                         nigiriPunkte *= 3;
                         wasabiAktiv = false;
-                        System.out.println("  " + s.getBenutzername() + " spielt " + nigiri.getName() +
-                                         " mit Wasabi: " + nigiriPunkte + " Punkte");
+                        System.out.println("  " + s.getBenutzername() + " spielt " + karte.getName() +
+                                " mit Wasabi: " + nigiriPunkte + " Punkte");
                     } else {
-                        System.out.println("  " + s.getBenutzername() + " spielt " + nigiri.getName() + 
-                                         ": " + nigiriPunkte + " Punkte");
+                        System.out.println("  " + s.getBenutzername() + " spielt " + karte.getName() +
+                                ": " + nigiriPunkte + " Punkte");
                     }
                     punkte += nigiriPunkte;
                 }
@@ -121,17 +118,14 @@ public class PunkteBerechnung {
 
             if (punkte > 0) {
                 s.addPunkte(punkte);
-                System.out.println("  " + s.getBenutzername() + " erhält insgesamt " + punkte + 
-                                 " Punkte für Nigiri");
+                System.out.println("  " + s.getBenutzername() + " erhält insgesamt " + punkte +
+                        " Punkte für Nigiri");
             }
         }
     }
 
     /**
      * Berechnet Punkte für Teigtaschen (progressiv: 1,3,6,10,15).
-     * 
-     * @param runde Die aktuelle Runde
-     * @param spieler Liste aller Spieler
      */
     private void berechneTeigtaschenPunkte(Runde runde, List<Spieler> spieler) {
         int[] punkteProStufe = {0, 1, 3, 6, 10, 15};
@@ -153,16 +147,13 @@ public class PunkteBerechnung {
             if (punkte > 0) {
                 s.addPunkte(punkte);
                 System.out.println("  " + s.getBenutzername() + " erhält " + punkte +
-                                 " Punkte für " + anzahl + " Teigtasche(n)");
+                        " Punkte für " + anzahl + " Teigtasche(n)");
             }
         }
     }
 
     /**
      * Berechnet Punkte für Maki (6 Punkte für meiste Rollen, 3 für zweitmeiste).
-     * 
-     * @param runde Die aktuelle Runde
-     * @param spieler Liste aller Spieler
      */
     private void berechneMakiPunkte(Runde runde, List<Spieler> spieler) {
         // 1. Maki-Rollen pro Spieler sammeln
@@ -175,6 +166,11 @@ public class PunkteBerechnung {
                         if (k instanceof Maki) {
                             return ((Maki) k).getRollen();
                         }
+                        // Fallback: Aus dem Namen extrahieren
+                        String name = k.getName();
+                        if (name.contains("1 Rolle")) return 1;
+                        if (name.contains("2 Rollen")) return 2;
+                        if (name.contains("3 Rollen")) return 3;
                         return 0;
                     })
                     .sum();
@@ -204,7 +200,7 @@ public class PunkteBerechnung {
         for (Spieler s : erstePlatz) {
             s.addPunkte(punkteErster);
             System.out.println("  " + s.getBenutzername() + " erhält " + punkteErster +
-                             " Punkte für Maki (1. Platz mit " + maxRollen + " Rollen)");
+                    " Punkte für Maki (1. Platz mit " + maxRollen + " Rollen)");
         }
 
         // 4. Zweiter Platz (zweitmeiste Rollen, nur wenn nicht alle gleich sind)
@@ -219,7 +215,7 @@ public class PunkteBerechnung {
                 for (Spieler s : zweitePlatz) {
                     s.addPunkte(punkteZweiter);
                     System.out.println("  " + s.getBenutzername() + " erhält " + punkteZweiter +
-                                     " Punkte für Maki (2. Platz mit " + zweiteRollen + " Rollen)");
+                            " Punkte für Maki (2. Platz mit " + zweiteRollen + " Rollen)");
                 }
             }
         }
@@ -227,15 +223,16 @@ public class PunkteBerechnung {
 
     /**
      * Berechnet den Pudding-Bonus am Spielende.
-     * 
+     *
      * Regel: Der Spieler mit den meisten Puddings bekommt +6 Punkte,
      * der Spieler mit den wenigsten Puddings bekommt -6 Punkte.
-     * 
+     *
      * @param spieler Liste aller Spieler
      * @param runden Liste aller Runden
      */
     public void berechnePuddingBonus(List<Spieler> spieler, List<Runde> runden) {
-        if (spieler == null || runden == null) {
+        if (spieler == null || runden == null || runden.isEmpty()) {
+            System.out.println("⚠️ Keine Runden für Pudding-Bonus vorhanden");
             return;
         }
 
@@ -269,7 +266,7 @@ public class PunkteBerechnung {
                 if (entry.getValue() == maxPudding) {
                     entry.getKey().addPunkte(6);
                     System.out.println("  +6 Punkte für " + entry.getKey().getBenutzername() +
-                                     " (meiste Puddings)");
+                            " (meiste Puddings)");
                 }
             }
 
@@ -279,7 +276,7 @@ public class PunkteBerechnung {
                     if (entry.getValue() == minPudding) {
                         entry.getKey().addPunkte(-6);
                         System.out.println("  -6 Punkte für " + entry.getKey().getBenutzername() +
-                                         " (wenigste Puddings)");
+                                " (wenigste Puddings)");
                     }
                 }
             } else {
@@ -287,6 +284,16 @@ public class PunkteBerechnung {
             }
         } else {
             System.out.println("  Keine Puddings gespielt - kein Bonus");
+        }
+    }
+
+    /**
+     * Zeigt den Punktestand aller Spieler an.
+     */
+    private void zeigePunktestand(List<Spieler> spieler) {
+        System.out.println("\n--- Punktestand ---");
+        for (Spieler s : spieler) {
+            System.out.println("  " + s.getBenutzername() + ": " + s.getPunkte() + " Punkte");
         }
     }
 }

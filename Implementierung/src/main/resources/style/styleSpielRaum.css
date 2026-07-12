@@ -1,125 +1,324 @@
+/* ============================================================
+   STYLESPIELRAUM.CSS - Styles pour la salle d'attente
+   ============================================================ */
+
 /* ----- GLOBAL ----- */
 .root {
-    -fx-background-color: #fff8f0;
+    -fx-background-color: #FFF8E7;
     -fx-font-family: "Poppins", "Segoe UI", sans-serif;
-}
-
-BorderPane {
-    -fx-background-color: #ffe5d0;
 }
 
 /* ----- TOP BAR ----- */
 .top-bar {
     -fx-background-color: #FFEFE6;
     -fx-border-color: #FF6B6B;
-    -fx-border-width: 4 0 4 0; /* haut + bas */
-    -fx-padding: 10;
+    -fx-border-width: 0 0 4 0;
+    -fx-padding: 10 15;
     -fx-background-radius: 8;
 }
 
+.top-bar .label {
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+}
 
-/* Timer */
+/* ----- TIMER ----- */
 #timer {
-    -fx-background-color: #FFE066; /* jaune chaleureux */
+    -fx-background-color: #FFE066;
     -fx-background-radius: 20;
     -fx-border-radius: 20;
     -fx-padding: 6 14;
     -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.15), 8, 0.2, 0, 2);
 }
 
-#timerLabel {
+.timer-label {
     -fx-font-size: 18px;
     -fx-font-weight: bold;
     -fx-text-fill: #333333;
 }
 
+#timerProgress {
+    -fx-progress-color: #2ECC71;
+}
 
-
-
-/* Quit button */
+/* ----- QUIT BUTTON ----- */
 #quit {
     -fx-background-color: #FF6B6B;
-    -fx-padding: 5;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-padding: 6 16;
     -fx-cursor: hand;
-    -fx-background-radius: 8;
+    -fx-background-radius: 20;
 }
+
 #quit:hover {
-    -fx-background-color: rgba(0,0,0,0.1);
-    -fx-background-radius: 8;
+    -fx-background-color: #FF5252;
 }
+
 #quit:pressed {
-    -fx-background-color: rgba(0,0,0,0.2);
+    -fx-background-color: #E74C3C;
+}
+
+/* ----- RUNDE & PUNKTE ----- */
+#rundeLabel {
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #D2691E;
+    -fx-background-color: white;
+    -fx-padding: 4 12;
+    -fx-background-radius: 15;
+}
+
+#punkteLabel {
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #FF6B6B;
+    -fx-background-color: white;
+    -fx-padding: 4 12;
+    -fx-background-radius: 15;
+}
+
+/* ----- GEGNER ----- */
+#gegnerBox {
+    -fx-padding: 5;
+    -fx-background-color: rgba(255, 244, 235, 0.5);
+    -fx-background-radius: 10;
+    -fx-border-color: #FFE4B5;
+    -fx-border-radius: 10;
+}
+
+/* ----- AUSLAGE ----- */
+#auslageBox {
+    -fx-padding: 8;
+    -fx-background-color: rgba(255, 255, 255, 0.4);
+    -fx-background-radius: 8;
+    -fx-border-color: #FFE4B5;
+    -fx-border-radius: 8;
+}
+
+/* ----- HAND ----- */
+#handKartenBox {
+    -fx-padding: 6;
+    -fx-background-color: rgba(255, 255, 255, 0.3);
+    -fx-background-radius: 10;
+    -fx-wrap: true;
+}
+
+#kartenAnzahlLabel {
+    -fx-text-fill: #999;
+    -fx-font-size: 11px;
 }
 
 /* ----- CHAT PANEL ----- */
 #chatIcon {
     -fx-background-color: linear-gradient(to bottom right, #FFE9D6, #FFD8A8);
-    -fx-border-color: #FF6B6B; /* ligne rouge verticale */
+    -fx-border-color: #FF6B6B;
     -fx-border-width: 0 0 0 4;
     -fx-border-radius: 10;
     -fx-background-radius: 10;
-    -fx-padding: 10;
+    -fx-padding: 15;
 }
 
 /* Chat header */
 #chatHeader {
     -fx-background-color: #FFE3C2;
-    -fx-padding: 8 10;
+    -fx-padding: 8 12;
     -fx-background-radius: 8;
 }
+
 #chatTitle {
     -fx-font-size: 18px;
     -fx-font-weight: bold;
+    -fx-text-fill: #4A4A4A;
 }
 
-/* ScrollPane */
+/* ----- SCROLLPANE ----- */
 .scroll-pane {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+}
+
+.scroll-pane .viewport {
     -fx-background-color: transparent;
 }
 
-/* Messages */
+/* ----- MESSAGES ----- */
 #messagesBox {
     -fx-padding: 10;
 }
 
 .message-left {
-    -fx-background-color: #dfefff;   /* sehr helles Blau-Grau */
+    -fx-background-color: #dfefff;
     -fx-padding: 8;
     -fx-background-radius: 10;
-    -fx-text-fill: #2d3436;          /* dunkles Grau */
+    -fx-text-fill: #2d3436;
+    -fx-wrap-text: true;
 }
-
-
 
 .message-right {
     -fx-background-color: #74b9ff;
     -fx-padding: 8;
     -fx-background-radius: 10;
     -fx-text-fill: white;
+    -fx-wrap-text: true;
 }
 
-/* Input */
+/* ----- INPUT ----- */
 #messageField {
-    -fx-background-radius: 10;
-    -fx-padding: 8;
+    -fx-background-radius: 15;
+    -fx-padding: 8 12;
+    -fx-background-color: white;
+    -fx-border-color: #FFE4B5;
+    -fx-border-radius: 15;
 }
 
-/* Send button */
+#messageField:focused {
+    -fx-border-color: #FF6B6B;
+}
+
+/* ----- SEND BUTTON ----- */
 #sendButton {
-    -fx-background-color: #41a2f6; /* jaune chaleureux, même ton que le timer */
-    -fx-background-radius: 10;
-    -fx-padding: 6 10;
+    -fx-background-color: #4ECDC4;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-background-radius: 15;
+    -fx-padding: 8 16;
     -fx-cursor: hand;
-    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.15), 8, 0.2, 0, 2);
+    -fx-effect: dropshadow(gaussian, rgba(78, 205, 196, 0.3), 8, 0.2, 0, 2);
 }
 
 #sendButton:hover {
-    -fx-background-color: #60b0ff; /* jaune plus vif au survol */
-    -fx-background-radius: 10;
+    -fx-background-color: #45B8B0;
 }
 
 #sendButton:pressed {
-    -fx-background-color: #208fff; /* accent plus fort au clic */
+    -fx-background-color: #3AA59D;
 }
 
+/* ----- CARTES ----- */
+.card-maki {
+    -fx-border-color: #2ECC71;
+}
 
+.card-tempura {
+    -fx-border-color: #E67E22;
+}
+
+.card-sashimi {
+    -fx-border-color: #E74C3C;
+}
+
+.card-nigiri {
+    -fx-border-color: #F1C40F;
+}
+
+.card-wasabi {
+    -fx-border-color: #1ABC9C;
+}
+
+.card-pudding {
+    -fx-border-color: #9B59B6;
+}
+
+.card-staebchen {
+    -fx-border-color: #3498DB;
+}
+
+.card-teigtasche {
+    -fx-border-color: #E67E22;
+}
+
+/* ----- SCROLLBAR ----- */
+.scroll-bar:vertical {
+    -fx-background-color: transparent;
+}
+
+.scroll-bar:vertical .thumb {
+    -fx-background-color: #D2691E;
+    -fx-background-radius: 10;
+}
+
+.scroll-bar:vertical .track {
+    -fx-background-color: #FFE4B5;
+    -fx-background-radius: 10;
+}
+
+/* ----- PROGRESS INDICATOR ----- */
+.progress-indicator {
+    -fx-progress-color: #2ECC71;
+}
+
+.progress-indicator .percentage {
+    -fx-fill: #333;
+}
+
+/* ----- BOT BUTTONS ----- */
+#addBotButton {
+    -fx-background-color: #9B59B6;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-padding: 6 16;
+    -fx-background-radius: 15;
+    -fx-cursor: hand;
+}
+
+#addBotButton:hover {
+    -fx-background-color: #8E44AD;
+}
+
+#addBotButton:disabled {
+    -fx-background-color: #95A5A6;
+    -fx-cursor: default;
+}
+
+#removeBotButton {
+    -fx-background-color: #E74C3C;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-padding: 6 16;
+    -fx-background-radius: 15;
+    -fx-cursor: hand;
+}
+
+#removeBotButton:hover {
+    -fx-background-color: #C0392B;
+}
+
+#removeBotButton:disabled {
+    -fx-background-color: #95A5A6;
+    -fx-cursor: default;
+}
+
+/* ----- START BUTTON ----- */
+#startButton {
+    -fx-background-color: #2ECC71;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-padding: 10 25;
+    -fx-background-radius: 25;
+    -fx-cursor: hand;
+    -fx-effect: dropshadow(gaussian, rgba(46, 204, 113, 0.3), 10, 0, 0, 3);
+}
+
+#startButton:hover {
+    -fx-background-color: #27AE60;
+}
+
+#startButton:disabled {
+    -fx-background-color: #95A5A6;
+    -fx-cursor: default;
+}
+
+/* ----- LEAVE BUTTON ----- */
+#leaveButton {
+    -fx-background-color: #FF6B6B;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-padding: 10 20;
+    -fx-background-radius: 25;
+    -fx-cursor: hand;
+}
+
+#leaveButton:hover {
+    -fx-background-color: #FF5252;
+}

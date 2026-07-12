@@ -4,42 +4,22 @@ import org.sushi.shared.enums.KartenTyp;
 
 /**
  * Temporäre Karten-Klasse für Testzwecke.
- * Wird verwendet, wenn der Server noch keine echten Karten sendet.
  *
  * @author SEP Gruppe 06
- * @version 2.0
+ * @version 11.0
  */
 public class DummyKarte extends Karte {
 
-    /**
-     * Konstruktor für DummyKarte mit String-Typ.
-     *
-     * @param name Der Name der Karte
-     * @param typName Der Typ der Karte als String
-     */
     public DummyKarte(String name, String typName) {
         super(getTypFromString(typName), name);
         this.wert = getWertFromName(name);
     }
 
-    /**
-     * Konstruktor für DummyKarte mit KartenTyp.
-     *
-     * @param name Der Name der Karte
-     * @param typ Der Kartentyp
-     */
     public DummyKarte(String name, KartenTyp typ) {
         super(typ, name);
         this.wert = getWertFromName(name);
     }
 
-    /**
-     * Konstruktor mit vollem Namen, Typ und Wert.
-     *
-     * @param name Der Name der Karte
-     * @param typ Der Kartentyp
-     * @param wert Der Punktwert
-     */
     public DummyKarte(String name, KartenTyp typ, int wert) {
         super(typ, name, wert);
         this.wert = wert;
@@ -68,12 +48,6 @@ public class DummyKarte extends Karte {
         return name != null ? name.hashCode() : 0;
     }
 
-    /**
-     * Bestimmt den KartenTyp aus einem String.
-     *
-     * @param typName Der Typ als String
-     * @return Der KartenTyp als Enum
-     */
     private static KartenTyp getTypFromString(String typName) {
         String n = typName.toLowerCase();
         if (n.contains("maki")) return KartenTyp.MAKI;
@@ -87,12 +61,6 @@ public class DummyKarte extends Karte {
         return KartenTyp.MAKI;
     }
 
-    /**
-     * Bestimmt den Punktwert aus dem Kartennamen.
-     *
-     * @param name Der Name der Karte
-     * @return Der Punktwert
-     */
     private static int getWertFromName(String name) {
         String n = name.toLowerCase();
         if (n.contains("lachs")) return 2;
