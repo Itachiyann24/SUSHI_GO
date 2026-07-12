@@ -11,12 +11,41 @@ import javafx.stage.Stage;
 
 import java.util.Map;
 
+/**
+ * View fuer die Spielende-Anzeige.
+ * <p>
+ * Diese Klasse stellt die grafische Benutzeroberflaeche dar, die nach
+ * Beendigung eines Spiels angezeigt wird. Sie zeigt den Gewinner und
+ * die Punktestaende aller Spieler an.
+ * </p>
+ * <p>
+ * Die View enthaelt:
+ * <ul>
+ *   <li>Einen Titel "SPIEL BEENDET"</li>
+ *   <li>Den Namen des Gewinners</li>
+ *   <li>Die Punktestaende aller Spieler</li>
+ *   <li>Einen Button zur Rueckkehr zur Lobby</li>
+ * </ul>
+ * </p>
+ *
+ * @author SEP Gruppe 06
+ * @version 1.0
+ * @see SpielEndeController
+ * @see org.sushi.client.controller.SpielController
+ */
 public class SpielEndeView {
 
     private final Stage stage;
     private final String gewinner;
     private final Map<String, Integer> punktestaende;
 
+    /**
+     * Konstruktor fuer die SpielEndeView.
+     *
+     * @param stage Das Hauptfenster der Anwendung
+     * @param gewinner Der Name des Gewinners
+     * @param punktestaende Die Punktestaende aller Spieler (Map mit Name und Punkten)
+     */
     public SpielEndeView(Stage stage, String gewinner, Map<String, Integer> punktestaende) {
         this.stage = stage;
         this.gewinner = gewinner;
@@ -24,6 +53,13 @@ public class SpielEndeView {
         initUI();
     }
 
+    /**
+     * Initialisiert die Benutzeroberflaeche.
+     * <p>
+     * Erstellt das Hauptlayout mit der zentralen Anzeige fuer den Gewinner,
+     * die Punktestaende und den Button zur Lobby.
+     * </p>
+     */
     private void initUI() {
         BorderPane root = new BorderPane();
         root.setStyle("-fx-background-color: #FFF8E7;");
@@ -37,7 +73,7 @@ public class SpielEndeView {
         titel.setStyle("-fx-font-size: 32px; -fx-font-weight: bold; -fx-text-fill: #FF6B6B;");
 
         // Gewinner
-        Label gewinnerLabel = new Label("🏆 Gewinner: " + gewinner);
+        Label gewinnerLabel = new Label("Gewinner: " + gewinner);
         gewinnerLabel.setStyle("-fx-font-size: 24px; -fx-font-weight: bold; -fx-text-fill: #2ECC71;");
 
         // Punktestaende
@@ -69,10 +105,16 @@ public class SpielEndeView {
         stage.setTitle("Sushi Go! - Spielende");
     }
 
+    /**
+     * Zeigt die View an.
+     */
     public void show() {
         stage.show();
     }
 
+    /**
+     * Schliesst die View.
+     */
     public void close() {
         stage.close();
     }

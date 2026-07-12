@@ -17,48 +17,59 @@ import org.sushi.client.controller.RegistrierungController;
 import java.util.Random;
 
 /**
- * Die View-Klasse für die Registrierung eines neuen Spielers.
- * Der Avatar wird automatisch zugewiesen.
+ * Die View-Klasse fuer die Registrierung eines neuen Spielers.
+ * <p>
+ * Diese Klasse stellt die grafische Benutzeroberflaeche fuer die
+ * Registrierung neuer Spieler dar. Sie enthaelt Eingabefelder fuer
+ * persoenliche Daten, ein Passwort-Feld mit Wiederholung und eine
+ * Avatar-Auswahl. Der Avatar wird automatisch zugewiesen.
+ * </p>
+ * <p>
+ * Die View ist als modale Karte im Zentrum des Fensters gestaltet
+ * und enthaelt ein dekoratives Hintergrundmuster.
+ * </p>
  *
  * @author SEP Gruppe 06
  * @version 1.0
+ * @see RegistrierungController
+ * @see org.sushi.shared.dto.RegisterDTO
  */
 public class RegistrierungView {
 
     /** Das Hauptfenster der Anwendung */
     private final Stage stage;
 
-    /** Der Controller für die Registrierungs-Logik */
+    /** Der Controller fuer die Registrierungs-Logik */
     private final RegistrierungController controller;
 
-    /** Eingabefeld für den Benutzernamen */
+    /** Eingabefeld fuer den Benutzernamen */
     private TextField benutzernameFeld;
 
-    /** Eingabefeld für das Passwort */
+    /** Eingabefeld fuer das Passwort */
     private PasswordField passwortFeld;
 
-    /** Eingabefeld für die Passwort-Wiederholung */
+    /** Eingabefeld fuer die Passwort-Wiederholung */
     private PasswordField passwortWiederholenFeld;
 
-    /** Eingabefeld für den Vornamen */
+    /** Eingabefeld fuer den Vornamen */
     private TextField vorNameFeld;
 
-    /** Eingabefeld für den Nachnamen */
+    /** Eingabefeld fuer den Nachnamen */
     private TextField nachNameFeld;
 
-    /** Eingabefeld für die E-Mail */
+    /** Eingabefeld fuer die E-Mail */
     private TextField emailFeld;
 
-    /** Label für Statusmeldungen */
+    /** Label fuer Statusmeldungen */
     private Label statusLabel;
 
     /** Button zum Registrieren */
     private Button registrierenButton;
 
-    /** Anzeige für den Avatar */
+    /** Anzeige fuer den Avatar */
     private ImageView avatarImageView;
 
-    /** Liste der verfügbaren Avatare */
+    /** Liste der verfuegbaren Avatare */
     private static final String[] AVATAR_PATHS = {
             "/images/Avatars/a1.png",
             "/images/Avatars/a2.png",
@@ -70,28 +81,28 @@ public class RegistrierungView {
             "/images/Avatars/a8.png"
     };
 
-    /** Pfad zum ausgewählten Avatar */
+    /** Pfad zum ausgewaehlten Avatar */
     private String selectedAvatarPath;
 
     /**
-     * Konstruktor für die RegistrierungView.
+     * Konstruktor fuer die RegistrierungView.
      *
      * @param stage Das Hauptfenster der Anwendung
-     * @param controller Der zugehörige Controller
+     * @param controller Der zugehoerige Controller
      */
     public RegistrierungView(Stage stage, RegistrierungController controller) {
         this.stage = stage;
         this.controller = controller;
         this.controller.setView(this);
-        // Avatar zufällig auswählen
+        // Avatar zufaellig auswaehlen
         this.selectedAvatarPath = getRandomAvatar();
         initUI();
     }
 
     /**
-     * Wählt zufällig einen Avatar aus.
+     * Waehlt zufaellig einen Avatar aus.
      *
-     * @return Der Pfad zum ausgewählten Avatar
+     * @return Der Pfad zum ausgewaehlten Avatar
      */
     private String getRandomAvatar() {
         Random random = new Random();
@@ -99,7 +110,11 @@ public class RegistrierungView {
     }
 
     /**
-     * Initialisiert die komplette Benutzeroberfläche.
+     * Initialisiert die komplette Benutzeroberflaeche.
+     * <p>
+     * Erstellt das Hauptlayout mit Hintergrundmuster, der zentralen Karte,
+     * allen Eingabefeldern, der Avatar-Auswahl und den Buttons.
+     * </p>
      */
     private void initUI() {
         BorderPane mainLayout = new BorderPane();
@@ -165,7 +180,7 @@ public class RegistrierungView {
         Button zurueckButton = createZurueckButton();
 
         // Hinweis zum Avatar
-        Label avatarHint = new Label("🔄 Avatar wird automatisch zugewiesen");
+        Label avatarHint = new Label("Avatar wird automatisch zugewiesen");
         avatarHint.setFont(Font.font("Open Sans", 10));
         avatarHint.setTextFill(Color.web("#9B9B9B"));
 
@@ -192,7 +207,7 @@ public class RegistrierungView {
         stage.setTitle("Sushi Go! - Registrierung");
         stage.setScene(scene);
 
-        // Fenster kann vergrößert/verkleinert werden
+        // Fenster kann vergroessert/verkleinert werden
         stage.setResizable(true);
         stage.setMinWidth(500);
         stage.setMinHeight(750);
@@ -222,7 +237,7 @@ public class RegistrierungView {
         loadAvatar(selectedAvatarPath);
 
         // Button zum Wechseln des Avatars
-        Button changeAvatarBtn = new Button("🔄 Avatar wechseln");
+        Button changeAvatarBtn = new Button("Avatar wechseln");
         changeAvatarBtn.setStyle(
                 "-fx-background-color: #4ECDC4;" +
                         "-fx-text-fill: white;" +
@@ -243,7 +258,7 @@ public class RegistrierungView {
     }
 
     /**
-     * Lädt den Avatar.
+     * Laedt den Avatar.
      *
      * @param path Der Pfad zum Avatar-Bild
      */
@@ -254,9 +269,8 @@ public class RegistrierungView {
                 Image image = new Image(url);
                 avatarImageView.setImage(image);
             } else {
-                // Fallback: Emoji
+                // Fallback: kein Bild
                 avatarImageView.setImage(null);
-                avatarImageView.setStyle("-fx-font-size: 40px;");
                 avatarImageView.setFitWidth(60);
                 avatarImageView.setFitHeight(60);
             }
@@ -266,11 +280,11 @@ public class RegistrierungView {
     }
 
     /**
-     * Lädt ein Bild aus den Ressourcen.
+     * Laedt ein Bild aus den Ressourcen.
      *
      * @param path Der Pfad zum Bild
-     * @param width Die gewünschte Breite
-     * @param height Die gewünschte Höhe
+     * @param width Die gewuenschte Breite
+     * @param height Die gewuenschte Hoehe
      * @return ImageView oder null bei Fehler
      */
     private ImageView loadImage(String path, int width, int height) {
@@ -316,7 +330,7 @@ public class RegistrierungView {
         if (icon != null) {
             iconNode = icon;
         } else {
-            Label fallback = new Label("👤");
+            Label fallback = new Label("Icon");
             fallback.setFont(Font.font(16));
             iconNode = fallback;
         }
@@ -359,7 +373,7 @@ public class RegistrierungView {
         if (icon != null) {
             iconNode = icon;
         } else {
-            Label fallback = new Label("🔒");
+            Label fallback = new Label("Schloss");
             fallback.setFont(Font.font(16));
             iconNode = fallback;
         }
@@ -409,12 +423,12 @@ public class RegistrierungView {
     }
 
     /**
-     * Erstellt den Zurück-Button.
+     * Erstellt den Zurueck-Button.
      *
      * @return Der konfigurierte Button
      */
     private Button createZurueckButton() {
-        Button btn = new Button("← Zurück zum Login");
+        Button btn = new Button("← Zurueck zum Login");
         btn.setStyle(
                 "-fx-background-color: transparent;" +
                         "-fx-text-fill: #4ECDC4;" +
@@ -461,21 +475,76 @@ public class RegistrierungView {
 
     // ========== GETTER ==========
 
+    /**
+     * Gibt das Benutzername-Eingabefeld zurueck.
+     *
+     * @return Das TextField fuer den Benutzernamen
+     */
     public TextField getBenutzernameFeld() { return benutzernameFeld; }
+
+    /**
+     * Gibt das Passwort-Eingabefeld zurueck.
+     *
+     * @return Das PasswordField fuer das Passwort
+     */
     public PasswordField getPasswortFeld() { return passwortFeld; }
+
+    /**
+     * Gibt das Passwort-Wiederholungs-Eingabefeld zurueck.
+     *
+     * @return Das PasswordField fuer die Passwort-Wiederholung
+     */
     public PasswordField getPasswortWiederholenFeld() { return passwortWiederholenFeld; }
+
+    /**
+     * Gibt das Vorname-Eingabefeld zurueck.
+     *
+     * @return Das TextField fuer den Vornamen
+     */
     public TextField getVorNameFeld() { return vorNameFeld; }
+
+    /**
+     * Gibt das Nachname-Eingabefeld zurueck.
+     *
+     * @return Das TextField fuer den Nachnamen
+     */
     public TextField getNachNameFeld() { return nachNameFeld; }
+
+    /**
+     * Gibt das E-Mail-Eingabefeld zurueck.
+     *
+     * @return Das TextField fuer die E-Mail
+     */
     public TextField getEmailFeld() { return emailFeld; }
+
+    /**
+     * Gibt das Status-Label zurueck.
+     *
+     * @return Das Label fuer Statusmeldungen
+     */
     public Label getStatusLabel() { return statusLabel; }
+
+    /**
+     * Gibt den Registrieren-Button zurueck.
+     *
+     * @return Der Button zum Registrieren
+     */
     public Button getRegistrierenButton() { return registrierenButton; }
+
+    /**
+     * Gibt den Pfad des ausgewaehlten Avatars zurueck.
+     *
+     * @return Der Pfad zum Avatar
+     */
     public String getSelectedAvatarPath() { return selectedAvatarPath; }
+
+    // ========== OEFFENTLICHE METHODEN ==========
 
     /**
      * Setzt die Statusnachricht.
      *
      * @param nachricht Die Nachricht
-     * @param istFehler true für Fehler, false für Erfolg
+     * @param istFehler true fuer Fehler, false fuer Erfolg
      */
     public void setStatusNachricht(String nachricht, boolean istFehler) {
         statusLabel.setText(nachricht);
@@ -491,12 +560,12 @@ public class RegistrierungView {
     public void show() { stage.show(); }
 
     /**
-     * Schließt das Fenster.
+     * Schliesst das Fenster.
      */
     public void close() { stage.close(); }
 
     /**
-     * Gibt das Hauptfenster zurück.
+     * Gibt das Hauptfenster zurueck.
      *
      * @return Das Stage-Objekt
      */
