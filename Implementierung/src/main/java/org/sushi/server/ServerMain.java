@@ -28,12 +28,43 @@ import java.net.InetSocketAddress;
 import java.sql.Connection;
 import java.sql.SQLException;
 
+/**
+ * Hauptklasse fuer den Sushi Go!-Server.
+ * <p>
+ * Diese Klasse initialisiert alle Komponenten des Servers, einschliesslich:
+ * <ul>
+ *   <li>Datenbankverbindung und Repositories</li>
+ *   <li>Services (Auth, Lobby, Chat, Spiel)</li>
+ *   <li>Controller und HTTP-Handler</li>
+ *   <li>HTTP-Server auf Port 8080</li>
+ * </ul>
+ * </p>
+ * <p>
+ * Der Server bietet REST-API-Endpunkte fuer Authentifizierung, Chat,
+ * Spielraeume und das Spiel selbst.
+ * </p>
+ *
+ * @author SEP Gruppe 06
+ * @version 1.0
+ * @see HttpServer
+ * @see Database
+ */
 public class ServerMain {
 
     private static final int PORT = 8080;
     private static HttpServer server;
     private static Connection connection;
 
+    /**
+     * Hauptmethode zum Starten des Servers.
+     * <p>
+     * Initialisiert die Datenbankverbindung, Repositories, Services,
+     * Controller und Handler. Startet den HTTP-Server und registriert
+     * einen Shutdown-Hook fuer die Aufraeumarbeiten.
+     * </p>
+     *
+     * @param args Kommandozeilenargumente (werden nicht verwendet)
+     */
     public static void main(String[] args) {
         try {
             connection = Database.getConnection();
@@ -124,6 +155,13 @@ public class ServerMain {
         }
     }
 
+    /**
+     * Stoppt den Server.
+     * <p>
+     * Diese Methode kann verwendet werden, um den Server programmatisch
+     * zu beenden.
+     * </p>
+     */
     public static void stopServer() {
         if (server != null) {
             server.stop(0);

@@ -11,11 +11,33 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.UUID;
 
+/**
+ * Service fuer die Verwaltung von Spielraeumen.
+ * <p>
+ * Diese Klasse ist verantwortlich fuer die Erstellung und Verwaltung
+ * von Spielraeumen. Sie verwendet das {@link SpielraumRepository} fuer
+ * Datenbankoperationen und den {@link AuthService} fuer die
+ * Spielerauthentifizierung.
+ * </p>
+ *
+ * @author SEP Gruppe 06
+ * @version 1.0
+ * @see SpielraumRepository
+ * @see AuthService
+ * @see ErstelleRaumDTO
+ * @see SpielRaumDTO
+ */
 public class RaumService {
 
     private final SpielraumRepository repository;
     private final AuthService authService;
 
+    /**
+     * Konstruktor fuer den RaumService.
+     *
+     * @param repository Das SpielraumRepository fuer Datenbankoperationen
+     * @param authService Der AuthService fuer die Spielerauthentifizierung
+     */
     public RaumService(SpielraumRepository repository, AuthService authService) {
         this.repository = repository;
         this.authService = authService;
@@ -23,13 +45,19 @@ public class RaumService {
 
     /**
      * Erstellt einen neuen Spielraum.
+     * <p>
+     * Prueft, ob der Raumname bereits existiert, holt den Host als SpielerDTO
+     * und erstellt einen neuen Spielraum in der Datenbank.
+     * </p>
      *
      * @param dto Die Raumdaten (Name, Passwort, maxSpieler, Host)
      * @return Der erstellte Raum als DTO
      * @throws SQLException Bei Datenbankfehlern
+     * @throws IllegalArgumentException Wenn der Raumname bereits vergeben ist
+     *         oder der Host nicht gefunden wurde
      */
     public SpielRaumDTO createRoom(ErstelleRaumDTO dto) throws SQLException {
-        // Prüfen ob Raumname bereits existiert
+        // Pruefen ob Raumname bereits existiert
         Spielraum existingRoom = repository.findByName(dto.raumName());
         if (existingRoom != null) {
             throw new IllegalArgumentException("Raumname bereits vergeben: " + dto.raumName());
@@ -58,7 +86,7 @@ public class RaumService {
 
         repository.save(raum);
 
-        // SpielRaumDTO zurückgeben
+        // SpielRaumDTO zurueckgeben
         ArrayList<SpielerDTO> spielerList = new ArrayList<>();
         spielerList.add(host);
 
