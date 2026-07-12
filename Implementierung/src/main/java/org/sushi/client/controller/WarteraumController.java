@@ -366,19 +366,29 @@ public class WarteraumController {
     public void leaveRoom() {
         System.out.println("[Warteraum] Verlasse Raum: " + raumName);
         stopPolling();
+
+        // Server benachrichtigen
+        new Thread(() -> {
+            try {
+                String leaveDTO = String.format("{\"raumName\":\"%s\", \"benutzername\":\"%s\"}", raumName, session.getBenutzername());
+                verbindung.post("/rooms/leave", leaveDTO);
+            } catch (Exception e) {
+                System.err.println("[Warteraum] Fehler beim Abmelden vom Server: " + e.getMessage());
+            }
+        }).start();
+
         Platform.runLater(() -> {
             if (view != null) {
-                view.close();
+                Stage stage = view.getStage();
                 LobbyController lobbyController = new LobbyController(
                         verbindung,
                         aktuellerSpieler,
                         lobbyService,
                         session
                 );
-                Stage lobbyStage = new Stage();
-                LobbyView lobbyView = new LobbyView(lobbyStage, aktuellerSpieler, lobbyController);
-                lobbyController.loadRoomsFromServer();
-                lobbyStage.show();
+                // View nicht schliessen, sondern Inhalt ersetzen
+                new LobbyView(stage, aktuellerSpieler, lobbyController);
+                System.out.println("[Warteraum] Zurueck zur Lobby navigiert.");
             }
         });
     }

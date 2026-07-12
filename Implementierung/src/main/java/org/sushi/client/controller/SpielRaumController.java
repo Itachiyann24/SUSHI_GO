@@ -853,10 +853,48 @@ public class SpielRaumController {
      */
     @FXML
     public void handleClickQuit(ActionEvent actionEvent) {
-        System.out.println("[SpielRaum] Verlasse Spielraum " + roomId);
+        System.out.println("[SpielRaum] Verlasse Spielraum " + raumName);
+        
+        // Polling threads stoppen
         stop();
-        Stage stage = (Stage) quit.getScene().getWindow();
-        stage.close();
+        
+        // Server benachrichtigen (optional, aber empfohlen)
+        new Thread(() -> {
+            try {
+                String leaveDTO = String.format("{\"raumName\":\"%s\", \"benutzername\":\"%s\"}", raumName, session.getBenutzername());
+                verbindung.post("/rooms/leave", leaveDTO);
+            } catch (Exception e) {
+                System.err.println("[SpielRaum] Fehler beim Abmelden vom Server: " + e.getMessage());
+            }
+        }).start();
+
+        // Zurueck zur Lobby
+        Platform.runLater(() -> {
+            try {
+                Stage stage = (Stage) quit.getScene().getWindow();
+                
+                // SpielerDTO erstellen oder vervollstaendigen
+                org.sushi.shared.dto.SpielerDTO spielerDTO = new org.sushi.shared.dto.SpielerDTO(
+                        session.getBenutzername(),
+                        org.sushi.shared.enums.SpielerStatus.ONLINE
+                );
+
+                LobbyController lobbyController = new LobbyController(
+                        verbindung,
+                        spielerDTO,
+                        null,
+                        session
+                );
+                
+                new org.sushi.client.gui.LobbyView(stage, spielerDTO, lobbyController);
+                System.out.println("[SpielRaum] Zurueck zur Lobby navigiert.");
+            } catch (Exception e) {
+                e.printStackTrace();
+                // Fallback: Wenn Lobby-Laden fehlschlaegt, zumindest das Fenster schliessen
+                Stage stage = (Stage) quit.getScene().getWindow();
+                stage.close();
+            }
+        });
     }
 
     /**

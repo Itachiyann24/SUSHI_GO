@@ -26,7 +26,7 @@
 
             <!-- Timer -->
             <HBox id="timer" alignment="CENTER" spacing="8.0">
-                <Label text="⏱️" />
+                <Label text="Sekunden" />
                 <Label fx:id="timerLabel" styleClass="timer-label" text="30s" />
                 <ProgressIndicator fx:id="timerProgress" prefWidth="25.0" prefHeight="25.0" />
             </HBox>
@@ -37,12 +37,12 @@
             <HBox spacing="15.0" alignment="CENTER">
                 <Label fx:id="rundeLabel" text="Runde 1"
                        style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #D2691E; -fx-background-color: white; -fx-padding: 4 12; -fx-background-radius: 15;" />
-                <Label fx:id="punkteLabel" text="🏆 0"
+                <Label fx:id="punkteLabel" text="0"
                        style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #FF6B6B; -fx-background-color: white; -fx-padding: 4 12; -fx-background-radius: 15;" />
             </HBox>
 
             <!-- BOUTON TEST -->
-            <Button fx:id="testButton" text="🧪 TEST" onAction="#testSendCard"
+            <Button fx:id="testButton" text="TEST" onAction="#testSendCard"
                     style="-fx-background-color: #FF6B6B; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 15; -fx-padding: 8 16; -fx-cursor: hand;" />
         </HBox>
     </top>
@@ -67,7 +67,7 @@
 
                 <!-- Auslage -->
                 <VBox spacing="5.0">
-                    <Label text="🃏 Ausgespielte Karten" style="-fx-text-fill: #D2691E; -fx-font-weight: bold;" />
+                    <Label text="Ausgespielte Karten" style="-fx-text-fill: #D2691E; -fx-font-weight: bold;" />
                     <FlowPane fx:id="auslageBox" alignment="CENTER"
                               style="-fx-padding: 8; -fx-background-color: rgba(255,255,255,0.4); -fx-background-radius: 8; -fx-border-color: #FFE4B5; -fx-border-radius: 8; -fx-min-height: 60;" />
                 </VBox>
@@ -75,7 +75,7 @@
                 <!-- Hand -->
                 <VBox spacing="5.0" VBox.vgrow="ALWAYS">
                     <HBox spacing="10.0" alignment="CENTER_LEFT">
-                        <Label text="🎴 Deine Hand" style="-fx-text-fill: #D2691E; -fx-font-weight: bold;" />
+                        <Label text="Deine Hand" style="-fx-text-fill: #D2691E; -fx-font-weight: bold;" />
                         <Label fx:id="kartenAnzahlLabel" text="(0 Karten)" style="-fx-text-fill: #999; -fx-font-size: 11px;" />
                     </HBox>
                     <ScrollPane fitToWidth="true" fitToHeight="true"
@@ -96,7 +96,7 @@
                 </padding>
 
                 <HBox id="chatHeader" alignment="CENTER">
-                    <Label id="chatTitle" text="💬 Chat" />
+                    <Label id="chatTitle" text="Chat" />
                 </HBox>
                 <ScrollPane fx:id="scrollPane" fitToWidth="true" styleClass="scroll-pane" VBox.vgrow="ALWAYS">
                     <VBox fx:id="messagesBox" spacing="8.0" />

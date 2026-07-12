@@ -1,6 +1,7 @@
 package org.sushi.client.controller;
 
 import javafx.application.Platform;
+import javafx.stage.Stage;
 import org.sushi.client.event.ChatListener;
 import org.sushi.client.gui.SpielView;
 import org.sushi.client.network.ClientVerbindung;
@@ -741,13 +742,47 @@ public class SpielController implements ChatListener {
 
     /**
      * Wird aufgerufen, wenn der Spieler das Spiel verlaesst.
-     * Stoppt das Polling und schliesst die View.
+     * Stoppt das Polling und kehrt zur Lobby zurueck.
      */
     public void onLeaveGame() {
         System.out.println("[CLIENT] Spiel wird verlassen: " + raumName);
         stopPolling();
+
+        // Server benachrichtigen
+        new Thread(() -> {
+            try {
+                String leaveDTO = String.format("{\"raumName\":\"%s\", \"benutzername\":\"%s\"}", raumName, session.getBenutzername());
+                verbindung.post("/rooms/leave", leaveDTO);
+            } catch (Exception e) {
+                System.err.println("[CLIENT] Fehler beim Abmelden vom Server: " + e.getMessage());
+            }
+        }).start();
+
         if (view != null) {
-            Platform.runLater(() -> view.close());
+            Platform.runLater(() -> {
+                try {
+                    Stage stage = view.getStage();
+
+                    // SpielerDTO erstellen oder vervollstaendigen
+                    org.sushi.shared.dto.SpielerDTO spielerDTO = new org.sushi.shared.dto.SpielerDTO(
+                            session.getBenutzername(),
+                            org.sushi.shared.enums.SpielerStatus.ONLINE
+                    );
+
+                    LobbyController lobbyController = new LobbyController(
+                            verbindung,
+                            spielerDTO,
+                            null,
+                            session
+                    );
+
+                    new org.sushi.client.gui.LobbyView(stage, spielerDTO, lobbyController);
+                    System.out.println("[CLIENT] Zurueck zur Lobby navigiert.");
+                } catch (Exception e) {
+                    e.printStackTrace();
+                    view.close();
+                }
+            });
         }
     }
 

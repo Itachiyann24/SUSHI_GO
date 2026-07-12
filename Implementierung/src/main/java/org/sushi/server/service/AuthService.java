@@ -145,4 +145,15 @@ public class AuthService {
         }
         return spieler.toDto();
     }
+
+    /**
+     * Meldet den Spieler ab.
+     *
+     * @param benutzername Der Benutzername des Spielers
+     */
+    public void logout(String benutzername) {
+        System.out.println("Spieler " + benutzername + " hat sich abgemeldet.");
+        // Ici, on pourrait mettre à jour le statut du joueur dans le repository
+        // si nécessaire, par exemple : repository.updateStatus(benutzername, OFFLINE);
+    }
 }
