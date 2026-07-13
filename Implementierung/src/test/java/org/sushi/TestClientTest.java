@@ -12,10 +12,6 @@ public class TestClientTest {
     public void setUp() {
     }
 
-    @Test
-    public void testClass() {
-        // Test instantiation
-        assertNotNull(TestClient.class);
-    }
+
 
 }

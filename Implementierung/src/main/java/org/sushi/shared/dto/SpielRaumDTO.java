@@ -1,6 +1,7 @@
 package org.sushi.shared.dto;
 
 import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Data Transfer Object fuer einen Spielraum.
@@ -58,4 +59,6 @@ public record SpielRaumDTO(
     public SpielRaumDTO(String name, int maxSpieler, SpielerDTO host, boolean isPrivat, String passwort) {
         this(name, maxSpieler, host, new ArrayList<>(), isPrivat, passwort);
     }
+
+
 }

@@ -130,7 +130,7 @@ public class VorraumController {
      * asynchron an den Server.
      * </p>
      */
-    private void anmelden() {
+    void anmelden() {
         String benutzername = view.getBenutzernameFeld().getText().trim();
         String passwort = view.getPasswortFeld().getText();
 
@@ -274,7 +274,7 @@ public class VorraumController {
      * Oeffnet die Passwort-Vergessen-View in einem neuen Fenster.
      * </p>
      */
-    private void passwortVergessen() {
+    void passwortVergessen() {
         try {
             // Neues Fenster fuer Passwort-Vergessen oeffnen
             PasswortVergessenView passwortView = new PasswortVergessenView(

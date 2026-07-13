@@ -18,7 +18,6 @@ import java.time.LocalDateTime;
  * @version 1.0
  * @see ClientEventBus
  * @see org.sushi.shared.messages.Message
- * @see org.sushi.client.controller.SpielRaumController
  */
 public class ChatMessageReceivedEvent {
 
