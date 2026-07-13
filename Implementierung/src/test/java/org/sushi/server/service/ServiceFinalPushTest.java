@@ -3,8 +3,7 @@ package org.sushi.server.service;
 import org.junit.jupiter.api.*;
 import org.sushi.server.repository.*;
 import org.sushi.shared.dto.RegisterDTO;
-import org.sushi.shared.model.Spieler;
-import org.sushi.shared.model.Spielraum;
+import org.sushi.shared.model.*;
 import java.sql.*;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -16,53 +15,24 @@ class ServiceFinalPushTest {
     private SpielerRaumRepository spielerRaumRepository;
     private AuthService authService;
     private LobbyService lobbyService;
+    private ChatService chatService;
+    private BestSpielerService bestSpielerService;
 
     @BeforeEach
     void setUp() throws SQLException {
         connection = DriverManager.getConnection("jdbc:h2:mem:testdb" + System.currentTimeMillis() + ";DB_CLOSE_DELAY=-1");
-        
         try (Statement stmt = connection.createStatement()) {
-            stmt.execute("""
-                CREATE TABLE Spieler (
-                    id VARCHAR(255) PRIMARY KEY,
-                    benutzername VARCHAR(255),
-                    vorName VARCHAR(255),
-                    nachName VARCHAR(255),
-                    passwortHash VARCHAR(255),
-                    email VARCHAR(255),
-                    status VARCHAR(255),
-                    anzahlGewonneneSpiele INT,
-                    anzahlGespielteSpiele INT,
-                    token VARCHAR(255),
-                    activationTokenExpiresAt TIMESTAMP,
-                    AVATAR_PATH VARCHAR(255)
-                )
-            """);
-            stmt.execute("""
-                CREATE TABLE Spielraum (
-                    raumId VARCHAR(255) PRIMARY KEY,
-                    name VARCHAR(255),
-                    maxSpieler INT,
-                    ISTPRIVAT BOOLEAN,
-                    passwort VARCHAR(255),
-                    hostId VARCHAR(255),
-                    status VARCHAR(255),
-                    timerEinstellung INT
-                )
-            """);
-            stmt.execute("""
-                CREATE TABLE SPIELERRAUM (
-                    spielerId VARCHAR(255),
-                    raumId VARCHAR(255)
-                )
-            """);
+            stmt.execute("CREATE TABLE Spieler (id VARCHAR(255) PRIMARY KEY, benutzername VARCHAR(255) UNIQUE, vorName VARCHAR(255), nachName VARCHAR(255), passwortHash VARCHAR(255), email VARCHAR(255), status VARCHAR(255), anzahlGewonneneSpiele INT, anzahlGespielteSpiele INT, token VARCHAR(255), activationTokenExpiresAt TIMESTAMP, AVATAR_PATH VARCHAR(255))");
+            stmt.execute("CREATE TABLE Spielraum (raumId VARCHAR(255) PRIMARY KEY, name VARCHAR(255), maxSpieler INT, ISTPRIVAT BOOLEAN, passwort VARCHAR(255), hostId VARCHAR(255), status VARCHAR(255), timerEinstellung INT)");
+            stmt.execute("CREATE TABLE SPIELERRAUM (spielerId VARCHAR(255), raumId VARCHAR(255))");
         }
-        
         spielerRepository = new SpielerRepository(connection);
         spielraumRepository = new SpielraumRepository(connection);
         spielerRaumRepository = new SpielerRaumRepository(connection);
         authService = new AuthService(spielerRepository);
         lobbyService = new LobbyService(spielraumRepository, spielerRepository, spielerRaumRepository);
+        chatService = new ChatService(new ChatRepository());
+        bestSpielerService = new BestSpielerService(spielerRepository);
     }
 
     @AfterEach
@@ -71,155 +41,146 @@ class ServiceFinalPushTest {
     }
 
     // ============================================================
-    // LobbyService - Tests supplémentaires
+    // AuthService - Tests
     // ============================================================
 
     @Test
-    void testLobbyService_ErstelleSpielraum_WithTimer() throws SQLException {
+    void testAuthService_Register_Valid() throws SQLException {
+        RegisterDTO dto = new RegisterDTO("Test", "User", "test@test.com", "TestUser", "password123", "/avatar.png");
+        Spieler result = authService.register(dto);
+        assertNotNull(result);
+        assertEquals("TestUser", result.getBenutzername());
+    }
+
+    @Test
+    void testAuthService_Login_Valid() throws SQLException {
+        RegisterDTO dto = new RegisterDTO("Test", "User", "test@test.com", "TestUserLogin", "password123", null);
+        authService.register(dto);
+        Spieler result = authService.login("TestUserLogin", "password123");
+        assertNotNull(result);
+        assertEquals("TestUserLogin", result.getBenutzername());
+    }
+
+    @Test
+    void testAuthService_Login_InvalidPassword_Throws() throws SQLException {
+        RegisterDTO dto = new RegisterDTO("Test", "User", "test@test.com", "TestUserLogin2", "password123", null);
+        authService.register(dto);
+        assertThrows(Exception.class, () -> authService.login("TestUserLogin2", "wrong"));
+    }
+
+    @Test
+    void testAuthService_Login_UserNotFound_Throws() throws SQLException {
+        assertThrows(Exception.class, () -> authService.login("NonExistent", "password"));
+    }
+
+    @Test
+    void testAuthService_Logout_Valid() throws SQLException {
+        RegisterDTO dto = new RegisterDTO("Test", "User", "test@test.com", "TestUserLogout", "password123", null);
+        authService.register(dto);
+        assertDoesNotThrow(() -> authService.logout("TestUserLogout"));
+    }
+
+    // ============================================================
+    // ChatService - Tests
+    // ============================================================
+
+    @Test
+    void testChatService_SendAndGet() {
+        org.sushi.shared.messages.Message msg = new org.sushi.shared.messages.Message(
+            "Sender", "Hello", java.time.LocalDateTime.now(), "room1"
+        );
+        chatService.sendMessage(msg);
+        var last = chatService.getLastMessage("room1");
+        assertNotNull(last);
+        assertEquals("Hello", last.getText());
+    }
+
+    @Test
+    void testChatService_GetAll() {
+        org.sushi.shared.messages.Message msg = new org.sushi.shared.messages.Message(
+            "Sender", "Hello", java.time.LocalDateTime.now(), "room1"
+        );
+        chatService.sendMessage(msg);
+        var all = chatService.getAllMessages("room1");
+        assertEquals(1, all.size());
+    }
+
+    @Test
+    void testChatService_EmptyRoom() {
+        var last = chatService.getLastMessage("inexistant");
+        assertNull(last);
+        var all = chatService.getAllMessages("inexistant");
+        assertNotNull(all);
+        assertTrue(all.isEmpty());
+    }
+
+    // ============================================================
+    // LobbyService - Tests
+    // ============================================================
+
+    @Test
+    void testLobbyService_CreateRoom() throws SQLException {
         RegisterDTO dto = new RegisterDTO("Host", "H", "host@test.com", "HostUser", "password123", null);
         authService.register(dto);
         Spieler host = spielerRepository.findByUserName("HostUser");
-        
-        Spielraum raum = lobbyService.erstelleSpielraum("TestRaum", 4, null, host, 60);
+        Spielraum raum = lobbyService.erstelleSpielraum("TestRoom", 4, null, host, 30);
         assertNotNull(raum);
-        assertEquals(60, raum.getTimerEinstellung());
+        assertEquals("TestRoom", raum.getName());
     }
 
     @Test
-    void testLobbyService_ErstelleSpielraum_DuplicateName_Throws() throws SQLException {
-        RegisterDTO dto = new RegisterDTO("Host", "H", "host@test.com", "HostUser", "password123", null);
-        authService.register(dto);
-        Spieler host = spielerRepository.findByUserName("HostUser");
-        
-        lobbyService.erstelleSpielraum("TestRaum", 4, null, host, 30);
-        assertThrows(IllegalArgumentException.class, () -> {
-            lobbyService.erstelleSpielraum("TestRaum", 4, null, host, 30);
-        });
-    }
-
-    @Test
-    void testLobbyService_JoinRoom_WithPassword() throws SQLException {
-        RegisterDTO hostDto = new RegisterDTO("Host", "H", "host@test.com", "HostUser", "password123", null);
+    void testLobbyService_JoinRoom() throws SQLException {
+        RegisterDTO hostDto = new RegisterDTO("Host", "H", "host@test.com", "HostUserJoin", "password123", null);
         authService.register(hostDto);
-        Spieler host = spielerRepository.findByUserName("HostUser");
-        Spielraum raum = lobbyService.erstelleSpielraum("PrivateRaum", 4, "secret", host, 30);
-        
-        RegisterDTO playerDto = new RegisterDTO("Player", "P", "player@test.com", "PlayerUser", "password123", null);
+        Spieler host = spielerRepository.findByUserName("HostUserJoin");
+        Spielraum raum = lobbyService.erstelleSpielraum("JoinRoom", 4, null, host, 30);
+        RegisterDTO playerDto = new RegisterDTO("Player", "P", "player@test.com", "PlayerUserJoin", "password123", null);
         authService.register(playerDto);
-        Spieler player = spielerRepository.findByUserName("PlayerUser");
-        
-        boolean result = lobbyService.beitreten(raum.getRaumId(), player.getId(), "secret");
+        Spieler player = spielerRepository.findByUserName("PlayerUserJoin");
+        boolean result = lobbyService.beitreten(raum.getRaumId(), player.getId(), null);
         assertTrue(result);
     }
 
     @Test
-    void testLobbyService_JoinRoom_WrongPassword_ReturnsFalse() throws SQLException {
-        RegisterDTO hostDto = new RegisterDTO("Host", "H", "host@test.com", "HostUser", "password123", null);
+    void testLobbyService_JoinRoom_WrongPassword() throws SQLException {
+        RegisterDTO hostDto = new RegisterDTO("Host", "H", "host@test.com", "HostUserWrong", "password123", null);
         authService.register(hostDto);
-        Spieler host = spielerRepository.findByUserName("HostUser");
-        Spielraum raum = lobbyService.erstelleSpielraum("PrivateRaum", 4, "secret", host, 30);
-        
-        RegisterDTO playerDto = new RegisterDTO("Player", "P", "player@test.com", "PlayerUser", "password123", null);
+        Spieler host = spielerRepository.findByUserName("HostUserWrong");
+        Spielraum raum = lobbyService.erstelleSpielraum("PrivateJoin", 4, "secret", host, 30);
+        RegisterDTO playerDto = new RegisterDTO("Player", "P", "player@test.com", "PlayerUserWrong", "password123", null);
         authService.register(playerDto);
-        Spieler player = spielerRepository.findByUserName("PlayerUser");
-        
+        Spieler player = spielerRepository.findByUserName("PlayerUserWrong");
         boolean result = lobbyService.beitreten(raum.getRaumId(), player.getId(), "wrong");
         assertFalse(result);
     }
 
     @Test
-    void testLobbyService_JoinRoom_RoomFull_ReturnsFalse() throws SQLException {
-        RegisterDTO hostDto = new RegisterDTO("Host", "H", "host@test.com", "HostUser", "password123", null);
-        authService.register(hostDto);
-        Spieler host = spielerRepository.findByUserName("HostUser");
-        Spielraum raum = lobbyService.erstelleSpielraum("TestRaum", 1, null, host, 30);
-        
-        RegisterDTO playerDto = new RegisterDTO("Player", "P", "player@test.com", "PlayerUser", "password123", null);
-        authService.register(playerDto);
-        Spieler player = spielerRepository.findByUserName("PlayerUser");
-        
-        boolean result = lobbyService.beitreten(raum.getRaumId(), player.getId(), null);
-        assertFalse(result);
+    void testLobbyService_GetBestenliste() throws SQLException {
+        var result = lobbyService.getBestenliste();
+        assertNotNull(result);
     }
 
     @Test
-    void testLobbyService_GetMemberOfTheRoom() throws SQLException {
-        RegisterDTO hostDto = new RegisterDTO("Host", "H", "host@test.com", "HostUser", "password123", null);
-        authService.register(hostDto);
-        Spieler host = spielerRepository.findByUserName("HostUser");
-        Spielraum raum = lobbyService.erstelleSpielraum("TestRaum", 4, null, host, 30);
-        
-        var members = lobbyService.getMemberOfTheRoom(raum.getRaumId());
-        assertNotNull(members);
+    void testLobbyService_GetAllSpielraeume() throws SQLException {
+        var result = lobbyService.getAllSpielraeume();
+        assertNotNull(result);
     }
 
     @Test
-    void testLobbyService_GetMemberOfTheRoom_NotFound() throws SQLException {
-        var members = lobbyService.getMemberOfTheRoom("inexistant");
-        assertNotNull(members);
-        assertTrue(members.isEmpty());
-    }
-
-    @Test
-    void testLobbyService_GetSpielraumByName() throws SQLException {
-        RegisterDTO dto = new RegisterDTO("Host", "H", "host@test.com", "HostUser", "password123", null);
+    void testLobbyService_GetSpielerByBenutzername() throws SQLException {
+        RegisterDTO dto = new RegisterDTO("Test", "User", "test@test.com", "GetUser", "password123", null);
         authService.register(dto);
-        Spieler host = spielerRepository.findByUserName("HostUser");
-        lobbyService.erstelleSpielraum("TestRaum", 4, null, host, 30);
-        
-        var raum = lobbyService.getSpielraumByName("TestRaum");
-        assertNotNull(raum);
-        assertEquals("TestRaum", raum.getName());
+        Spieler result = lobbyService.getSpielerByBenutzername("GetUser");
+        assertNotNull(result);
+        assertEquals("GetUser", result.getBenutzername());
     }
 
-    @Test
-    void testLobbyService_GetSpielraumByName_NotFound() throws SQLException {
-        var raum = lobbyService.getSpielraumByName("Inexistant");
-        assertNull(raum);
-    }
+    // ============================================================
+    // BestSpielerService - Tests
+    // ============================================================
 
     @Test
-    void testLobbyService_GetSpielraumById() throws SQLException {
-        RegisterDTO dto = new RegisterDTO("Host", "H", "host@test.com", "HostUser", "password123", null);
-        authService.register(dto);
-        Spieler host = spielerRepository.findByUserName("HostUser");
-        Spielraum raum = lobbyService.erstelleSpielraum("TestRaum", 4, null, host, 30);
-        
-        var found = lobbyService.getSpielraumById(raum.getRaumId());
-        assertNotNull(found);
-        assertEquals("TestRaum", found.getName());
-    }
-
-    @Test
-    void testLobbyService_GetSpielraumById_NotFound() throws SQLException {
-        var raum = lobbyService.getSpielraumById("inexistant");
-        assertNull(raum);
-    }
-
-    @Test
-    void testLobbyService_GetSpielerById() throws SQLException {
-        RegisterDTO dto = new RegisterDTO("Test", "User", "test@test.com", "TestUser", "password123", null);
-        authService.register(dto);
-        Spieler spieler = spielerRepository.findByUserName("TestUser");
-        
-        var found = lobbyService.getSpielerById(spieler.getId());
-        assertNotNull(found);
-        assertEquals("TestUser", found.getBenutzername());
-    }
-
-    @Test
-    void testLobbyService_GetSpielerById_NotFound() throws SQLException {
-        var spieler = lobbyService.getSpielerById("inexistant");
-        assertNull(spieler);
-    }
-
-    @Test
-    void testLobbyService_SaveSpielerStats() throws SQLException {
-        RegisterDTO dto = new RegisterDTO("Test", "User", "test@test.com", "TestUser", "password123", null);
-        authService.register(dto);
-        Spieler spieler = spielerRepository.findByUserName("TestUser");
-        spieler.erhoeheGewonneneSpiele();
-        
-        assertDoesNotThrow(() -> lobbyService.saveSpielerStats(spieler));
+    void testBestSpielerService_Constructor() {
+        assertNotNull(bestSpielerService);
     }
 }

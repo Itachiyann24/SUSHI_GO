@@ -26,98 +26,113 @@ class NetworkFinalPushTest {
     }
 
     @Test
-    void testAddBotHandler_Constructor() {
+    void testAddBotHandler() {
         AddBotHandler handler = new AddBotHandler(lobbyService);
         assertNotNull(handler);
+        assertTrue(handler instanceof com.sun.net.httpserver.HttpHandler);
     }
 
     @Test
-    void testBestSpielerHandler_Constructor() {
+    void testBestSpielerHandler() {
         BestSpielerHandler handler = new BestSpielerHandler(lobbyService);
         assertNotNull(handler);
+        assertTrue(handler instanceof com.sun.net.httpserver.HttpHandler);
     }
 
     @Test
-    void testRoomHandler_Constructor() {
+    void testRoomHandler() {
         RoomHandler handler = new RoomHandler(lobbyService);
         assertNotNull(handler);
+        assertTrue(handler instanceof com.sun.net.httpserver.HttpHandler);
     }
 
     @Test
-    void testKartenWahlHandler_Constructor() {
+    void testKartenWahlHandler() {
         KartenWahlHandler handler = new KartenWahlHandler(spielController);
         assertNotNull(handler);
+        assertTrue(handler instanceof com.sun.net.httpserver.HttpHandler);
     }
 
     @Test
-    void testRemoveBotHandler_Constructor() {
+    void testRemoveBotHandler() {
         RemoveBotHandler handler = new RemoveBotHandler(lobbyService);
         assertNotNull(handler);
+        assertTrue(handler instanceof com.sun.net.httpserver.HttpHandler);
     }
 
     @Test
-    void testSpielContinueHandler_Constructor() {
+    void testSpielContinueHandler() {
         SpielContinueHandler handler = new SpielContinueHandler(spielController);
         assertNotNull(handler);
+        assertTrue(handler instanceof com.sun.net.httpserver.HttpHandler);
     }
 
     @Test
-    void testSpielEndeHandler_Constructor() {
+    void testSpielEndeHandler() {
         SpielEndeHandler handler = new SpielEndeHandler(spielController);
         assertNotNull(handler);
+        assertTrue(handler instanceof com.sun.net.httpserver.HttpHandler);
     }
 
     @Test
-    void testSpielStatusHandler_Constructor() {
+    void testSpielStatusHandler() {
         SpielStatusHandler handler = new SpielStatusHandler(lobbyService);
         assertNotNull(handler);
+        assertTrue(handler instanceof com.sun.net.httpserver.HttpHandler);
     }
 
     @Test
-    void testSpielHandler_Constructor() {
+    void testSpielHandler() {
         SpielHandler handler = new SpielHandler(spielController);
         assertNotNull(handler);
+        assertTrue(handler instanceof com.sun.net.httpserver.HttpHandler);
     }
 
     @Test
-    void testLoginHandler_Constructor() {
+    void testLoginHandler() {
         org.sushi.server.network.authentification.LoginHandler handler = 
             new org.sushi.server.network.authentification.LoginHandler(authController);
         assertNotNull(handler);
+        assertTrue(handler instanceof com.sun.net.httpserver.HttpHandler);
     }
 
     @Test
-    void testRegisterHandler_Constructor() {
+    void testRegisterHandler() {
         org.sushi.server.network.authentification.RegisterHandler handler = 
             new org.sushi.server.network.authentification.RegisterHandler(authController);
         assertNotNull(handler);
+        assertTrue(handler instanceof com.sun.net.httpserver.HttpHandler);
     }
 
     @Test
-    void testActivateAccountHandler_Constructor() {
+    void testActivateAccountHandler() {
         org.sushi.server.network.authentification.ActivateAccountHandler handler = 
             new org.sushi.server.network.authentification.ActivateAccountHandler(authController);
         assertNotNull(handler);
+        assertTrue(handler instanceof com.sun.net.httpserver.HttpHandler);
     }
 
     @Test
-    void testChatSendHandler_Constructor() {
+    void testChatSendHandler() {
         org.sushi.server.network.chat.ChatSendHandler handler = 
             new org.sushi.server.network.chat.ChatSendHandler(chatController);
         assertNotNull(handler);
+        assertTrue(handler instanceof com.sun.net.httpserver.HttpHandler);
     }
 
     @Test
-    void testChatLastHandler_Constructor() {
+    void testChatLastHandler() {
         org.sushi.server.network.chat.ChatLastHandler handler = 
             new org.sushi.server.network.chat.ChatLastHandler(chatController);
         assertNotNull(handler);
+        assertTrue(handler instanceof com.sun.net.httpserver.HttpHandler);
     }
 
     @Test
-    void testChatAllHandler_Constructor() {
+    void testChatAllHandler() {
         org.sushi.server.network.chat.ChatAllHandler handler = 
             new org.sushi.server.network.chat.ChatAllHandler(chatController);
         assertNotNull(handler);
+        assertTrue(handler instanceof com.sun.net.httpserver.HttpHandler);
     }
 }
