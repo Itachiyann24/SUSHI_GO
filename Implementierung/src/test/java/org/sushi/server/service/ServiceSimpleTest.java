@@ -40,4 +40,11 @@ class ServiceSimpleTest {
         assertNotNull(lobbyService);
         assertNotNull(lobbyService.getSpielService());
     }
+
+    @Test
+    @DisplayName("Devrait créer un SpielService")
+    void testSpielService() {
+        SpielService spielService = new SpielService();
+        assertNotNull(spielService);
+    }
 }

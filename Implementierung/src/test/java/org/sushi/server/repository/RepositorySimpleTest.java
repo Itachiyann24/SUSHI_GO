@@ -13,21 +13,21 @@ class RepositorySimpleTest {
     }
 
     @Test
-    @DisplayName("Devrait créer un SpielerRepository avec connection null")
+    @DisplayName("Devrait créer un SpielerRepository")
     void testSpielerRepository() {
         SpielerRepository repo = new SpielerRepository(null);
         assertNotNull(repo);
     }
 
     @Test
-    @DisplayName("Devrait créer un SpielraumRepository avec connection null")
+    @DisplayName("Devrait créer un SpielraumRepository")
     void testSpielraumRepository() {
         SpielraumRepository repo = new SpielraumRepository(null);
         assertNotNull(repo);
     }
 
     @Test
-    @DisplayName("Devrait créer un SpielerRaumRepository avec connection null")
+    @DisplayName("Devrait créer un SpielerRaumRepository")
     void testSpielerRaumRepository() {
         SpielerRaumRepository repo = new SpielerRaumRepository(null);
         assertNotNull(repo);
