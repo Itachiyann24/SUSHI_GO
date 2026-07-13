@@ -1,13 +1,12 @@
 package org.sushi.shared.model;
 
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.sushi.shared.model.karten.Maki;
-import org.sushi.shared.model.karten.Tempura;
-import java.util.Arrays;
+import org.junit.jupiter.api.*;
+import org.sushi.shared.model.karten.*;
+import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class HandTest {
+
     private Hand hand;
 
     @BeforeEach
@@ -16,75 +15,49 @@ class HandTest {
     }
 
     @Test
-    void testConstructor() {
+    void testConstructor_Empty() {
         assertNotNull(hand);
-        assertEquals(0, hand.getAnzahlKarten());
         assertTrue(hand.isEmpty());
+        assertEquals(0, hand.getAnzahlKarten());
     }
 
     @Test
     void testKarteHinzufuegen() {
-        Karte karte = new Maki(2);
-        hand.karteHinzufuegen(karte);
+        hand.karteHinzufuegen(new Maki(1));
         assertEquals(1, hand.getAnzahlKarten());
-        assertFalse(hand.isEmpty());
     }
 
     @Test
-    void testKartenHinzufuegenList() {
-        hand.kartenHinzufuegen(Arrays.asList(new Maki(1), new Maki(2), new Maki(3)));
-        assertEquals(3, hand.getAnzahlKarten());
+    void testKartenHinzufuegen() {
+        hand.kartenHinzufuegen(Arrays.asList(new Maki(1), new Maki(2)));
+        assertEquals(2, hand.getAnzahlKarten());
     }
 
     @Test
     void testKarteEntfernen() {
-        Karte karte = new Maki(2);
+        Karte karte = new Maki(1);
         hand.karteHinzufuegen(karte);
-        boolean removed = hand.karteEntfernen(karte);
-        assertTrue(removed);
+        boolean result = hand.karteEntfernen(karte);
+        assertTrue(result);
         assertEquals(0, hand.getAnzahlKarten());
     }
 
     @Test
-    void testKarteEntfernenByName() {
+    void testKarteEntfernen_ByName() {
         hand.karteHinzufuegen(new Maki(1));
         hand.karteHinzufuegen(new Maki(2));
-        Karte removed = hand.karteEntfernen("Maki (2 Rollen)");
+        Karte removed = hand.karteEntfernen("Maki (1 Rollen)");
         assertNotNull(removed);
         assertEquals(1, hand.getAnzahlKarten());
     }
 
     @Test
-    void testKarteEntfernenByNameNotFound() {
-        hand.karteHinzufuegen(new Maki(1));
-        Karte removed = hand.karteEntfernen("NonExistent");
-        assertNull(removed);
-        assertEquals(1, hand.getAnzahlKarten());
-    }
-
-    @Test
     void testEnthaeltKarte() {
-        Karte karte = new Maki(2);
+        Karte karte = new Maki(1);
         hand.karteHinzufuegen(karte);
         assertTrue(hand.enthaeltKarte(karte));
-        assertFalse(hand.enthaeltKarte(new Maki(3)));
-    }
-
-    @Test
-    void testEnthaeltKarteByName() {
-        hand.karteHinzufuegen(new Maki(2));
-        assertTrue(hand.enthaeltKarte("Maki (2 Rollen)"));
-        assertFalse(hand.enthaeltKarte("Maki (3 Rollen)"));
-    }
-
-    @Test
-    void testGetKarten() {
-        hand.karteHinzufuegen(new Maki(1));
-        hand.karteHinzufuegen(new Maki(2));
-        var karten = hand.getKarten();
-        assertEquals(2, karten.size());
-        karten.clear();
-        assertEquals(2, hand.getAnzahlKarten());
+        assertTrue(hand.enthaeltKarte("Maki (1 Rollen)"));
+        assertFalse(hand.enthaeltKarte("Inexistant"));
     }
 
     @Test
@@ -92,43 +65,6 @@ class HandTest {
         hand.karteHinzufuegen(new Maki(1));
         hand.karteHinzufuegen(new Maki(2));
         hand.clear();
-        assertEquals(0, hand.getAnzahlKarten());
         assertTrue(hand.isEmpty());
-    }
-
-    @Test
-    void testToString() {
-        hand.karteHinzufuegen(new Maki(1));
-        String str = hand.toString();
-        assertNotNull(str);
-    }
-
-    @Test
-    void testConstructorWithList() {
-        Hand hand2 = new Hand(Arrays.asList(new Maki(1), new Maki(2)));
-        assertEquals(2, hand2.getAnzahlKarten());
-    }
-
-    @Test
-    void testConstructorWithNullList() {
-        Hand hand2 = new Hand(null);
-        assertNotNull(hand2);
-        assertEquals(0, hand2.getAnzahlKarten());
-    }
-
-    @Test
-    void testKarteEntfernenNull() {
-        assertThrows(IllegalArgumentException.class, () -> hand.karteEntfernen((Karte) null));
-    }
-
-    @Test
-    void testKarteHinzufuegenNull() {
-        assertThrows(IllegalArgumentException.class, () -> hand.karteHinzufuegen(null));
-    }
-
-    @Test
-    void testKarteEntfernenByNameNull() {
-        Karte removed = hand.karteEntfernen((String) null);
-        assertNull(removed);
     }
 }

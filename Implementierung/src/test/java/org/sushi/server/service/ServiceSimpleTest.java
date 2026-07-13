@@ -6,45 +6,45 @@ import static org.junit.jupiter.api.Assertions.*;
 class ServiceSimpleTest {
 
     @Test
-    @DisplayName("Devrait créer un AuthService")
     void testAuthService() {
-        AuthService authService = new AuthService(null);
-        assertNotNull(authService);
+        AuthService service = new AuthService(null);
+        assertNotNull(service);
     }
 
     @Test
-    @DisplayName("Devrait créer un ChatService")
     void testChatService() {
-        ChatService chatService = new ChatService(null);
-        assertNotNull(chatService);
+        ChatService service = new ChatService(null);
+        assertNotNull(service);
     }
 
     @Test
-    @DisplayName("Devrait créer un BestSpielerService")
     void testBestSpielerService() {
         BestSpielerService service = new BestSpielerService(null);
         assertNotNull(service);
     }
 
     @Test
-    @DisplayName("Devrait créer un RaumService")
     void testRaumService() {
         RaumService service = new RaumService(null, null);
         assertNotNull(service);
     }
 
     @Test
-    @DisplayName("Devrait créer un LobbyService")
     void testLobbyService() {
-        LobbyService lobbyService = new LobbyService(null, null, null);
-        assertNotNull(lobbyService);
-        assertNotNull(lobbyService.getSpielService());
+        LobbyService service = new LobbyService(null, null, null);
+        assertNotNull(service);
+        assertNotNull(service.getSpielService());
     }
 
     @Test
-    @DisplayName("Devrait créer un SpielService")
     void testSpielService() {
-        SpielService spielService = new SpielService();
-        assertNotNull(spielService);
+        SpielService service = new SpielService();
+        assertNotNull(service);
+    }
+
+    @Test
+    void testAuthService_Logout() {
+        AuthService service = new AuthService(null);
+        assertDoesNotThrow(() -> service.logout("test"));
     }
 }
