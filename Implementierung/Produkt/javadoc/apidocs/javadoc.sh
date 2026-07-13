@@ -1,0 +1,1 @@
+/usr/lib/jvm/java-21-openjdk-amd64/bin/javadoc --add-modules java.sql,java.net.http,jdk.httpserver @options @packages
