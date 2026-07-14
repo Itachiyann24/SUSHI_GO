@@ -21,7 +21,7 @@ class AuthControllerRealTest {
     @BeforeEach
     void setUp() throws Exception {
         // Base de données H2 en mémoire
-        connection = DriverManager.getConnection("jdbc:h2:mem:test" + System.currentTimeMillis() + ";DB_CLOSE_DELAY=-1");
+        connection = DriverManager.getConnection("jdbc:h2:mem:test" + java.util.UUID.randomUUID().toString().replace("-","") + ";DB_CLOSE_DELAY=-1");
         try (Statement stmt = connection.createStatement()) {
             stmt.execute("""
                 CREATE TABLE IF NOT EXISTS Spieler (

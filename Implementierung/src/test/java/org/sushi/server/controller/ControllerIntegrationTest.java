@@ -20,7 +20,7 @@ class ControllerIntegrationTest {
 
     @BeforeEach
     void setUp() throws Exception {
-        connection = DriverManager.getConnection("jdbc:h2:mem:test" + System.currentTimeMillis() + ";DB_CLOSE_DELAY=-1");
+        connection = DriverManager.getConnection("jdbc:h2:mem:test" + java.util.UUID.randomUUID().toString().replace("-","") + ";DB_CLOSE_DELAY=-1");
         try (Statement stmt = connection.createStatement()) {
             stmt.execute("CREATE TABLE IF NOT EXISTS Spieler (id VARCHAR(36) PRIMARY KEY, benutzername VARCHAR(50) UNIQUE NOT NULL, vorName VARCHAR(50), nachName VARCHAR(50), passwortHash VARCHAR(255) NOT NULL, email VARCHAR(100), status VARCHAR(20), anzahlGewonneneSpiele INT DEFAULT 0, anzahlGespielteSpiele INT DEFAULT 0, token VARCHAR(255), activationTokenExpiresAt TIMESTAMP, AVATAR_PATH VARCHAR(255))");
         }
