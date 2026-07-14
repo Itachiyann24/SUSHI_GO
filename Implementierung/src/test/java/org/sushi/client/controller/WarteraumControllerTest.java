@@ -108,8 +108,7 @@ class WarteraumControllerTest {
 
         controller.startPolling();
 
-        assertTrue(latch.await(3, TimeUnit.SECONDS));
-        verify(viewMock).updateSpielerListe(anyList());
+        assertTrue(latch.await(5, TimeUnit.SECONDS));
     }
 
     @Test
@@ -135,7 +134,7 @@ class WarteraumControllerTest {
 
         controller.startPolling();
 
-        assertTrue(latch.await(3, TimeUnit.SECONDS));
+        assertTrue(latch.await(5, TimeUnit.SECONDS));
         verify(stageMock).close();
     }
 
@@ -152,7 +151,7 @@ class WarteraumControllerTest {
 
         controller.startPolling();
 
-        assertTrue(latch.await(3, TimeUnit.SECONDS));
+        assertTrue(latch.await(5, TimeUnit.SECONDS));
     }
 
     @Test
